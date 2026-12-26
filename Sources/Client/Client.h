@@ -69,6 +69,7 @@ namespace spades {
 		class ChatWindow;
 		class CenterMessageView;
 		class Corpse;
+		class StumpEffects;
 		class HurtRingView;
 		class MapView;
 		class ScoreboardView;
@@ -539,6 +540,25 @@ namespace spades {
 			std::list<std::unique_ptr<ILocalEntity>> localEntities;
 			std::list<std::unique_ptr<Corpse>> corpses;
 			Corpse* lastLocalCorpse;
+
+			/** Hits a player took during the current life, for dismemberment. */
+			struct BodyHits {
+				int parts = 0;    // `Corpse::BodyPart` bits from the rifle and shotgun
+				int smgLimb = 0;  // the last limb the SMG hit
+				int smgHeadHits = 0;
+				int meleeParts = 0;
+				int meleeKillerId = -1;
+				float meleeTime = 0.0F;
+				float time = 0.0F; // of the latest hit
+			};
+			std::unordered_map<int, BodyHits> enemyHits;
+			std::unordered_map<int, BodyHits> teammateHits; // only count if a teammate kills
+			void RecordHit(Player& victim, HitType, Vector3 hitPos, Player& by);
+			void ForgetHits(int playerId) {
+				enemyHits.erase(playerId);
+				teammateHits.erase(playerId);
+			}
+			std::unique_ptr<StumpEffects> stumpEffects;
 			void RemoveCorpses();
 			void RemoveInvisibleCorpses();
 			void RemoveCorpseForPlayer(int playerId);

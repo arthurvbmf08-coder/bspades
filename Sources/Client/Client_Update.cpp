@@ -36,6 +36,7 @@
 #include "ClientPlayer.h"
 #include "ClientUI.h"
 #include "Corpse.h"
+#include "StumpEffects.h"
 #include "FallingBlock.h"
 #include "GunDebris.h"
 #include "HurtRingView.h"
@@ -53,6 +54,10 @@
 #include "NetClient.h"
 
 DEFINE_SPADES_SETTING(cg_ragdoll, "1");
+DEFINE_SPADES_SETTING(cg_dismember, "1");
+
+// Two SMG headshots are what it takes to kill a healthy player with them.
+static constexpr int kSmgHitsToSeverHead = 2;
 SPADES_SETTING(cg_blood);
 DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
 DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
@@ -386,6 +391,7 @@ namespace spades {
 
 				// wait for corpse update to finish
 				corpseDispatch.Join();
+				stumpEffects->Update(gameplayDt, corpses);
 
 				// update grenade tracers
 				const auto& grenades = world->GetAllGrenades();
@@ -1523,11 +1529,166 @@ namespace spades {
 				}
 				corp->AddImpulse(victim.GetVelocity() * 32.0F);
 
+				// cut off body parts according to how the player died
+				if (cg_dismember) {
+					int parts = 0;
+					if (kt == KillTypeGrenade) {
+						// only the torso is left
+						parts = Corpse::PartHead | Corpse::PartArmRight | Corpse::PartArmLeft
+							| Corpse::PartLegRight | Corpse::PartLegLeft;
+					} else if (kt == KillTypeFall) {
+						parts = Corpse::PartTorso; // nothing comes off, but it bleeds
+					} else if (kt == KillTypeWeapon || kt == KillTypeHeadshot
+						|| kt == KillTypeMelee) {
+						int smgLimb = 0;
+						int smgHeadHits = 0;
+						const auto apply = [&](const BodyHits& hits) {
+							parts |= hits.parts;
+							smgHeadHits += hits.smgHeadHits;
+							if (hits.smgLimb)
+								smgLimb = hits.smgLimb;
+							// only the killing blow of the spade counts
+							if (kt == KillTypeMelee && hits.meleeKillerId == killerId
+								&& time - hits.meleeTime < 1.0F)
+								parts |= hits.meleeParts;
+						};
+
+						const auto enemy = enemyHits.find(victimId);
+						if (enemy != enemyHits.end())
+							apply(enemy->second);
+						const auto friendly = teammateHits.find(victimId);
+						if (friendly != teammateHits.end() && killer.IsTeammate(victim)
+							&& time - friendly->second.time < 1.0F)
+							apply(friendly->second);
+
+						// the SMG takes one limb at most, and the head only after several hits
+						parts |= smgLimb;
+						if (smgHeadHits >= kSmgHitsToSeverHead)
+							parts |= Corpse::PartHead;
+
+						// the server's headshot is certain even if the hit was not seen here
+						if (kt == KillTypeHeadshot && weaponType != SMG_WEAPON)
+							parts |= Corpse::PartHead;
+					}
+					corp->Dismember(parts);
+					stumpEffects->Add(*corp, parts);
+				}
+
 				if (victim.IsLocalPlayer())
 					lastLocalCorpse = corp.get();
 
 				corpses.emplace_back(std::move(corp));
 				RemoveCorpses();
+			}
+
+			ForgetHits(victimId);
+		}
+
+		namespace {
+			/**
+			 * The body part under the attacker's crosshair, or the closest one to it.
+			 * `hitPos` receives the point on that part.
+			 */
+			HitType GetMeleeHitType(Player& victim, Player& by, Vector3& hitPos) {
+				const Player::HitBoxes hb = victim.GetHitBoxes(false);
+				const Vector3 eye = by.GetEye();
+				const Vector3 dir = by.GetFront();
+
+				OBB3 boxes[] = {hb.head, hb.torso, hb.limbs[0], hb.limbs[1], hb.limbs[2]};
+				const HitType types[] = {HitTypeHead, HitTypeTorso,
+					HitTypeLegs, HitTypeLegs, HitTypeArms};
+
+				// as with guns, the arms only count if nothing behind them is hit
+				float bestDist = 0.0F;
+				int best = -1;
+				for (int i = 0; i < 5; i++) {
+					Vector3 pos;
+					if (i == 4 && best >= 0)
+						break;
+					if (!boxes[i].RayCast(eye, dir, &pos))
+						continue;
+					const float dist = (pos - eye).GetSquaredLength();
+					if (best < 0 || dist < bestDist) {
+						bestDist = dist;
+						best = i;
+						hitPos = pos;
+					}
+				}
+
+				// the spade reaches further to the sides than the crosshair
+				if (best < 0) {
+					for (int i = 0; i < 5; i++) {
+						const Vector3 center = (boxes[i].m * MakeVector3(0.5F, 0.5F, 0.5F)).GetXYZ();
+						const float along = Vector3::Dot(center - eye, dir);
+						const float dist = (center - eye - dir * along).GetSquaredLength();
+						if (best < 0 || dist < bestDist) {
+							bestDist = dist;
+							best = i;
+							hitPos = center;
+						}
+					}
+				}
+
+				return types[best];
+			}
+		} // namespace
+
+		void Client::RecordHit(Player& victim, HitType type, Vector3 hitPos, Player& by) {
+			auto& map = by.IsTeammate(victim) ? teammateHits : enemyHits;
+			BodyHits& hits = map[victim.GetId()];
+			hits.time = time;
+
+			// the spade reports no body part, so find out what the attacker aimed at
+			const bool isMelee = type == HitTypeMelee;
+			if (isMelee)
+				type = GetMeleeHitType(victim, by, hitPos);
+
+			// which side of the body was hit
+			const Vector3 front = victim.GetFront();
+			const float yaw = atan2f(front.y, front.x) + kHalfPi;
+			const Vector3 offset = hitPos - victim.GetOrigin();
+			const bool positiveSide = offset.x * cosf(yaw) + offset.y * sinf(yaw) > 0.0F;
+
+			int part = 0;
+			switch (type) {
+				case HitTypeHead: part = Corpse::PartHead; break;
+				case HitTypeArms:
+					part = positiveSide ? Corpse::PartArmRight : Corpse::PartArmLeft;
+					break;
+				case HitTypeLegs:
+					part = positiveSide ? Corpse::PartLegRight : Corpse::PartLegLeft;
+					break;
+				default: break; // torso
+			}
+
+			if (isMelee) {
+				hits.meleeParts = part;
+				hits.meleeKillerId = by.GetId();
+				hits.meleeTime = time;
+				return;
+			}
+
+			switch (by.GetWeaponType()) {
+				case RIFLE_WEAPON: hits.parts |= part; break;
+				case SMG_WEAPON:
+					if (type == HitTypeHead)
+						hits.smgHeadHits++;
+					else if (part)
+						hits.smgLimb = part;
+					break;
+				case SHOTGUN_WEAPON:
+					// a leg costs both legs, the torso costs all four limbs
+					if (type == HitTypeHead)
+						hits.parts |= Corpse::PartHead;
+					else if (type == HitTypeLegs)
+						hits.parts |= Corpse::PartLegRight | Corpse::PartLegLeft;
+					else if (type == HitTypeArms)
+						hits.parts |= part;
+					else
+						hits.parts |= Corpse::PartArmRight | Corpse::PartArmLeft
+							| Corpse::PartLegRight | Corpse::PartLegLeft;
+					break;
+				default: break;
 			}
 		}
 
@@ -1540,6 +1701,8 @@ namespace spades {
 
 			const bool byLocalPlayer = by.IsLocalPlayer();
 			const bool isMeleeHit = type == HitTypeMelee;
+
+			RecordHit(hurtPlayer, type, hitPos, by);
 
 			// spatter blood
 			if ((int)cg_blood >= 2) {

@@ -137,8 +137,11 @@ namespace spades {
 		} // namespace
 
 		Corpse::Corpse(IRenderer& renderer, GameMap& map, Player& p, bool isChristmasOn)
-			: renderer{renderer}, map{map}, isChristmasOn{isChristmasOn} {
+			: renderer{renderer}, map{map}, isChristmasOn{isChristmasOn}, missingParts{0} {
 			SPADES_MARK_FUNCTION();
+
+			static unsigned int nextSerial = 0;
+			serial = ++nextSerial;
 
 			static_assert(sizeof(kNodeInfo) / sizeof(kNodeInfo[0]) == NodeCount,
 				"kNodeInfo must have an entry for every node");
@@ -650,7 +653,7 @@ namespace spades {
 			}
 
 			// Head
-			{
+			if (!(missingParts & PartHead)) {
 				if (!isChristmasOn)
 					model = renderer.RegisterModel((modelPath + "Head.kv6").c_str());
 				else if (isZombiePlayer)
@@ -696,20 +699,24 @@ namespace spades {
 					* Matrix4::Scale(0.75F, 0.75F, 1.0F)
 					* Matrix4::Scale(-1, -1, 1);
 
-				model = renderer.RegisterModel((modelPath + "ArmRight.kv6").c_str());
 				Vector3 aX, aY, aZ;
-				aZ = (nodes[Arm1].pos - nodes[Torso1].pos).Normalize();
-				aY = Vector3::Cross(tX1, aZ).Normalize();
-				aX = Vector3::Cross(aY, aZ).Normalize();
-				param.matrix = Matrix4::FromAxis(aY, -aX, aZ, arm1Base) * armsScale;
-				renderer.RenderModel(*model, param);
+				if (!(missingParts & PartArmRight)) {
+					model = renderer.RegisterModel((modelPath + "ArmRight.kv6").c_str());
+					aZ = (nodes[Arm1].pos - nodes[Torso1].pos).Normalize();
+					aY = Vector3::Cross(tX1, aZ).Normalize();
+					aX = Vector3::Cross(aY, aZ).Normalize();
+					param.matrix = Matrix4::FromAxis(aY, -aX, aZ, arm1Base) * armsScale;
+					renderer.RenderModel(*model, param);
+				}
 
-				model = renderer.RegisterModel((modelPath + "Arm.kv6").c_str());
-				aZ = (nodes[Arm2].pos - nodes[Torso2].pos).Normalize();
-				aY = Vector3::Cross(tX1, aZ).Normalize();
-				aX = Vector3::Cross(aY, aZ).Normalize();
-				param.matrix = Matrix4::FromAxis(aY, -aX, aZ, arm2Base) * armsScale;
-				renderer.RenderModel(*model, param);
+				if (!(missingParts & PartArmLeft)) {
+					model = renderer.RegisterModel((modelPath + "Arm.kv6").c_str());
+					aZ = (nodes[Arm2].pos - nodes[Torso2].pos).Normalize();
+					aY = Vector3::Cross(tX1, aZ).Normalize();
+					aX = Vector3::Cross(aY, aZ).Normalize();
+					param.matrix = Matrix4::FromAxis(aY, -aX, aZ, arm2Base) * armsScale;
+					renderer.RenderModel(*model, param);
+				}
 			}
 
 			// Legs
@@ -717,21 +724,39 @@ namespace spades {
 				const Vector3 leg1Base = (torso * MakeVector3(0.25F, 0.0F, 0.9F)).GetXYZ();
 				const Vector3 leg2Base = (torso * MakeVector3(-0.25F, 0.0F, 0.9F)).GetXYZ();
 
-				model = renderer.RegisterModel((modelPath + "LegRight.kv6").c_str());
 				Vector3 aX, aY, aZ;
-				aZ = (nodes[Leg1].pos - nodes[Torso3].pos).Normalize();
-				aY = Vector3::Cross(tX1, aZ).Normalize();
-				aX = Vector3::Cross(aY, aZ).Normalize();
-				param.matrix = Matrix4::FromAxis(aX, aY, aZ, leg1Base) * scaler;
-				renderer.RenderModel(*model, param);
+				if (!(missingParts & PartLegRight)) {
+					model = renderer.RegisterModel((modelPath + "LegRight.kv6").c_str());
+					aZ = (nodes[Leg1].pos - nodes[Torso3].pos).Normalize();
+					aY = Vector3::Cross(tX1, aZ).Normalize();
+					aX = Vector3::Cross(aY, aZ).Normalize();
+					param.matrix = Matrix4::FromAxis(aX, aY, aZ, leg1Base) * scaler;
+					renderer.RenderModel(*model, param);
+				}
 
-				model = renderer.RegisterModel((modelPath + "Leg.kv6").c_str());
-				aZ = (nodes[Leg2].pos - nodes[Torso4].pos).Normalize();
-				aY = Vector3::Cross(tX1, aZ).Normalize();
-				aX = Vector3::Cross(aY, aZ).Normalize();
-				param.matrix = Matrix4::FromAxis(aX, aY, aZ, leg2Base) * scaler;
-				renderer.RenderModel(*model, param);
+				if (!(missingParts & PartLegLeft)) {
+					model = renderer.RegisterModel((modelPath + "Leg.kv6").c_str());
+					aZ = (nodes[Leg2].pos - nodes[Torso4].pos).Normalize();
+					aY = Vector3::Cross(tX1, aZ).Normalize();
+					aX = Vector3::Cross(aY, aZ).Normalize();
+					param.matrix = Matrix4::FromAxis(aX, aY, aZ, leg2Base) * scaler;
+					renderer.RenderModel(*model, param);
+				}
 			}
+		}
+
+		Vector3 Corpse::GetStumpPosition(BodyPart part) const {
+			switch (part) {
+				case PartHead: return (nodes[Torso1].pos + nodes[Torso2].pos) * 0.5F;
+				case PartArmRight: return nodes[Torso1].pos;
+				case PartArmLeft: return nodes[Torso2].pos;
+				case PartLegRight: return nodes[Torso4].pos;
+				case PartLegLeft: return nodes[Torso3].pos;
+				case PartTorso:
+					return (nodes[Torso1].pos + nodes[Torso2].pos
+						+ nodes[Torso3].pos + nodes[Torso4].pos) * 0.25F;
+			}
+			return nodes[Torso1].pos;
 		}
 
 		Vector3 Corpse::GetCenter() {

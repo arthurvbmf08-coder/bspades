@@ -33,6 +33,18 @@ namespace spades {
 		class IModel;
 
 		class Corpse {
+		public:
+			/** Body parts that can be cut off, combined as a bit mask. */
+			enum BodyPart {
+				PartHead = 1 << 0,
+				PartArmRight = 1 << 1,
+				PartArmLeft = 1 << 2,
+				PartLegRight = 1 << 3,
+				PartLegLeft = 1 << 4,
+				PartTorso = 1 << 5 // never hidden, only bleeds
+			};
+
+		private:
 			enum NodeType {
 				// torso in CW seen from front
 				Torso1,
@@ -70,6 +82,10 @@ namespace spades {
 			bool isLocalPlayer;
 			bool isZombiePlayer;
 			bool isChristmasOn;
+
+			/** `BodyPart` bits of the parts that are no longer drawn. */
+			int missingParts;
+			unsigned int serial;
 
 			Node nodes[NodeCount];
 			std::vector<Constraint> constraints;
@@ -122,6 +138,15 @@ namespace spades {
 			void Update(float dt, float worldTime);
 
 			int GetPlayerId() { return playerId; }
+
+			/** Stop drawing the given `BodyPart` bits. */
+			void Dismember(int parts) { missingParts |= parts; }
+
+			/** Where the given `BodyPart` was attached to the body. */
+			Vector3 GetStumpPosition(BodyPart) const;
+
+			/** Unlike the address, this is never reused by another corpse. */
+			unsigned int GetSerial() const { return serial; }
 
 			void AddToScene();
 

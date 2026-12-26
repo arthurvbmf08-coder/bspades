@@ -34,6 +34,7 @@
 
 #include "BloodMarks.h"
 #include "Corpse.h"
+#include "StumpEffects.h"
 #include "ILocalEntity.h"
 #include "ParticleSpriteEntity.h"
 #include "SmokeSpriteEntity.h"
@@ -129,6 +130,8 @@ namespace spades {
 
 			if (bloodMarks)
 				bloodMarks->Clear();
+			if (stumpEffects)
+				stumpEffects->Clear();
 		}
 
 		stmp::optional<std::tuple<Player&, hitTag_t>> Client::HotTrackedPlayer(bool includeEnemies) {

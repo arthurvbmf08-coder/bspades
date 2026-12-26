@@ -409,6 +409,7 @@ namespace spades {
 			}
 
 			RemoveCorpseForPlayer(playerId);
+			ForgetHits(playerId);
 		}
 
 		void Client::PlayerJoinedTeam(Player& p) {
@@ -437,6 +438,7 @@ namespace spades {
 			// lasts until they come back. Without the flag it survives death and respawn,
 			// so a punishment mark need not be re-sent on every kill.
 			TeamplayPlayerSpawned(p.GetId());
+			ForgetHits(p.GetId());
 
 			bool isArena = activeNet && activeNet->GetStatus() == NetClientStatusConnected &&
 			               activeNet->GetGameProperties()->isGameModeArena;

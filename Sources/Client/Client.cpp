@@ -53,6 +53,7 @@
 #include <Gui/UI/Components/SoftwareCursor.h>
 #include <Gui/UI/Components/LimboMenu.h>
 #include "Corpse.h"
+#include "StumpEffects.h"
 #include "SmokeSpriteEntity.h"
 
 #include "GameMap.h"
@@ -379,6 +380,7 @@ namespace spades {
 			RemoveAllLocalEntities();
 			SmokeSpriteEntity::Unload();
 			bloodMarks.reset();
+			stumpEffects.reset();
 
 			renderer->SetGameMap(nullptr);
 			audioDevice->SetGameMap(nullptr);
@@ -579,6 +581,7 @@ namespace spades {
 
 			// init blood marks
 			bloodMarks = stmp::make_unique<BloodMarks>(*this);
+			stumpEffects = stmp::make_unique<StumpEffects>(*this);
 
 			// create block cursor model
 			{

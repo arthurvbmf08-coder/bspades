@@ -31,6 +31,7 @@
 
 #include "BloodMarks.h"
 #include "Corpse.h"
+#include "StumpEffects.h"
 #include "CTFGameMode.h"
 #include "DaytimeWeather.h"
 #include "GameProperties.h"
@@ -743,6 +744,7 @@ namespace spades {
 					ent->Render3D();
 
 				bloodMarks->Draw();
+				stumpEffects->Draw();
 
 				if (maybePlayer) { // localplayer exists
 					Player& p = maybePlayer.value();
