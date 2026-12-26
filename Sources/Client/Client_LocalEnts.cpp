@@ -53,6 +53,8 @@ DEFINE_SPADES_SETTING(cg_waterImpact, "1");
 
 DEFINE_SPADES_SETTING(cg_corpseSoftLimit, "6");
 DEFINE_SPADES_SETTING(cg_corpseHardLimit, "16");
+// Bodies go away by age (`cg_corpseLifetime`); this only guards the frame rate.
+DEFINE_SPADES_SETTING(cg_corpseMax, "48");
 
 SPADES_SETTING(cg_manualFocus);
 DEFINE_SPADES_SETTING(cg_autoFocusSpeed, "0.4");
@@ -65,13 +67,10 @@ namespace spades {
 		void Client::RemoveCorpses() {
 			SPADES_MARK_FUNCTION();
 
-			int numCorpses = static_cast<int>(corpses.size());
-			if (numCorpses > (int)cg_corpseHardLimit) {
+			while (static_cast<int>(corpses.size()) > std::max((int)cg_corpseMax, 1)) {
 				if (corpses.front().get() == lastLocalCorpse)
 					lastLocalCorpse = nullptr;
 				corpses.pop_front();
-			} else if (numCorpses > (int)cg_corpseSoftLimit) {
-				RemoveInvisibleCorpses();
 			}
 		}
 
@@ -130,6 +129,10 @@ namespace spades {
 
 			if (bloodMarks)
 				bloodMarks->Clear();
+			enemyHits.clear();
+			teammateHits.clear();
+			wounds.clear();
+			toolBlood.clear();
 			if (stumpEffects)
 				stumpEffects->Clear();
 		}

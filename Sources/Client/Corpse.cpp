@@ -512,15 +512,7 @@ namespace spades {
 			}
 		}
 
-		void Corpse::Step(float worldTime) {
-			SPADES_MARK_FUNCTION_DEBUG();
-
-			const bool disableGravity = !isLocalPlayer && cg_corpseDisableGravity;
-
-			// Verlet integration
-			for (int i = 0; i < NodeCount; i++) {
-				Node& n = nodes[i];
-
+		void Corpse::Integrate(Node& n, float worldTime, bool disableGravity) {
 				Vector3 vel = n.pos - n.prev;
 				n.prev = n.pos;
 
@@ -557,6 +549,152 @@ namespace spades {
 
 				n.pos += vel;
 				SPAssert(!n.pos.IsNaN());
+		}
+
+		void Corpse::Dismember(int parts) {
+			const Vector3 side = nodes[Torso1].pos - nodes[Torso2].pos;
+			const Vector3 hips = (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F;
+			const Vector3 shoulders = (nodes[Torso1].pos + nodes[Torso2].pos) * 0.5F;
+			const Vector3 front = Vector3::Cross(side, hips - shoulders).Normalize();
+			const Vector3 center = GetCenter();
+
+			const struct {
+				BodyPart part;
+				NodeType root, tip;
+			} limbs[] = {
+				{PartHead, Torso1, Head},
+				{PartArmRight, Torso1, Arm1},
+				{PartArmLeft, Torso2, Arm2},
+				{PartLegRight, Torso3, Leg1},
+				{PartLegLeft, Torso4, Leg2},
+			};
+
+			for (const auto& l : limbs) {
+				if (!(parts & l.part) || (missingParts & l.part))
+					continue;
+
+				Gib g;
+				g.part = l.part;
+				g.n[0] = nodes[l.root];
+				g.n[1] = nodes[l.tip];
+				if (l.part == PartHead) { // the neck is between the shoulders
+					g.n[0].pos = shoulders;
+					g.n[0].prev = (nodes[Torso1].prev + nodes[Torso2].prev) * 0.5F;
+				}
+				g.n[0].radius = g.n[1].radius = l.part == PartHead ? 0.25F : 0.15F;
+				g.length = (g.n[1].pos - g.n[0].pos).GetLength();
+				g.side = side;
+				g.front = front;
+
+				// fling it away from the body
+				Vector3 out = g.n[1].pos - center;
+				out.z = 0.0F;
+				if (out.GetSquaredLength() > kMinLength)
+					out = out.Normalize();
+				Vector3 kick = out * 3.0F + RandomVector() * 2.0F;
+				kick.z = -3.0F - SampleRandomFloat() * 3.0F;
+				g.n[0].prev -= kick * kStep;
+				g.n[1].prev -= (kick * 1.4F) * kStep;
+				gibs.push_back(g);
+			}
+			missingParts |= parts;
+		}
+
+		const Corpse::Gib* Corpse::FindGib(BodyPart part) const {
+			for (const Gib& g : gibs) {
+				if (g.part == part)
+					return &g;
+			}
+			return nullptr;
+		}
+
+		void Corpse::PushByPlayer(const Vector3& eye, const Vector3& velocity) {
+			constexpr float kReach = 0.55F;
+			const Vector3 playerStep = velocity * (32.0F * kStep);
+
+			const auto push = [&](Node& n) {
+				if (n.pos.z < eye.z - 0.3F || n.pos.z > eye.z + 2.6F)
+					return;
+				Vector3 d = n.pos - eye;
+				d.z = 0.0F;
+				const float dist = d.GetLength();
+				const float reach = kReach + n.radius * 0.5F;
+				if (dist >= reach || dist < kMinLength)
+					return;
+
+				const Vector3 to = n.pos + d * ((reach - dist) * 0.25F / dist);
+				if (map.ClipBox(to.x, to.y, to.z))
+					return;
+				const Vector3 move = to - n.pos;
+				n.pos = to;
+				n.prev += move;
+
+				// a moving player drags the body along
+				if (playerStep.GetSquaredLength2D() > 0.0F) {
+					Vector3 vel = n.pos - n.prev;
+					vel.x = Mix(vel.x, playerStep.x, 0.25F);
+					vel.y = Mix(vel.y, playerStep.y, 0.25F);
+					n.prev = n.pos - vel;
+				}
+			};
+
+			for (Node& n : nodes)
+				push(n);
+			for (Gib& g : gibs) {
+				push(g.n[0]);
+				push(g.n[1]);
+			}
+		}
+
+		void Corpse::Collide(Corpse& other) {
+			if ((GetCenter() - other.GetCenter()).GetSquaredLength() > 9.0F)
+				return;
+
+			for (Node& a : nodes) {
+				for (Node& b : other.nodes) {
+					const Vector3 d = b.pos - a.pos;
+					const float reach = a.radius + b.radius;
+					const float distSq = d.GetSquaredLength();
+					if (distSq >= reach * reach || distSq < kMinLength * kMinLength)
+						continue;
+
+					const float dist = sqrtf(distSq);
+					const Vector3 move = d * ((reach - dist) * 0.15F / dist);
+					const Vector3 toA = a.pos - move, toB = b.pos + move;
+					if (!map.ClipBox(toA.x, toA.y, toA.z)) {
+						a.pos = toA;
+						a.prev -= move;
+					}
+					if (!map.ClipBox(toB.x, toB.y, toB.z)) {
+						b.pos = toB;
+						b.prev += move;
+					}
+				}
+			}
+		}
+
+		void Corpse::Step(float worldTime) {
+			SPADES_MARK_FUNCTION_DEBUG();
+
+			const bool disableGravity = !isLocalPlayer && cg_corpseDisableGravity;
+
+			// Verlet integration
+			for (int i = 0; i < NodeCount; i++)
+				Integrate(nodes[i], worldTime, disableGravity);
+
+			for (Gib& g : gibs) {
+				Integrate(g.n[0], worldTime, disableGravity);
+				Integrate(g.n[1], worldTime, disableGravity);
+
+				const Vector3 diff = g.n[1].pos - g.n[0].pos;
+				const float len = diff.GetLength();
+				if (len > kMinLength) {
+					const Vector3 fix = diff * (0.5F * (len - g.length) / len);
+					g.n[0].pos += fix;
+					g.n[1].pos -= fix;
+				}
+				CollideNode(g.n[0]);
+				CollideNode(g.n[1]);
 			}
 
 			SolveConstraints();
@@ -605,6 +743,8 @@ namespace spades {
 			if (!(dt > 0.0F))
 				return;
 
+			age += dt;
+
 			// `timeAccum` has not been simulated yet, so the next step starts that much
 			// before `worldTime`.
 			float stepWorldTime = worldTime - timeAccum;
@@ -650,10 +790,12 @@ namespace spades {
 
 				param.matrix = torso * scaler * Matrix4::Scale(-1, -1, 1); // rotate
 				renderer.RenderModel(*model, param);
+				gore::DrawWounds(renderer, wounds, Wound::Torso, param.matrix, *model);
 			}
 
 			// Head
-			if (!(missingParts & PartHead)) {
+			const Gib* headGib = FindGib(PartHead);
+			if (!(missingParts & PartHead) || headGib) {
 				if (!isChristmasOn)
 					model = renderer.RegisterModel((modelPath + "Head.kv6").c_str());
 				else if (isZombiePlayer)
@@ -661,14 +803,15 @@ namespace spades {
 				else
 					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
 
-				const Vector3 headBase = center;
+				const Vector3 headBase = headGib ? headGib->n[0].pos : center;
 
 				// the head looks along the neck, from the shoulders to the head node
 				Vector3 aX, aY, aZ;
-				aZ = (nodes[Head].pos - center).Normalize();
+				aZ = headGib ? (headGib->n[1].pos - headBase).Normalize()
+				             : (nodes[Head].pos - center).Normalize();
 
 				// the head faces the front of the torso
-				const Vector3 front = torso.GetAxis(1);
+				const Vector3 front = headGib ? headGib->front : torso.GetAxis(1);
 				aY = -(front - aZ * Vector3::Dot(front, aZ));
 				if (aY.GetSquaredLength() < kMinNeckCross)
 					aY = Vector3::Cross(-tX1, aZ);
@@ -679,7 +822,7 @@ namespace spades {
 
 				// extra rotation around the neck, so the head snaps when it is hit
 				const float spinAngle = headSpin.GetLength();
-				if (spinAngle > kMinSpinAngle) {
+				if (spinAngle > kMinSpinAngle && !headGib) {
 					headMatrix = Matrix4::Translate(headBase)
 						* Matrix4::Rotate(headSpin, spinAngle)
 						* Matrix4::Translate(-headBase)
@@ -688,7 +831,39 @@ namespace spades {
 
 				param.matrix = headMatrix;
 				renderer.RenderModel(*model, param);
+				gore::DrawWounds(renderer, wounds, Wound::Head, param.matrix, *model);
+				if (headGib) {
+					gore::DrawStump(renderer, headBase, -aZ);
+					gore::DrawStump(renderer, center,
+					                (center - (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F).Normalize());
+				}
 			}
+
+			const auto drawLimb = [&](BodyPart part, Wound::Part wound, const char* file,
+				NodeType root, NodeType tip, const Vector3& socket, const Matrix4& scale, bool isArm) {
+				const Gib* gib = FindGib(part);
+				const bool missing = (missingParts & part) != 0;
+				if (missing) {
+					const Vector3 out = (nodes[tip].pos - nodes[root].pos).Normalize();
+					gore::DrawStump(renderer, socket, out);
+					if (!gib)
+						return;
+				}
+
+				const Vector3 base = gib ? gib->n[0].pos : socket;
+				const Vector3 aZ = gib ? (gib->n[1].pos - gib->n[0].pos).Normalize()
+					: (nodes[tip].pos - nodes[root].pos).Normalize();
+				const Vector3 aY = Vector3::Cross(gib ? gib->side : tX1, aZ).Normalize();
+				const Vector3 aX = Vector3::Cross(aY, aZ).Normalize();
+
+				Handle<IModel> limb = renderer.RegisterModel((modelPath + file).c_str());
+				param.matrix = (isArm ? Matrix4::FromAxis(aY, -aX, aZ, base)
+					: Matrix4::FromAxis(aX, aY, aZ, base)) * scale;
+				renderer.RenderModel(*limb, param);
+				gore::DrawWounds(renderer, wounds, wound, param.matrix, *limb);
+				if (gib)
+					gore::DrawStump(renderer, base, -aZ);
+			};
 
 			// Arms
 			{
@@ -699,24 +874,8 @@ namespace spades {
 					* Matrix4::Scale(0.75F, 0.75F, 1.0F)
 					* Matrix4::Scale(-1, -1, 1);
 
-				Vector3 aX, aY, aZ;
-				if (!(missingParts & PartArmRight)) {
-					model = renderer.RegisterModel((modelPath + "ArmRight.kv6").c_str());
-					aZ = (nodes[Arm1].pos - nodes[Torso1].pos).Normalize();
-					aY = Vector3::Cross(tX1, aZ).Normalize();
-					aX = Vector3::Cross(aY, aZ).Normalize();
-					param.matrix = Matrix4::FromAxis(aY, -aX, aZ, arm1Base) * armsScale;
-					renderer.RenderModel(*model, param);
-				}
-
-				if (!(missingParts & PartArmLeft)) {
-					model = renderer.RegisterModel((modelPath + "Arm.kv6").c_str());
-					aZ = (nodes[Arm2].pos - nodes[Torso2].pos).Normalize();
-					aY = Vector3::Cross(tX1, aZ).Normalize();
-					aX = Vector3::Cross(aY, aZ).Normalize();
-					param.matrix = Matrix4::FromAxis(aY, -aX, aZ, arm2Base) * armsScale;
-					renderer.RenderModel(*model, param);
-				}
+				drawLimb(PartArmRight, Wound::ArmRight, "ArmRight.kv6", Torso1, Arm1, arm1Base, armsScale, true);
+				drawLimb(PartArmLeft, Wound::ArmLeft, "Arm.kv6", Torso2, Arm2, arm2Base, armsScale, true);
 			}
 
 			// Legs
@@ -724,24 +883,8 @@ namespace spades {
 				const Vector3 leg1Base = (torso * MakeVector3(0.25F, 0.0F, 0.9F)).GetXYZ();
 				const Vector3 leg2Base = (torso * MakeVector3(-0.25F, 0.0F, 0.9F)).GetXYZ();
 
-				Vector3 aX, aY, aZ;
-				if (!(missingParts & PartLegRight)) {
-					model = renderer.RegisterModel((modelPath + "LegRight.kv6").c_str());
-					aZ = (nodes[Leg1].pos - nodes[Torso3].pos).Normalize();
-					aY = Vector3::Cross(tX1, aZ).Normalize();
-					aX = Vector3::Cross(aY, aZ).Normalize();
-					param.matrix = Matrix4::FromAxis(aX, aY, aZ, leg1Base) * scaler;
-					renderer.RenderModel(*model, param);
-				}
-
-				if (!(missingParts & PartLegLeft)) {
-					model = renderer.RegisterModel((modelPath + "Leg.kv6").c_str());
-					aZ = (nodes[Leg2].pos - nodes[Torso4].pos).Normalize();
-					aY = Vector3::Cross(tX1, aZ).Normalize();
-					aX = Vector3::Cross(aY, aZ).Normalize();
-					param.matrix = Matrix4::FromAxis(aX, aY, aZ, leg2Base) * scaler;
-					renderer.RenderModel(*model, param);
-				}
+				drawLimb(PartLegRight, Wound::LegRight, "LegRight.kv6", Torso3, Leg1, leg1Base, scaler, false);
+				drawLimb(PartLegLeft, Wound::LegLeft, "Leg.kv6", Torso4, Leg2, leg2Base, scaler, false);
 			}
 		}
 
@@ -750,8 +893,8 @@ namespace spades {
 				case PartHead: return (nodes[Torso1].pos + nodes[Torso2].pos) * 0.5F;
 				case PartArmRight: return nodes[Torso1].pos;
 				case PartArmLeft: return nodes[Torso2].pos;
-				case PartLegRight: return nodes[Torso4].pos;
-				case PartLegLeft: return nodes[Torso3].pos;
+				case PartLegRight: return nodes[Torso3].pos;
+				case PartLegLeft: return nodes[Torso4].pos;
 				case PartTorso:
 					return (nodes[Torso1].pos + nodes[Torso2].pos
 						+ nodes[Torso3].pos + nodes[Torso4].pos) * 0.25F;

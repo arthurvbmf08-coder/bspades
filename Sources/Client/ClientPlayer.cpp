@@ -104,6 +104,9 @@ namespace spades {
 
 			void OnProhibitedAction() {}
 
+			int blood = 0; // 1 = spade, 2 = gun
+			std::unordered_map<IModel*, std::string> weaponModels;
+
 			bool CheckVisibility(const AABB3& box) {
 				if (!clipBox.Contains(box) ||
 					!std::isfinite(box.min.x) ||
@@ -151,7 +154,29 @@ namespace spades {
 				return base->RegisterImage(filename);
 			}
 			Handle<IModel> RegisterModel(const char* filename) {
-				return base->RegisterModel(filename);
+				Handle<IModel> model = base->RegisterModel(filename);
+				const std::string path = filename;
+				if (model && path.find("Models/Weapons/") != std::string::npos)
+					weaponModels[model.GetPointerOrNull()] = path;
+				return model;
+			}
+
+			void SetBlood(int mask) { blood = mask; }
+
+			/** The stained version of a weapon model, if it should have one now. */
+			IModel& Bloodied(IModel& model) {
+				const auto it = weaponModels.find(&model);
+				if (it == weaponModels.end())
+					return model;
+				const std::string& path = it->second;
+				const bool spade = path.find("/Spade/") != std::string::npos;
+				const bool gun = path.find("/Rifle/") != std::string::npos
+					|| path.find("/SMG/") != std::string::npos
+					|| path.find("/Shotgun/") != std::string::npos;
+				if (!((spade && (blood & 1)) || (gun && (blood & 2))))
+					return model;
+				Handle<IModel> stained = gore::GetBloodyModel(*base, path);
+				return stained ? *stained : model; // the cache keeps it alive
 			}
 
 			Handle<IImage> CreateImage(Bitmap& bmp) { return base->CreateImage(bmp); }
@@ -202,7 +227,7 @@ namespace spades {
 
 				auto bounds = (p.matrix * OBB3(model.GetBoundingBox())).GetBoundingAABB();
 				if (CheckVisibility(bounds))
-					base->RenderModel(model, p);
+					base->RenderModel(Bloodied(model), p);
 			}
 
 			void DrawModelOverlay(IModel& model, const ModelOverlayParam& param) {
@@ -887,6 +912,7 @@ namespace spades {
 			// Nothing hides a player from their own eyes, and the flag persists on the
 			// sandbox between frames, so it has to be cleared and not merely not set.
 			sandboxedRenderer->SetPlayerXRay(false, MakeVector3(1, 1, 1));
+			sandboxedRenderer->SetBlood(client.GetToolBlood(player.GetId()));
 
 			// This path also runs for a remote player the camera is following.
 			AddFlashlightToScene(eyeMatrix.GetOrigin(), true);
@@ -955,7 +981,7 @@ namespace spades {
 
 				switch (currentTool) {
 					case Player::ToolSpade: {
-						model = renderer.RegisterModel("Models/Weapons/Spade/Spade.kv6");
+						model = sandboxedRenderer->RegisterModel("Models/Weapons/Spade/Spade.kv6");
 
 						const float nextSpadeTime = p.GetTimeToNextSpade();
 						const float nextDigTime = p.GetTimeToNextDig();
@@ -987,7 +1013,7 @@ namespace spades {
 						}
 					} break;
 					case Player::ToolBlock: {
-						model = renderer.RegisterModel("Models/Weapons/Block/Block.kv6");
+						model = sandboxedRenderer->RegisterModel("Models/Weapons/Block/Block.kv6");
 						param.customColor = ConvertColorRGB(p.GetBlockColor());
 
 						const float nextBlockTime = p.GetTimeToNextBlock();
@@ -999,7 +1025,7 @@ namespace spades {
 						}
 					} break;
 					case Player::ToolGrenade: {
-						model = renderer.RegisterModel("Models/Weapons/Grenade/Grenade.kv6");
+						model = sandboxedRenderer->RegisterModel("Models/Weapons/Grenade/Grenade.kv6");
 
 						const float nextGrenadeTime = p.GetTimeToNextGrenade();
 						const float cookGrenadeTime = p.GetGrenadeCookTime();
@@ -1021,13 +1047,13 @@ namespace spades {
 
 						switch (w.GetWeaponType()) {
 							case RIFLE_WEAPON:
-								model = renderer.RegisterModel("Models/Weapons/Rifle/Weapon.kv6");
+								model = sandboxedRenderer->RegisterModel("Models/Weapons/Rifle/Weapon.kv6");
 								break;
 							case SMG_WEAPON:
-								model = renderer.RegisterModel("Models/Weapons/SMG/Weapon.kv6");
+								model = sandboxedRenderer->RegisterModel("Models/Weapons/SMG/Weapon.kv6");
 								break;
 							case SHOTGUN_WEAPON:
-								model = renderer.RegisterModel("Models/Weapons/Shotgun/Weapon.kv6");
+								model = sandboxedRenderer->RegisterModel("Models/Weapons/Shotgun/Weapon.kv6");
 								break;
 						}
 
@@ -1065,7 +1091,7 @@ namespace spades {
 
 				classicViewWeaponOrigin = mat.GetOrigin();
 				param.matrix = eyeMatrix * mat;
-				renderer.RenderModel(*model, param);
+				renderer.RenderModel(sandboxedRenderer->Bloodied(*model), param);
 
 				return;
 			}
@@ -1301,6 +1327,7 @@ namespace spades {
 			param.xray = reveal;
 			param.xrayColor = xrayColor;
 			sandboxedRenderer->SetPlayerXRay(reveal, xrayColor);
+			sandboxedRenderer->SetBlood(client.GetToolBlood(player.GetId()));
 
 			// ready for tool rendering
 			asIScriptObject* curSkin = GetCurrentSkin(false);
@@ -1396,6 +1423,10 @@ namespace spades {
 				* Matrix4::Translate(0.0F, 0.0F, armsPosZ)
 				* Matrix4::Rotate(MakeVector3(1, 0, 0), armPitch);
 
+			const auto marksIt = client.wounds.find(player.GetId());
+			std::vector<Wound>* marks =
+				marksIt == client.wounds.end() ? nullptr : &marksIt->second;
+
 			// Legs
 			{
 				model = inp.crouch
@@ -1404,6 +1435,7 @@ namespace spades {
 
 				param.matrix = legLeft * scaler;
 				renderer.RenderModel(*model, param);
+				if (marks) gore::DrawWounds(renderer, *marks, Wound::LegLeft, param.matrix, *model);
 
 				model = inp.crouch
 					? renderer.RegisterModel((modelPath + "LegRightCrouch.kv6").c_str())
@@ -1411,6 +1443,7 @@ namespace spades {
 
 				param.matrix = legRight * scaler;
 				renderer.RenderModel(*model, param);
+				if (marks) gore::DrawWounds(renderer, *marks, Wound::LegRight, param.matrix, *model);
 			}
 
 			// Torso
@@ -1421,6 +1454,7 @@ namespace spades {
 
 				param.matrix = torso * scaler;
 				renderer.RenderModel(*model, param);
+				if (marks) gore::DrawWounds(renderer, *marks, Wound::Torso, param.matrix, *model);
 			}
 
 			// Arms
@@ -1429,6 +1463,8 @@ namespace spades {
 
 				param.matrix = arms * scaler;
 				renderer.RenderModel(*model, param);
+				if (marks) gore::DrawWounds(renderer, *marks, Wound::ArmRight, param.matrix, *model);
+				if (marks) gore::DrawWounds(renderer, *marks, Wound::ArmLeft, param.matrix, *model);
 			}
 
 			// Head
@@ -1443,6 +1479,7 @@ namespace spades {
 
 				param.matrix = head * scaler;
 				renderer.RenderModel(*model, param);
+				if (marks) gore::DrawWounds(renderer, *marks, Wound::Head, param.matrix, *model);
 			}
 
 			// Headlamp, shown while the flashlight is lit
@@ -1806,17 +1843,17 @@ namespace spades {
 			Handle<IAudioChunk> snd2 = NULL;
 			switch (weaponType) {
 				case RIFLE_WEAPON:
-					model = renderer.RegisterModel("Models/Weapons/Rifle/Casing.kv6");
+					model = sandboxedRenderer->RegisterModel("Models/Weapons/Rifle/Casing.kv6");
 					snd = SampleRandomBool()
 							? audioDevice.RegisterSound("Sounds/Weapons/Rifle/ShellDrop1.opus")
 							: audioDevice.RegisterSound("Sounds/Weapons/Rifle/ShellDrop2.opus");
 					snd2 = audioDevice.RegisterSound("Sounds/Weapons/Rifle/ShellWater.opus");
 					break;
 				case SHOTGUN_WEAPON:
-					model = renderer.RegisterModel("Models/Weapons/Shotgun/Casing.kv6");
+					model = sandboxedRenderer->RegisterModel("Models/Weapons/Shotgun/Casing.kv6");
 					break;
 				case SMG_WEAPON:
-					model = renderer.RegisterModel("Models/Weapons/SMG/Casing.kv6");
+					model = sandboxedRenderer->RegisterModel("Models/Weapons/SMG/Casing.kv6");
 					snd = SampleRandomBool()
 							? audioDevice.RegisterSound("Sounds/Weapons/SMG/ShellDrop1.opus")
 							: audioDevice.RegisterSound("Sounds/Weapons/SMG/ShellDrop2.opus");

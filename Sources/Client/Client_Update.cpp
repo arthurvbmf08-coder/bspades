@@ -58,6 +58,10 @@ DEFINE_SPADES_SETTING(cg_dismember, "1");
 
 // Two SMG headshots are what it takes to kill a healthy player with them.
 static constexpr int kSmgHitsToSeverHead = 2;
+DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
+// Kills closer than this, in blocks, splash blood on the gun.
+DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
+static constexpr std::size_t kMaxWoundsPerPlayer = 24;
 SPADES_SETTING(cg_blood);
 DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
 DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
@@ -391,6 +395,7 @@ namespace spades {
 
 				// wait for corpse update to finish
 				corpseDispatch.Join();
+				UpdateCorpseContacts();
 				stumpEffects->Update(gameplayDt, corpses);
 
 				// update grenade tracers
@@ -1491,6 +1496,27 @@ namespace spades {
 				default: break;
 			}
 
+			// a death throws blood all around, onto the nearby walls
+			if ((int)cg_blood >= 2
+				&& (kt == KillTypeWeapon || kt == KillTypeHeadshot
+					|| kt == KillTypeMelee || kt == KillTypeGrenade)) {
+				const int sprays = kt == KillTypeGrenade ? 8 : 5;
+				const float start = SampleRandomFloat() * kTwoPi;
+				for (int i = 0; i < sprays; i++) {
+					const float a = start + kTwoPi * i / sprays;
+					const Vector3 vel = MakeVector3(cosf(a) * 13.0F, sinf(a) * 13.0F, -4.0F);
+					bloodMarks->Spatter(victim.GetEye(), vel, killer.IsLocalPlayer());
+				}
+			}
+
+			if (cg_blood && killerId != victimId) {
+				if (kt == KillTypeMelee)
+					toolBlood[killerId] |= 1;
+				else if ((kt == KillTypeWeapon || kt == KillTypeHeadshot)
+					&& (killer.GetEye() - victim.GetEye()).GetLength() <= (float)cg_closeKillDistance)
+					toolBlood[killerId] |= 2;
+			}
+
 			if (cg_throwWeapon && victim.IsToolWeapon())
 				SpawnGunProp(victim);
 
@@ -1573,6 +1599,15 @@ namespace spades {
 					corp->Dismember(parts);
 					stumpEffects->Add(*corp, parts);
 				}
+				// every body leaves a pool, even in one piece
+				if (!cg_dismember)
+					stumpEffects->Add(*corp, Corpse::PartTorso);
+				else if (kt == KillTypeWeapon || kt == KillTypeHeadshot || kt == KillTypeMelee)
+					stumpEffects->Add(*corp, Corpse::PartTorso);
+
+				const auto marks = wounds.find(victimId);
+				if (marks != wounds.end())
+					corp->SetWounds(marks->second);
 
 				if (victim.IsLocalPlayer())
 					lastLocalCorpse = corp.get();
@@ -1581,7 +1616,10 @@ namespace spades {
 				RemoveCorpses();
 			}
 
-			ForgetHits(victimId);
+			// the victim's own bloody tools stay until the respawn
+			enemyHits.erase(victimId);
+			teammateHits.erase(victimId);
+			wounds.erase(victimId);
 		}
 
 		namespace {
@@ -1661,6 +1699,24 @@ namespace spades {
 				default: break; // torso
 			}
 
+			if (!isMelee && !by.IsTeammate(victim)) {
+				Wound w{};
+				w.part = Wound::Torso;
+				if (type == HitTypeHead)
+					w.part = Wound::Head;
+				else if (type == HitTypeArms)
+					w.part = positiveSide ? Wound::ArmRight : Wound::ArmLeft;
+				else if (type == HitTypeLegs)
+					w.part = positiveSide ? Wound::LegRight : Wound::LegLeft;
+				w.hitPos = hitPos;
+				w.dir = (hitPos - by.GetEye()).Normalize();
+
+				auto& list = wounds[victim.GetId()];
+				if (list.size() >= kMaxWoundsPerPlayer)
+					list.erase(list.begin());
+				list.push_back(w);
+			}
+
 			if (isMelee) {
 				hits.meleeParts = part;
 				hits.meleeKillerId = by.GetId();
@@ -1689,6 +1745,34 @@ namespace spades {
 							| Corpse::PartLegRight | Corpse::PartLegLeft;
 					break;
 				default: break;
+			}
+		}
+
+		void Client::UpdateCorpseContacts() {
+			// old bodies disappear
+			const float lifetime = cg_corpseLifetime;
+			for (auto it = corpses.begin(); it != corpses.end();) {
+				if ((*it)->GetAge() >= lifetime) {
+					if (it->get() == lastLocalCorpse)
+						lastLocalCorpse = nullptr;
+					it = corpses.erase(it);
+				} else {
+					++it;
+				}
+			}
+
+			for (auto it = corpses.begin(); it != corpses.end(); ++it) {
+				for (auto other = std::next(it); other != corpses.end(); ++other)
+					(*it)->Collide(**other);
+
+				for (std::size_t i = 0; i < world->GetNumPlayerSlots(); i++) {
+					auto maybePlayer = world->GetPlayer(static_cast<unsigned int>(i));
+					if (!maybePlayer)
+						continue;
+					Player& p = maybePlayer.value();
+					if (p.IsAlive() && !p.IsSpectator())
+						(*it)->PushByPlayer(p.GetEye(), p.GetVelocity());
+				}
 			}
 		}
 
@@ -1736,6 +1820,10 @@ namespace spades {
 					bloodMarks->Spatter(hitPos, dir * frontSpeed, byLocalPlayer);
 				if (backSpeed > 0.0F)
 					bloodMarks->Spatter(hitPos, dir * -backSpeed, byLocalPlayer);
+
+				// spray through the body onto whatever is behind it
+				if (!isMeleeHit)
+					bloodMarks->Spatter(hitPos, dir * -18.0F + MakeVector3(0, 0, -3.0F), byLocalPlayer);
 			}
 
 			// don't spawn blood when in firstperson view

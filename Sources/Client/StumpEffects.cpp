@@ -38,11 +38,11 @@ namespace spades {
 			constexpr float kSpurtInterval = 0.06F; // s
 			constexpr float kPoolDelay = 0.6F;      // s, lets the body fall first
 			constexpr float kPoolGrowTime = 6.0F;   // s
-			constexpr float kPoolLifeTime = 30.0F;  // s
+			constexpr float kPoolLifeTime = 150.0F; // s
 			constexpr float kPoolFadeTime = 3.0F;   // s, the pool shrinks away
 			constexpr float kPoolMaxRadius = 1.2F;  // blocks
 			constexpr int kPoolResolution = 32;     // voxels
-			constexpr std::size_t kMaxStumps = 48;
+			constexpr std::size_t kMaxStumps = 256;
 			constexpr float kWaterLevel = 63.0F;
 
 			/** A flat blob with a wavy edge. */
@@ -77,9 +77,11 @@ namespace spades {
 
 		StumpEffects::StumpEffects(Client& client)
 			: client{client},
-			  poolModel{client.GetRenderer().CreateModel(*MakePoolModel())} {}
+			  poolModel{client.GetRenderer().CreateModel(*MakePoolModel())} {
+			gore::Init(client.GetRenderer());
+		}
 
-		StumpEffects::~StumpEffects() {}
+		StumpEffects::~StumpEffects() { gore::Shutdown(); }
 
 		void StumpEffects::Add(const Corpse& corpse, int parts) {
 			if (!cg_blood)

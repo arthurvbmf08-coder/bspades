@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include "Gore.h"
 #include <list>
 #include <array>
 #include <memory>
@@ -557,7 +558,18 @@ namespace spades {
 			void ForgetHits(int playerId) {
 				enemyHits.erase(playerId);
 				teammateHits.erase(playerId);
+				wounds.erase(playerId);
+				toolBlood.erase(playerId);
 			}
+			/** Bullet marks on living players. */
+			std::unordered_map<int, std::vector<Wound>> wounds;
+			/** Bloody tools by player: 1 = spade, 2 = gun. */
+			std::unordered_map<int, int> toolBlood;
+			int GetToolBlood(int playerId) const {
+				const auto it = toolBlood.find(playerId);
+				return it == toolBlood.end() ? 0 : it->second;
+			}
+			void UpdateCorpseContacts();
 			std::unique_ptr<StumpEffects> stumpEffects;
 			void RemoveCorpses();
 			void RemoveInvisibleCorpses();

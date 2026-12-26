@@ -51,9 +51,9 @@ namespace spades {
 			constexpr size_t kNumWallMarkAnimationFrames = 16;
 			constexpr int kMarkResolution = 64;
 
-			constexpr size_t kNumMarkSoftLimit = 64;
-			constexpr size_t kNumMarkHardLimit = 32; // + `kNumMarkSoftLimit`
-			constexpr size_t kLocalPlayerMarkAllocation = 48;
+			constexpr size_t kNumMarkSoftLimit = 256;
+			constexpr size_t kNumMarkHardLimit = 96; // + `kNumMarkSoftLimit`
+			constexpr size_t kLocalPlayerMarkAllocation = 192;
 			constexpr size_t kNumEmergencySlots = 16;
 
 			static_assert(kLocalPlayerMarkAllocation < kNumMarkSoftLimit,

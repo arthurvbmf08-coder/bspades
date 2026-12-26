@@ -25,6 +25,8 @@
 
 #include <Core/Math.h>
 
+#include "Gore.h"
+
 namespace spades {
 	namespace client {
 		class IRenderer;
@@ -85,9 +87,23 @@ namespace spades {
 
 			/** `BodyPart` bits of the parts that are no longer drawn. */
 			int missingParts;
+			float age = 0.0F;
+			std::vector<Wound> wounds;
 			unsigned int serial;
 
 			Node nodes[NodeCount];
+
+			/** A severed part, simulated as a stick: `n[0]` is the cut end. */
+			struct Gib {
+				BodyPart part;
+				Node n[2];
+				float length;
+				Vector3 side, front; // orientation at the moment of the cut
+			};
+			std::vector<Gib> gibs;
+
+			void Integrate(Node&, float worldTime, bool disableGravity);
+			const Gib* FindGib(BodyPart) const;
 			std::vector<Constraint> constraints;
 
 			/** Time that has not been simulated yet. */
@@ -140,7 +156,15 @@ namespace spades {
 			int GetPlayerId() { return playerId; }
 
 			/** Stop drawing the given `BodyPart` bits. */
-			void Dismember(int parts) { missingParts |= parts; }
+			void Dismember(int parts);
+
+			float GetAge() const { return age; }
+			void SetWounds(std::vector<Wound> w) { wounds = std::move(w); }
+
+			/** Shoves the body out of the way of a living player standing at `eye`. */
+			void PushByPlayer(const Vector3& eye, const Vector3& velocity);
+			/** Keeps two bodies from going through each other. */
+			void Collide(Corpse& other);
 
 			/** Where the given `BodyPart` was attached to the body. */
 			Vector3 GetStumpPosition(BodyPart) const;
