@@ -44,7 +44,7 @@
 #include "Exception.h"
 #include "Settings.h"
 #include "Thread.h"
-#include <ZeroSpades.h>
+#include <BSpades.h>
 #include "ThreadLocalStorage.h"
 
 DEFINE_SPADES_SETTING(core_numDispatchQueueThreads, "auto");

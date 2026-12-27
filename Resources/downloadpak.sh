@@ -32,8 +32,8 @@ if [ -f "$PAK_NAME" ] && [ -f "pak000-Nonfree.pak" ] && [ -f "font-unifont.pak" 
 fi
 
 if [ ! -f "$PAK_NAME" ]; then
-	if [ -n "$ZEROSPADES_DEVPAK_PATH" ]; then
-		cp "$ZEROSPADES_DEVPAK_PATH" "$PAK_NAME"
+	if [ -n "$BSPADES_DEVPAK_PATH" ]; then
+		cp "$BSPADES_DEVPAK_PATH" "$PAK_NAME"
 	else
 		wget "$PAK_URL" -O "$PAK_NAME"
 	fi

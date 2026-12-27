@@ -128,9 +128,6 @@ namespace spades {
 			bool DeleteDemo(const std::string& filename);
 			bool RenameDemo(const std::string& oldName, const std::string& newName);
 
-			bool ShouldOpenModsTab();
-			bool IsTryingMod();
-			void RelaunchForMods();
 		};
 	}
 }

@@ -54,11 +54,10 @@
 #include <Core/Thread.h>
 #include <Core/ZipFileSystem.h>
 #include <Gui/ConsoleScreen.h>
-#include <Gui/ModsScreenHelper.h>
 #include <Gui/StartupScreen.h>
 #include <Gui/FileTypeRegistration.h>
 #include <Gui/DocumentTypes.h>
-#include <ZeroSpades.h>
+#include <BSpades.h>
 
 #include <Core/VoxelModel.h>
 #include <Draw/OpenGL/GLOptimizedVoxelModel.h>
@@ -149,7 +148,7 @@ namespace {
 			} else {
 				buf[0] = 0; // empty it, the file will now end up in the working directory :(
 			}
-			sprintf(fullBuf, "%sZeroSpadesCrash%d.dmp", buf, GetTickCount()); // some sort of randomization.
+			sprintf(fullBuf, "%sBSpadesCrash%d.dmp", buf, GetTickCount()); // some sort of randomization.
 			HANDLE hFile = CreateFile(fullBuf, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
 									  FILE_ATTRIBUTE_NORMAL, NULL);
 			if (hFile != INVALID_HANDLE_VALUE) {
@@ -197,45 +196,12 @@ namespace {
 	// What the command line asked for (see CommandLine.h), parsed once in main.
 	spades::CommandLine g_commandLine;
 
-	bool pathExists(const std::string& path) {
-		struct stat st;
-		return ::stat(path.c_str(), &st) == 0;
-	}
-
-	bool isDirectory(const std::string& path) {
-		struct stat st;
-		if (::stat(path.c_str(), &st) != 0)
-			return false;
-		return (st.st_mode & S_IFDIR) != 0;
-	}
-
-	// Resolve a --try-mod argument to a path on disk. Accepts a folder or a
-	// .pak/.zip file given directly (absolute or relative to the working dir),
-	// or a bare name that lives under the user Mods/ folder. Returns "" if
-	// nothing matches.
-	std::string resolveTryMod(const std::string& arg) {
-		if (pathExists(arg))
-			return arg;
-
-		const std::string& root = spades::g_userResourceDirectory;
-		std::string candidates[] = {
-		  root + "/Mods/" + arg,
-		  root + "/Mods/" + arg + ".pak",
-		};
-		for (const std::string& c : candidates) {
-			if (pathExists(c))
-				return c;
-		}
-		return std::string();
-	}
 } // namespace
 
 namespace spades {
 	std::string g_userResourceDirectory;
 	std::string g_executablePath;
-	bool g_openModsTab = false;
 	std::string g_openDocumentPath;
-	bool g_tryMod = false;
 
 	void StartClient(const spades::ServerAddress& addr) {
 		class ConcreteRunner : public spades::gui::Runner {
@@ -307,81 +273,6 @@ extern char** environ;
 #include <process.h>
 #endif
 
-namespace spades {
-	void RelaunchForMods() {
-		// Spawn a new instance of the same binary with --open-mods, then exit.
-		Settings::GetInstance()->Flush();
-
-		// Release every file handle this process holds before spawning the
-		// replacement. On Windows a file open for writing without shared access
-		// can't be reopened by another process, so if the old process still held
-		// SystemMessages.log the fresh instance would fail to start logging. By
-		// closing first, the new process always finds the files free — no race,
-		// no startup delay.
-		StopLog();
-		FileManager::Close();
-
-#ifdef _WIN32
-		std::wstring exe;
-		{
-			auto* ws = (wchar_t*)SDL_iconv_string(
-			  "UCS-2-INTERNAL", "UTF-8", g_executablePath.c_str(),
-			  g_executablePath.size() + 1);
-			if (ws) {
-				exe.assign(ws);
-				SDL_free(ws);
-			}
-		}
-		std::wstring cmd = L"\"" + exe + L"\" --open-mods";
-		STARTUPINFOW si{};
-		si.cb = sizeof(si);
-		PROCESS_INFORMATION pi{};
-		if (CreateProcessW(exe.c_str(), &cmd[0], nullptr, nullptr, FALSE,
-		                   0, nullptr, nullptr, &si, &pi)) {
-			CloseHandle(pi.hThread);
-			CloseHandle(pi.hProcess);
-		}
-#elif defined(__APPLE__)
-		// Prefer launching the .app bundle via `open -n` so the new process
-		// becomes a proper foreground application; fall back to executing
-		// the binary directly if we can't find the bundle.
-		std::string base = g_executablePath;
-		std::string appPath;
-		auto pos = base.find(".app/");
-		if (pos != std::string::npos)
-			appPath = base.substr(0, pos + 4);
-
-		std::vector<const char*> args;
-		if (!appPath.empty()) {
-			args.push_back("open");
-			args.push_back("-n");
-			args.push_back(appPath.c_str());
-			args.push_back("--args");
-			args.push_back("--open-mods");
-			args.push_back(nullptr);
-			pid_t pid = 0;
-			posix_spawnp(&pid, args[0], nullptr, nullptr,
-			             const_cast<char**>(args.data()), environ);
-		} else {
-			args.push_back(g_executablePath.c_str());
-			args.push_back("--open-mods");
-			args.push_back(nullptr);
-			pid_t pid = 0;
-			posix_spawnp(&pid, args[0], nullptr, nullptr,
-			             const_cast<char**>(args.data()), environ);
-		}
-#else
-		const char* argv[] = {g_executablePath.c_str(), "--open-mods", nullptr};
-		pid_t pid = 0;
-		posix_spawnp(&pid, argv[0], nullptr, nullptr,
-		             const_cast<char**>(argv), environ);
-#endif
-
-		// Skip atexit handlers — SDL/GL teardown can stall here, and the
-		// fresh process is already on its way.
-		_exit(0);
-	}
-} // namespace spades
 
 static uLong computeCrc32ForStream(spades::IStream* s) {
 	uLong crc = crc32(0L, Z_NULL, 0);
@@ -469,14 +360,12 @@ int main(int argc, char** argv) {
 			return 1;
 		}
 		printf("%s\n", commandLine.registerFileTypes
-		                  ? "ZeroSpades is now offered for voxel model files."
-		                  : "ZeroSpades is no longer offered for voxel model files.");
+		                  ? "BSpades is now offered for voxel model files."
+		                  : "BSpades is no longer offered for voxel model files.");
 		return 0;
 	}
 
 	// What the rest of the program reads where it is used.
-	spades::g_openModsTab = commandLine.openModsTab;
-	spades::g_tryMod = !commandLine.tryMod.empty();
 	spades::g_openDocumentPath = commandLine.openDocument;
 
 	std::unique_ptr<spades::SplashWindow> splashWindow;
@@ -588,7 +477,7 @@ int main(int argc, char** argv) {
 		}
 
 		spades::FileManager::AddFileSystem(new spades::DirectoryFileSystem(
-		  CMAKE_INSTALL_PREFIX "/" ZEROSPADES_INSTALL_RESOURCES, false));
+		  CMAKE_INSTALL_PREFIX "/" BSPADES_INSTALL_RESOURCES, false));
 
 		std::string xdg_data_home = home + "/.local/share";
 
@@ -642,9 +531,9 @@ int main(int argc, char** argv) {
 			SDL_InitSubSystem(SDL_INIT_VIDEO);
 			auto msg = spades::Format(
 			  "Failed to start recording log because of the following error:\n{0}\n\n"
-			  "ZeroSpades will continue to run, but any critical events are not logged.",
+			  "BSpades will continue to run, but any critical events are not logged.",
 			  ex.what());
-			if (SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "ZeroSpades Log System Failure",
+			if (SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "BSpades Log System Failure",
 			                             msg.c_str(), splashWindow->GetWindow())) {
 				// showing dialog failed.
 			}
@@ -770,68 +659,6 @@ int main(int argc, char** argv) {
 				spades::FileManager::PrependFileSystem(fssImportant[i]);
 		}
 
-		// Mount enabled mods as an overlay on top of the base paks. Each enabled
-		// mod's pak(s) live in Mods/ and are prepended so they take priority over
-		// the base paks; the set is mounted in enabled order so the last-enabled
-		// mod ends up on top and wins conflicts. The shipped install paks are
-		// never modified — changes to the enabled set take effect on next launch.
-		//
-		// During a --try-mod run the enabled set is skipped entirely so the mod
-		// under test applies in isolation, on top of the base config only.
-		if (!spades::g_tryMod) {
-			std::vector<std::string> modPaks =
-			  spades::gui::ModsScreenHelper::GetEnabledModPakPaths();
-			for (const std::string& path : modPaks) {
-				try {
-					// Read the whole pak into memory and mount from there, so the
-					// file on disk is never held open for the session. That lets
-					// the mod manager overwrite or delete an enabled pak (for
-					// example re-downloading it) while the game is running — a
-					// mounted stream reading straight from the file would lock it.
-					std::string bytes;
-					{
-						auto file = spades::FileManager::OpenForReading(path.c_str());
-						bytes = file->ReadAllBytes();
-					} // file handle closed here
-					std::unique_ptr<spades::DynamicMemoryStream> mem(
-					  new spades::DynamicMemoryStream());
-					if (!bytes.empty())
-						mem->Write(bytes.data(), bytes.size());
-					mem->SetPosition(0);
-					auto* zfs = new spades::ZipFileSystem(mem.get());
-					mem.release(); // ownership transferred to the ZipFileSystem
-					spades::FileManager::PrependFileSystem(zfs);
-					SPLog("Mod pak mounted (in memory): %s", path.c_str());
-				} catch (const std::exception& ex) {
-					SPLog("Mod pak failed to mount: %s: %s", path.c_str(), ex.what());
-				}
-			}
-		}
-
-		// Mount the --try-mod target on top of everything. The target is an
-		// unpacked mod folder or a single .pak/.zip — both expose the same file
-		// tree, so the engine sees no difference between the two. No packing
-		// step, so editing files in the folder and relaunching is the whole loop.
-		if (spades::g_tryMod) {
-			std::string path = resolveTryMod(g_commandLine.tryMod);
-			if (path.empty()) {
-				// Known only now the user's folders are: still the argument's
-				// fault, and reported as one.
-				fprintf(stderr, "--try-mod: no mod found at %s\n", g_commandLine.tryMod.c_str());
-				SPLog("Mod to try not found: %s", g_commandLine.tryMod.c_str());
-				return 2;
-			} else if (isDirectory(path)) {
-				spades::FileManager::PrependFileSystem(
-				  new spades::DirectoryFileSystem(path, false));
-				SPLog("Mod folder mounted: %s", path.c_str());
-			} else if (std::FILE* f = std::fopen(path.c_str(), "rb")) {
-				spades::FileManager::PrependFileSystem(
-				  new spades::ZipFileSystem(new spades::StdStream(f, true)));
-				SPLog("Mod pak mounted: %s", path.c_str());
-			} else {
-				SPLog("Mod to try failed to open: %s", path.c_str());
-			}
-		}
 		pumpEvents();
 
 		// initialize localization system
@@ -868,7 +695,7 @@ int main(int argc, char** argv) {
 		} else if (g_commandLine.serverAddress.empty()) {
 			// A file to open is a destination of its own: the setup window would
 			// only stand between the player and the file they asked for.
-			if (spades::g_openModsTab || spades::g_tryMod || !spades::g_openDocumentPath.empty() ||
+			if (!spades::g_openDocumentPath.empty() ||
 			    !((int)cl_showStartupWindow != 0 || splashWindow->IsStartupScreenRequested())) {
 				splashWindow.reset();
 
@@ -900,7 +727,7 @@ int main(int argc, char** argv) {
 
 		std::string msg = ex.what();
 		msg = _Tr("Main",
-		          "A serious error caused ZeroSpades to stop working:\n\n{0}\n\nSee "
+		          "A serious error caused BSpades to stop working:\n\n{0}\n\nSee "
 		          "SystemMessages.log for more details.",
 		          msg);
 
@@ -908,7 +735,7 @@ int main(int argc, char** argv) {
 
 		SDL_InitSubSystem(SDL_INIT_VIDEO);
 		if (SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,
-			_Tr("Main", "ZeroSpades Fatal Error").c_str(), msg.c_str(), nullptr)) {
+			_Tr("Main", "BSpades Fatal Error").c_str(), msg.c_str(), nullptr)) {
 			// showing dialog failed.
 			// TODO: do appropriate action
 		}

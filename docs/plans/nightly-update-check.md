@@ -10,7 +10,7 @@ Release builds and local dev builds keep their current behaviour.
 
 - `Sources/Gui/UpdateChecker.cpp` asks `releases/latest` once per launch, in the
   background, and compares the tag (`vX.Y.Z`) against the
-  `ZEROSPADES_VERSION_*` macros. `releases/latest` never returns prereleases,
+  `BSPADES_VERSION_*` macros. `releases/latest` never returns prereleases,
   so the nightly is invisible to it.
 - A nightly is built from the same `CMakeLists.txt` version as the stable it
   follows, so to the current check a nightly looks like that stable release.
@@ -34,15 +34,15 @@ Release builds and local dev builds keep their current behaviour.
 Add one CMake cache variable:
 
 ```cmake
-set(ZEROSPADES_NIGHTLY_COMMIT "" CACHE STRING
+set(BSPADES_NIGHTLY_COMMIT "" CACHE STRING
     "Full commit SHA of a published nightly build; empty for any other build")
 ```
 
-When it is set, configure two extra lines into `ZeroSpades.h`:
+When it is set, configure two extra lines into `BSpades.h`:
 
 ```c
-#define ZEROSPADES_NIGHTLY 1
-#define ZEROSPADES_NIGHTLY_COMMIT "<40-hex sha>"
+#define BSPADES_NIGHTLY 1
+#define BSPADES_NIGHTLY_COMMIT "<40-hex sha>"
 ```
 
 CMake checks that the value is 40 hex characters and fails the configure step
@@ -62,11 +62,11 @@ env:
   NIGHTLY_COMMIT: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && github.sha || '' }}
 ```
 
-- Windows x86/x64, macOS Intel/ARM: add `-D ZEROSPADES_NIGHTLY_COMMIT="$NIGHTLY_COMMIT"`
+- Windows x86/x64, macOS Intel/ARM: add `-D BSPADES_NIGHTLY_COMMIT="$NIGHTLY_COMMIT"`
   (PowerShell: `$env:NIGHTLY_COMMIT`) to the configure step.
 - Ubuntu: same, on the `cmake ..` line.
 - Nix: add a `packages.nightly` output to `flake.nix` that overrides
-  `cmakeFlags` with `-DZEROSPADES_NIGHTLY_COMMIT=${self.rev}` (`self.rev` is
+  `cmakeFlags` with `-DBSPADES_NIGHTLY_COMMIT=${self.rev}` (`self.rev` is
   only defined for a clean checkout, which CI always has). The job runs
   `nix build .#nightly` when `NIGHTLY_COMMIT` is set and `nix build` otherwise.
   Also bump the stale `version = "0.0.8"` while editing the flake.
@@ -80,8 +80,8 @@ In `UpdateChecker::Query::Fetch`, choose the endpoint by build type:
 
 | Build   | Request                                               | "Newer" means                             |
 |---------|-------------------------------------------------------|-------------------------------------------|
-| release | `GET /repos/zerospades/zerospades/releases/latest`    | tag version > compiled version (unchanged) |
-| nightly | `GET /repos/zerospades/zerospades/releases/tags/nightly` | see below                             |
+| release | `GET /repos/bspades/bspades/releases/latest`    | tag version > compiled version (unchanged) |
+| nightly | `GET /repos/bspades/bspades/releases/tags/nightly` | see below                             |
 
 For a nightly:
 
@@ -89,8 +89,8 @@ For a nightly:
    published commit. If it is not 40 hex characters (a release created on an
    existing tag names a branch instead), read the commit from
    `git/ref/tags/nightly`; if that fails too, return `Failed`.
-2. If it equals `ZEROSPADES_NIGHTLY_COMMIT`, the state is `UpToDate`.
-3. Otherwise call `GET /repos/zerospades/zerospades/compare/{mine}...{theirs}`
+2. If it equals `BSPADES_NIGHTLY_COMMIT`, the state is `UpToDate`.
+3. Otherwise call `GET /repos/bspades/bspades/compare/{mine}...{theirs}`
    and read `status` and `ahead_by`:
    - `ahead`: `UpdateAvailable`, and keep `ahead_by` as the number of new commits.
    - `identical` or `behind`: `UpToDate`. This can happen when a dispatch from
@@ -100,7 +100,7 @@ For a nightly:
      longer published.
    - The request fails: `Failed`, so the game stays quiet as it does for any
      other network error.
-4. Use `releaseUrl = https://github.com/zerospades/zerospades/releases/tag/nightly`.
+4. Use `releaseUrl = https://github.com/bspades/bspades/releases/tag/nightly`.
    It already passes `IsReleasePageUrl`.
 
 This takes two unauthenticated requests per launch at most. GitHub allows 60
@@ -135,10 +135,10 @@ Change the text shown to a nightly player:
   {2}). Click to open the release page." When the commit count is unknown, drop
   that part.
 - "Up to date" mark: "Up to date (nightly {0})".
-- `UpdatePromptScreen`: "A newer ZeroSpades nightly is available!\n\nInstalled:
+- `UpdatePromptScreen`: "A newer BSpades nightly is available!\n\nInstalled:
   {0}\nLatest: {1}\n\n…" Keep the same buttons and the same behaviour (open the
   release page and close the game).
-- `OfficialModsNotice` / `MainMenu`: the "needs a newer ZeroSpades" link points
+- `OfficialModsNotice` / `MainMenu`: the "needs a newer BSpades" link points
   to the nightly page for nightly builds instead of `releases/latest`. The mods
   version gate itself is unchanged.
 
@@ -165,7 +165,7 @@ Mirror the existing log line, e.g.
 ## Files touched
 
 - `CMakeLists.txt`: the cache variable and its validation.
-- `ZeroSpades.h.in`: the `#cmakedefine`-style nightly defines.
+- `BSpades.h.in`: the `#cmakedefine`-style nightly defines.
 - `Sources/Gui/UpdateChecker.{h,cpp}`: channel selection, nightly fetch,
   compare call, new result fields.
 - `Sources/Gui/UI/Components/UpdateNotice.cpp`: captions and the prompt-once
@@ -178,7 +178,7 @@ Mirror the existing log line, e.g.
 
 ## Verification
 
-1. Configure locally with `-D ZEROSPADES_NIGHTLY_COMMIT=<sha of an older main
+1. Configure locally with `-D BSPADES_NIGHTLY_COMMIT=<sha of an older main
    commit>` and launch. Expect the
    banner, the modal once, the "N commits ahead" count, and the log line.
 2. Relaunch. Expect the banner but no modal (the cvar now holds the commit).

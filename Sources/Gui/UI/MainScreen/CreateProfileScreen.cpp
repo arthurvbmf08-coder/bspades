@@ -1,7 +1,7 @@
 /*
  Copyright (c) 2026 Fran6nd, ZeroSpades developers.
 
- This file is part of ZeroSpades, a fork of OpenSpades.
+ This file is part of BSpades, a fork of OpenSpades.
 
  OpenSpades is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -86,7 +86,7 @@ namespace spades {
 			}
 			{
 				Handle<Label> label = Handle<Label>::New(manager);
-				label->text = _Tr("CreateProfileScreen", "Welcome to ZeroSpades");
+				label->text = _Tr("CreateProfileScreen", "Welcome to BSpades");
 				label->SetFont(&fontManager->GetHeadingFont());
 				label->SetBounds(AABB2(contentsLeft, contentsTop + 10.0F, contentsWidth, 32.0F));
 				label->alignment = MakeVector2(0.0F, 0.5F);

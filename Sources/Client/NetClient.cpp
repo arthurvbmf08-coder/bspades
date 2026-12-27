@@ -1967,7 +1967,7 @@ namespace spades {
 			std::string osInfo = VersionInfo::GetVersionInfo();
 			std::string archInfo = VersionInfo::GetAppArchitecture();
 
-			osInfo.append(" | " ZEROSPADES_VER_STR);
+			osInfo.append(" | " BSPADES_VER_STR);
 			osInfo.append(" (" + archInfo + ")");
 
 			NetPacketWriter w(PacketTypeVersionSend);

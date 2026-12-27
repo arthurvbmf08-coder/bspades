@@ -1,5 +1,5 @@
 #!/bin/sh
-# This file should be run from the repository root (e.g. ~/zerospades)
+# This file should be run from the repository root (e.g. ~/bspades)
 
 SEARCH_DIRS="Resources Sources"
 
@@ -7,7 +7,7 @@ SEARCH_DIRS="Resources Sources"
 for d in $SEARCH_DIRS; do
 	if [ ! -d "$d" ]; then
 		echo "Error: directory '$d' not found." >&2
-		echo "Please run this script from the repository root (e.g. ~/zerospades)." >&2
+		echo "Please run this script from the repository root (e.g. ~/bspades)." >&2
 		exit 1
 	fi
 done
@@ -23,13 +23,13 @@ if [ ! -s .translate.this ]; then
 	exit 1
 fi
 
-OPTIONS_OUTPUT="-o Resources/Locales/pot/zerospades.pot"
+OPTIONS_OUTPUT="-o Resources/Locales/pot/bspades.pot"
 OPTIONS_CPP="--c++"
 OPTIONS_KEYWORD="-k_Tr:2,1c -k_TrN:2,1c,3" # Have no idea how this works
 OPTIONS_COMMENTS="-c!" # comments for translators
 OPTIONS="-j ${OPTIONS_OUTPUT} ${OPTIONS_CPP} ${OPTIONS_KEYWORD} ${OPTIONS_COMMENTS}"
 
-META_PKG="--package-name=ZeroSpades"
+META_PKG="--package-name=BSpades"
 META_COPYRIGHT="--copyright-holder=yvt"
 META_BUGS="--msgid-bugs-address=i@yvt.jp"
 METADATA="$META_PKG $META_COPYRIGHT $META_BUGS --omit-header"

@@ -1,20 +1,20 @@
 /*
  Copyright (c) 2026 Fran6nd, ZeroSpades developers.
 
- This file is part of ZeroSpades, a fork of OpenSpades.
+ This file is part of BSpades, a fork of OpenSpades.
 
- ZeroSpades is free software: you can redistribute it and/or modify
+ BSpades is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
  the Free Software Foundation, either version 3 of the License, or
  (at your option) any later version.
 
- ZeroSpades is distributed in the hope that it will be useful,
+ BSpades is distributed in the hope that it will be useful,
  but WITHOUT ANY WARRANTY; without even the implied warranty of
  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  GNU General Public License for more details.
 
  You should have received a copy of the GNU General Public License
- along with ZeroSpades.	 If not, see <http://www.gnu.org/licenses/>.
+ along with BSpades.	 If not, see <http://www.gnu.org/licenses/>.
 
  */
 
@@ -101,7 +101,7 @@ namespace spades {
 			if (!UpdateChecker::IsNightlyBuild())
 				caption =
 				  _Tr("MainScreen",
-				      "ZeroSpades {0} is available (you have {1}). Click to open the release page.",
+				      "BSpades {0} is available (you have {1}). Click to open the release page.",
 				      result.latestVersion.ToString(), ReleaseVersion::Current().ToString());
 			else if (result.commitsAhead >= 0)
 				caption = _TrN("MainScreen",
@@ -225,15 +225,15 @@ namespace spades {
 			UpdateChecker::Result result = UpdateChecker::Get().GetResult();
 			std::string text =
 			  nightly ? _Tr("MainScreen",
-			                "A newer ZeroSpades nightly is available!\n\n"
+			                "A newer BSpades nightly is available!\n\n"
 			                "Installed nightly: {0}\nLatest nightly: {1}\n\n"
-			                "Open the release page to download it? ZeroSpades will close so the "
+			                "Open the release page to download it? BSpades will close so the "
 			                "update can be installed.",
 			                UpdateChecker::CurrentNightlyCommit(), result.latestCommit)
 			          : _Tr("MainScreen",
-			                "A new version of ZeroSpades is available!\n\n"
+			                "A new version of BSpades is available!\n\n"
 			                "Installed version: {0}\nLatest version: {1}\n\n"
-			                "Open the release page to download it? ZeroSpades will close so the "
+			                "Open the release page to download it? BSpades will close so the "
 			                "update can be installed.",
 			                ReleaseVersion::Current().ToString(), result.latestVersion.ToString());
 

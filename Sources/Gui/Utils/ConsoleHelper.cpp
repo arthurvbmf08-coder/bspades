@@ -23,7 +23,7 @@
 #include "ConsoleHelper.h"
 #include <Gui/ConsoleScreen.h>
 
-#include <ZeroSpades.h>
+#include <BSpades.h>
 
 namespace spades {
 	namespace gui {
@@ -73,7 +73,7 @@ namespace spades {
 		}
 		
 		std::string ConsoleHelper::GetVersionString() {
-			return ZEROSPADES_VERSION_FULL "-" GIT_COMMIT_HASH;
+			return BSPADES_VERSION_FULL "-" GIT_COMMIT_HASH;
 		}
 	} // namespace gui
 } // namespace spades

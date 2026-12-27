@@ -1240,7 +1240,7 @@ namespace spades {
 		}
 	}
 
-	CatalogDomainHandle defaultDomain("zerospades");
+	CatalogDomainHandle defaultDomain("bspades");
 
 	CatalogDomainHandle::CatalogDomainHandle(const std::string& domain) : domain(domain) {}
 } // namespace spades

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aplica no código do ZeroSpades os corpos por time. Uso: python apply.py PASTA_DO_CODIGO"""
+"""Aplica no código do BSpades os corpos por time. Uso: python apply.py PASTA_DO_CODIGO"""
 import re, sys, pathlib
 
 root = pathlib.Path(sys.argv[1]) / "Sources" / "Client"

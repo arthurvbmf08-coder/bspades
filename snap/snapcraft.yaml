@@ -1,8 +1,8 @@
-name: zerospades
+name: bspades
 version: 'master'
 summary: Sandbox building and FPS videogame
 description: |
-  ZeroSpades is a compatible client of Ace of Spades 0.75.
+  BSpades is a compatible client of Ace of Spades 0.75.
   Can connect to a vanilla/pyspades/pysnip server.
   Uses OpenGL/AL for better experience.
   Open source, and cross platform.
@@ -11,8 +11,8 @@ grade: stable
 confinement: strict
 
 apps:
-  zerospades:
-    command: launch_zerospades
+  bspades:
+    command: launch_bspades
     plugs:
       - network
       - network-bind
@@ -25,8 +25,8 @@ parts:
     plugin: dump
     source: snap/scripts
     organize:
-      'launch_zerospades': bin/
-  zerospades:
+      'launch_bspades': bin/
+  bspades:
     plugin: cmake
     configflags: [-DCMAKE_BUILD_TYPE=RelWithDebInfo]
     source: .

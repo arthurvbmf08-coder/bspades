@@ -1,7 +1,7 @@
 /*
  Copyright (c) 2026 Fran6nd, ZeroSpades developers.
 
- This file is part of ZeroSpades, a fork of OpenSpades.
+ This file is part of BSpades, a fork of OpenSpades.
 
  OpenSpades is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -133,7 +133,7 @@ namespace spades {
 			AddTab(Handle<BSpadesOptionsPanel>::New(manager, fontManager,
 			                                        bspadesNav.GetPointerOrNull())
 			           .GetPointerOrNull(),
-			       "BSpades configs", bspadesNav.GetPointerOrNull());
+			       _Tr("BSpades", "BSpades configs"), bspadesNav.GetPointerOrNull());
 
 			float backButtonTop = tabTop + static_cast<float>(tabs.size()) * tabRowHeight + 5.0F;
 

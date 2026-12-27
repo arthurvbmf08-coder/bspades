@@ -44,7 +44,7 @@
 #include <Gui/Utils/DisplayUtils.h>
 #include <Gui/Utils/Icon.h>
 #include <Gui/Main.h>
-#include <ZeroSpades.h>
+#include <BSpades.h>
 
 SPADES_SETTING(r_bloom);
 SPADES_SETTING(r_cameraBlur);
@@ -177,7 +177,7 @@ namespace spades {
 			RefreshVideoModes();
 
 			bool capable = true;
-			SDL_Window* window = SDL_CreateWindow("ZeroSpades: Please wait...", 1, 1, 1, 1,
+			SDL_Window* window = SDL_CreateWindow("BSpades: Please wait...", 1, 1, 1, 1,
 												  SDL_WINDOW_OPENGL | SDL_WINDOW_BORDERLESS);
 			if (window == nullptr)
 				SPLog("Failed to create SDL window: %s", SDL_GetError());

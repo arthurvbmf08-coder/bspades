@@ -1,7 +1,7 @@
 /*
  Copyright (c) 2026 Fran6nd, ZeroSpades developers.
 
- This file is part of ZeroSpades, a fork of OpenSpades.
+ This file is part of BSpades, a fork of OpenSpades.
 
  OpenSpades is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -32,21 +32,30 @@ SPADES_SETTING(cg_bsGoreLevel);
 namespace spades {
 	namespace gui {
 		namespace {
-			const char* const kGoreNames[] = {"vanilla", "family friendly", "can i play daddy?",
-				"boom headshot", "gta 3", "moderate", "brutal", "50 blesses", "idkfa",
-				"psychopath", "roblox?"};
+			const char* const kGoreNames[] = {
+				"vanilla",
+				"family friendly",
+				"can i play daddy?",
+				"boom headshot",
+				"gta 3",
+				"moderate",
+				"brutal",
+				"50 blesses",
+				"idkfa",
+				"psychopath",
+				"roblox?"};
 			const char* const kGoreHelp[] = {
-				"Sem gore nenhum.",
-				"Só poças de sangue e marcas de tiro.",
-				"Desmembra só com explosões.",
-				"Desmembra com explosões e tiros na cabeça.",
-				"Explosões; às vezes um braço ou a cabeça.",
-				"Ocasional: rifle, escopeta e explosões, 1 membro.",
-				"Frequente: escopeta até 2, rifle 1, SMG com 3 tiros no membro.",
-				"Toda arma: escopeta até 3, rifle sempre, SMG com 2 tiros.",
-				"Toda arma até 2 membros; escopeta 3 ou mais.",
-				"Qualquer arma até 3; escopeta explode.",
-				"Toda morte explode."};
+				"No gore at all.",
+				"Only blood pools and bullet marks.",
+				"Dismemberment from explosions only.",
+				"Dismemberment from explosions and headshots.",
+				"Explosions; sometimes an arm or the head.",
+				"Occasional: rifle, shotgun and explosions, 1 limb.",
+				"Frequent: shotgun up to 2, rifle 1, SMG after 3 hits on the limb.",
+				"All weapons: shotgun up to 3, rifle always, SMG after 2 hits.",
+				"All weapons up to 2 limbs; shotgun 3 or more.",
+				"Any weapon up to 3; shotgun blows bodies apart.",
+				"Every death explodes."};
 		} // namespace
 
 		using ui::UIElement;
@@ -72,34 +81,35 @@ namespace spades {
 				l.AddSliderField(caption, config, 30, 300, 10, time);
 			};
 
-			l.AddHeading("Duração");
-			addTime("Cadáveres", "cg_corpseLifetime");
-			addTime("Armas dropadas", "cg_bsWeaponLifetime");
-			l.AddHelp("O tempo da arma só conta depois que ela para no chão.");
-			addTime("Poças de sangue", "cg_bsPoolLifetime");
+			l.AddHeading(_Tr("BSpades", "Duration"));
+			addTime(_Tr("BSpades", "Corpses"), "cg_corpseLifetime");
+			addTime(_Tr("BSpades", "Dropped weapons"), "cg_bsWeaponLifetime");
+			l.AddHelp(_Tr("BSpades", "The weapon timer only starts once it stops on the ground."));
+			addTime(_Tr("BSpades", "Blood pools"), "cg_bsPoolLifetime");
 
-			l.AddHeading("Gore");
+			l.AddHeading(_Tr("BSpades", "Gore"));
 			Formatter gore;
 			gore.custom = [](float v) {
 				const int i = std::min(std::max(static_cast<int>(v + 0.5F), 0), 10);
-				return std::to_string(i) + ": " + kGoreNames[i];
+				return std::to_string(i) + ": " + _Tr("BSpades", kGoreNames[i]);
 			};
-			l.AddSliderField("Nível", "cg_bsGoreLevel", 0, 10, 1, gore);
+			l.AddSliderField(_Tr("BSpades", "Level"), "cg_bsGoreLevel", 0, 10, 1, gore);
 			l.AddHelp([] {
 				const int i = std::min(std::max((int)cg_bsGoreLevel, 0), 10);
-				return std::string(kGoreHelp[i]);
+				return std::string(_Tr("BSpades", kGoreHelp[i]));
 			});
 
 			// Novos perfis entram aqui: um rótulo e um valor em cada lista.
-			const std::vector<std::string> profiles = {"AUTO", "Default A", "Default B"};
+			const std::vector<std::string> profiles = {_Tr("BSpades", "AUTO"), _Tr("BSpades", "Default A"),
+				_Tr("BSpades", "Default B")};
 			const std::vector<int> values = {0, 1, 2};
-			l.AddHeading("Perfil das armas");
-			l.AddChoiceField("Rifle", "cg_bsProfileRifle", profiles, values);
-			l.AddHelp("AUTO usa o perfil do seu time. Vale só para as suas armas.");
-			l.AddChoiceField("SMG", "cg_bsProfileSMG", profiles, values);
-			l.AddHelp("AUTO usa o perfil do seu time. Vale só para as suas armas.");
-			l.AddChoiceField("Escopeta", "cg_bsProfileShotgun", profiles, values);
-			l.AddHelp("AUTO usa o perfil do seu time. Vale só para as suas armas.");
+			l.AddHeading(_Tr("BSpades", "Weapon profile"));
+			l.AddChoiceField(_Tr("BSpades", "Rifle"), "cg_bsProfileRifle", profiles, values);
+			l.AddHelp(_Tr("BSpades", "AUTO uses your team's profile. Applies only to your own weapons."));
+			l.AddChoiceField(_Tr("BSpades", "SMG"), "cg_bsProfileSMG", profiles, values);
+			l.AddHelp(_Tr("BSpades", "AUTO uses your team's profile. Applies only to your own weapons."));
+			l.AddChoiceField(_Tr("BSpades", "Shotgun"), "cg_bsProfileShotgun", profiles, values);
+			l.AddHelp(_Tr("BSpades", "AUTO uses your team's profile. Applies only to your own weapons."));
 
 			l.FinishLayout();
 		}

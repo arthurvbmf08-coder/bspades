@@ -47,7 +47,7 @@
 #include <Gui/ServerLists.h>
 #include <Gui/Utils/LanDiscovery.h>
 #include <Gui/Utils/PingTester.h>
-#include <ZeroSpades.h>
+#include <BSpades.h>
 
 namespace spades {
 	extern std::string g_pendingMapName;
@@ -560,9 +560,6 @@ namespace spades {
 			return FileManager::RenameFile(oldName.c_str(), newName.c_str());
 		}
 
-		bool MainScreenHelper::ShouldOpenModsTab() { return spades::g_openModsTab; }
-		bool MainScreenHelper::IsTryingMod() { return spades::g_tryMod; }
-		void MainScreenHelper::RelaunchForMods() { spades::RelaunchForMods(); }
 
 		std::string MainScreenHelper::GetPendingErrorMessage() {
 			std::string s = errorMessage;

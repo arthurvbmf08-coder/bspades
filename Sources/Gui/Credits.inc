@@ -2,6 +2,11 @@ static const char *credits = R"**(
 
 ${PACKAGE_STRING}
 
+BSpades by bongripper
+
+Based on ZeroSpades and OpenSpades (GPLv3).
+Original authors are credited below.
+
 
 Credits
 -------

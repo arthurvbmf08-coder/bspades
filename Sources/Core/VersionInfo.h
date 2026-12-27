@@ -1,7 +1,7 @@
 #pragma once
 
-// Version macros (ZEROSPADES_VERSION_*, ZEROSPADES_VER_STR)
-// live in ZeroSpades.h, which is included by every TU that needs them.
+// Version macros (BSPADES_VERSION_*, BSPADES_VER_STR)
+// live in BSpades.h, which is included by every TU that needs them.
 
 #if __linux__
 	#define OS_PLATFORM_LINUX

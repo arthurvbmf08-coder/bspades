@@ -5,9 +5,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>ZeroSpades</string>
+	<string>BSpades</string>
 	<key>CFBundleIconFile</key>
-	<string>ZeroSpades.icns</string>
+	<string>BSpades.icns</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -19,17 +19,17 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>io.zerospades.kv6</string>
+				<string>io.bspades.kv6</string>
 			</array>
 			<key>CFBundleTypeIconFile</key>
-			<string>ZeroSpades.icns</string>
+			<string>BSpades.icns</string>
 		</dict>
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>io.zerospades.kv6</string>
+			<string>io.bspades.kv6</string>
 			<key>UTTypeDescription</key>
 			<string>KV6 voxel model</string>
 			<key>UTTypeConformsTo</key>
@@ -37,7 +37,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeIconFile</key>
-			<string>ZeroSpades.icns</string>
+			<string>BSpades.icns</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -48,11 +48,11 @@
 		</dict>
 	</array>
 	<key>CFBundleIdentifier</key>
-	<string>io.zerospades.ZeroSpades</string>
+	<string>io.bspades.BSpades</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>ZeroSpades</string>
+	<string>BSpades</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

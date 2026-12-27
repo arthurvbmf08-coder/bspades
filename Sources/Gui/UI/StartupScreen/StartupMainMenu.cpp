@@ -1,7 +1,7 @@
 /*
  Copyright (c) 2026 Fran6nd, ZeroSpades developers.
 
- This file is part of ZeroSpades, a fork of OpenSpades.
+ This file is part of BSpades, a fork of OpenSpades.
 
  OpenSpades is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -56,37 +56,6 @@ namespace spades {
 				button->SetBounds(AABB2(sw - 170.0F, 20.0F, 150.0F, 30.0F));
 				button->activated = [this](UIElement&) { Start(); };
 				AddChild(button.GetPointerOrNull());
-			}
-			{
-				struct LinkInfo {
-					const char* icon;
-					const char* url;
-					std::string caption;
-				};
-				const LinkInfo links[] = {
-					{"Gfx/UI/IconWeb.png", "https://zerospades.github.io/",
-					 _Tr("StartupScreen", "Website")},
-					{"Gfx/UI/IconGithub.png", "https://github.com/siecvi/zerospades",
-					 _Tr("StartupScreen", "GitHub")},
-					{"Gfx/UI/IconDiscord.png", "https://discord.gg/t64rKedpAu",
-					 _Tr("StartupScreen", "Discord")},
-				};
-
-				// laid out left to right, so the group ends just before the Start button
-				const float iconButtonSize = 24.0F;
-				const float iconButtonGap = 8.0F;
-				const float numLinks = static_cast<float>(sizeof(links) / sizeof(links[0]));
-				float x = sw - 170.0F - 30.0F - (iconButtonSize * numLinks + iconButtonGap * (numLinks - 1.0F));
-				for (const LinkInfo& link : links) {
-					Handle<IconButton> button = Handle<IconButton>::New(manager);
-					button->iconPath = link.icon;
-					button->caption = link.caption;
-					button->SetBounds(AABB2(x, 24.0F, iconButtonSize, iconButtonSize));
-					std::string url = link.url;
-					button->activated = [this, url](UIElement&) { OpenLink(url); };
-					AddChild(button.GetPointerOrNull());
-					x += iconButtonSize + iconButtonGap;
-				}
 			}
 			{
 				Handle<CheckBox> button = Handle<CheckBox>::New(manager);

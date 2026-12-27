@@ -21,7 +21,7 @@
 #pragma once
 
 // Configure AngelScript string addon to use property accessors
-// This is required for compatibility with ZeroSpades scripts that access string.length as a property
+// This is required for compatibility with BSpades scripts that access string.length as a property
 #define AS_USE_ACCESSORS 1
 
 #include <AngelScript/include/angelscript.h>

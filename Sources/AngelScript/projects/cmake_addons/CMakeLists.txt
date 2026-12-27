@@ -35,7 +35,7 @@ set(ANGELSCRIPT_HEADERS
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../include)
 
 # Enable property accessor mode for string and array length
-# This is required for compatibility with ZeroSpades scripts
+# This is required for compatibility with BSpades scripts
 add_definitions("-D_CRT_SECURE_NO_WARNINGS -DANGELSCRIPT_EXPORT -D_LIB -DAS_USE_ACCESSORS=1")
 
 # Fix x64 issues on Linux

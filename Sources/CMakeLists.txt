@@ -50,15 +50,15 @@ include_directories(BEFORE "ENet/include")
 
 if(WIN32)
 	if(MINGW)	# = gcc, can someone confirm that this works?
-		add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ZeroSpades_rc.o COMMAND windres.exe -I${CMAKE_CURRENT_BINARY_DIR}
-			-i${CMAKE_CURRENT_BINARY_DIR}/ZeroSpades.rc -o ${CMAKE_CURRENT_BINARY_DIR}/ZeroSpades_rc.o)
-		SET(RESOURCE_FILES ${CMAKE_CURRENT_BINARY_DIR}/ZeroSpades_rc.o)
+		add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/BSpades_rc.o COMMAND windres.exe -I${CMAKE_CURRENT_BINARY_DIR}
+			-i${CMAKE_CURRENT_BINARY_DIR}/BSpades.rc -o ${CMAKE_CURRENT_BINARY_DIR}/BSpades_rc.o)
+		SET(RESOURCE_FILES ${CMAKE_CURRENT_BINARY_DIR}/BSpades_rc.o)
 	else()
-		set(RESOURCE_FILES ${PROJECT_BINARY_DIR}/ZeroSpades.rc)	# msvc
+		set(RESOURCE_FILES ${PROJECT_BINARY_DIR}/BSpades.rc)	# msvc
 	endif()
 endif()
 
-add_executable(ZeroSpades
+add_executable(BSpades
 	${AUDIO_FILES} ${AUDIO_AL_FILES} ${BINPACK_FILES} ${CLIENT_FILES}
 	${CORE_FILES} ${PLATFORM_FILES} ${DRAW_GL_FILES} ${DRAW_SW_FILES} ${ENET_FILES}
 	${ENET_INCLUDE} ${GUI_FILES} ${GUI_COMPONENTS_FILES} ${GUI_UTILS_FILES} ${GUI_UI_FILES} ${IMPORTS_FILES} ${KISS_FILES}
@@ -66,24 +66,24 @@ add_executable(ZeroSpades
 	${RESOURCE_FILES})
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-	target_compile_options(ZeroSpades PRIVATE
+	target_compile_options(BSpades PRIVATE
 		$<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wno-unknown-pragmas -Wno-unused-parameter -Wno-cast-function-type>
 		$<$<COMPILE_LANGUAGE:C>:-Wall -Wextra -Wno-unknown-pragmas -Wno-unused-parameter>)
 endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
-	target_compile_options(ZeroSpades PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wno-sfinae-incomplete>)
+	target_compile_options(BSpades PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wno-sfinae-incomplete>)
 endif()
 
-set_target_properties(ZeroSpades PROPERTIES
+set_target_properties(BSpades PROPERTIES
 	LINKER_LANGUAGE CXX
-	OUTPUT_NAME zerospades
+	OUTPUT_NAME bspades
 	RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
 	LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
 	ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
 )
 
 if(WIN32)
-	set_target_properties(ZeroSpades PROPERTIES WIN32_EXECUTABLE TRUE)
+	set_target_properties(BSpades PROPERTIES WIN32_EXECUTABLE TRUE)
 endif()
 
 set(GIT_COMMIT_HASH "?")
@@ -95,15 +95,15 @@ execute_process(
 	OUTPUT_STRIP_TRAILING_WHITESPACE
 )
 
-target_compile_definitions(ZeroSpades PRIVATE GIT_COMMIT_HASH="${GIT_COMMIT_HASH}")
+target_compile_definitions(BSpades PRIVATE GIT_COMMIT_HASH="${GIT_COMMIT_HASH}")
 
 if(APPLE OR WIN32)
 	# This value is reflected to the macOS application bundle's name, so use
 	# the correct capitalization.
 	# We also want the correct capitalization on Windows.
-	set_target_properties(ZeroSpades PROPERTIES OUTPUT_NAME ZeroSpades)
+	set_target_properties(BSpades PROPERTIES OUTPUT_NAME BSpades)
 else()
-	set_target_properties(ZeroSpades PROPERTIES OUTPUT_NAME zerospades)
+	set_target_properties(BSpades PROPERTIES OUTPUT_NAME bspades)
 endif()
 
 if (APPLE)
@@ -125,13 +125,13 @@ if(WIN32)
 	# (Without this, the generated binary cannot find pak files created by mkpak.ps1 unless
 	# a user explicitly specifies a search directory)
 	foreach(OUTPUTCONFIG ${CMAKE_CONFIGURATION_TYPES})
-		set_target_properties(ZeroSpades PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_BINARY_DIR}/bin)
-		set_target_properties(ZeroSpades PROPERTIES LIBRARY_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_BINARY_DIR}/bin)
-		set_target_properties(ZeroSpades PROPERTIES ARCHIVE_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_BINARY_DIR}/bin)
+		set_target_properties(BSpades PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_BINARY_DIR}/bin)
+		set_target_properties(BSpades PROPERTIES LIBRARY_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_BINARY_DIR}/bin)
+		set_target_properties(BSpades PROPERTIES ARCHIVE_OUTPUT_DIRECTORY_${OUTPUTCONFIG} ${CMAKE_BINARY_DIR}/bin)
 	endforeach(OUTPUTCONFIG ${CMAKE_CONFIGURATION_TYPES})
 endif()
 
-add_dependencies(ZeroSpades Angelscript Angelscript_addons)
+add_dependencies(BSpades Angelscript Angelscript_addons)
 
 if(WIN32)
 	source_group("Resources" ${RESOURCE_FILES})
@@ -139,7 +139,7 @@ if(WIN32)
 		string(REGEX REPLACE "\\.lib$" ".dll" SDL_DLL ${LIB})
 		if(EXISTS "${SDL_DLL}")
 			add_custom_command(
-				TARGET ZeroSpades
+				TARGET BSpades
 				POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E copy_if_different
 					"${SDL_DLL}"
@@ -156,7 +156,7 @@ if(WIN32)
 	if(MSVC)
 		#lm: this sucks, msvc fucks up some linking (conflicts)
 		set_target_properties(
-			ZeroSpades PROPERTIES
+			BSpades PROPERTIES
 			LINK_FLAGS_RELEASE
 			"/NODEFAULTLIB:\"msvcrt.lib\" /NODEFAULTLIB:\"libcmtd.lib\" /NODEFAULTLIB:\"msvcrtd.lib\""
 		)
@@ -184,63 +184,63 @@ source_group("libs\\json\\include" FILES ${JSON_INCLUDE})
 source_group("ScriptBindings" FILES ${SCRIPTBINDING_FILES})
 source_group("libs\\unzip" FILES ${UNZIP_FILES})
 
-target_link_libraries(ZeroSpades
+target_link_libraries(BSpades
 	${SDL2_LIBRARY} ${SDL2_IMAGE_LIBRARY} ${OPENGL_LIBRARIES} ${ZLIB_LIBRARIES}
 	${CURL_LIBRARY} ${FREETYPE_LIBRARIES} ${CMAKE_DL_LIBS} ${ANGELSCRIPT_LIBS}
 	${Ogg_LIBRARY} ${OpusFile_LIBRARY})
 if(NOT APPLE)
-	target_link_libraries(ZeroSpades ${GLEW_LIBRARY})
+	target_link_libraries(BSpades ${GLEW_LIBRARY})
 endif()
 if(USE_VCPKG)
-	target_link_libraries(ZeroSpades Ogg::ogg Opus::opus)
+	target_link_libraries(BSpades Ogg::ogg Opus::opus)
 endif()
 
 #todo: MACOSX_BUNDLE_ICON_FILE ?
 
 if(OPENAL_FOUND)
-	target_link_libraries(ZeroSpades ${OPENAL_LIBRARY})
+	target_link_libraries(BSpades ${OPENAL_LIBRARY})
 	include_directories(${OPENAL_INCLUDE_DIRS})
 	# Define OPENAL_SOFT to indicate we're using OpenAL Soft
-	target_compile_definitions(ZeroSpades PRIVATE OPENAL_SOFT=1)
+	target_compile_definitions(BSpades PRIVATE OPENAL_SOFT=1)
 endif()
 
 # Copy OpenAL32.dll into the executable directory
 if(WIN32 AND USE_INTERNAL_OPENAL)
-	add_custom_command(TARGET ZeroSpades POST_BUILD
+	add_custom_command(TARGET BSpades POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different
 			$<TARGET_FILE:OpenAL>
-			$<TARGET_FILE_DIR:ZeroSpades>)
+			$<TARGET_FILE_DIR:BSpades>)
 endif()
 
 if(WIN32)
 	# shell32: the file type registration tells the shell its associations changed
-	target_link_libraries(ZeroSpades ws2_32.lib winmm.lib shell32.lib advapi32.lib)
+	target_link_libraries(BSpades ws2_32.lib winmm.lib shell32.lib advapi32.lib)
 elseif(UNIX AND NOT APPLE)
-	target_link_libraries(ZeroSpades Xext)
+	target_link_libraries(BSpades Xext)
 endif()
 
 if(UNIX)
 	if(NOT(CMAKE_SYSTEM_NAME MATCHES "BSD" OR APPLE))
 		if (NOT CMAKE_SYSTEM_NAME MATCHES "Haiku")
-			target_link_libraries(ZeroSpades rt)
+			target_link_libraries(BSpades rt)
 		else()
-			target_link_libraries(ZeroSpades network)
+			target_link_libraries(BSpades network)
 		endif()
 	endif()
-	target_link_libraries(ZeroSpades pthread)
+	target_link_libraries(BSpades pthread)
 endif()
 
 # macOS-specific post-build steps
 if(APPLE)
 	# Copy OpenAL Soft dylib into the bundle and fix paths
-	add_custom_command(TARGET ZeroSpades POST_BUILD
-		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:ZeroSpades>/Frameworks"
+	add_custom_command(TARGET BSpades POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:BSpades>/Frameworks"
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different
 		"${CMAKE_BINARY_DIR}/openal-soft/libopenal.1.dylib"
-			"$<TARGET_BUNDLE_CONTENT_DIR:ZeroSpades>/Frameworks/"
+			"$<TARGET_BUNDLE_CONTENT_DIR:BSpades>/Frameworks/"
 		COMMAND install_name_tool -change "@rpath/libopenal.1.dylib"
 			"@executable_path/../Frameworks/libopenal.1.dylib"
-			"$<TARGET_FILE:ZeroSpades>"
+			"$<TARGET_FILE:BSpades>"
 		COMMENT "Embedding OpenAL Soft into macOS bundle"
 	)
 
@@ -250,22 +250,22 @@ if(APPLE)
 	# codesign refuses bundles carrying Finder or file-provider extended attributes
 	# ("resource fork, Finder information, or similar detritus not allowed"), which
 	# files pick up in synced folders such as an iCloud Desktop. Strip them first.
-	add_custom_command(TARGET ZeroSpades POST_BUILD
-		COMMAND xattr -cr "$<TARGET_BUNDLE_DIR:ZeroSpades>" || true
+	add_custom_command(TARGET BSpades POST_BUILD
+		COMMAND xattr -cr "$<TARGET_BUNDLE_DIR:BSpades>" || true
 		COMMENT "Clearing extended attributes from the macOS bundle"
 	)
 	if(MACOSX_CODESIGN_IDENTITY)
-		add_custom_command(TARGET ZeroSpades POST_BUILD
-			COMMAND codesign --force --deep --sign "${MACOSX_CODESIGN_IDENTITY}" "$<TARGET_BUNDLE_DIR:ZeroSpades>"
+		add_custom_command(TARGET BSpades POST_BUILD
+			COMMAND codesign --force --deep --sign "${MACOSX_CODESIGN_IDENTITY}" "$<TARGET_BUNDLE_DIR:BSpades>"
 			COMMENT "Code signing macOS bundle with identity: ${MACOSX_CODESIGN_IDENTITY}"
 		)
 	else()
 		# Ad-hoc signing for local development (allows the app to run without Gatekeeper issues)
-		add_custom_command(TARGET ZeroSpades POST_BUILD
-			COMMAND codesign --force --deep --sign - "$<TARGET_BUNDLE_DIR:ZeroSpades>" || echo "Warning: Code signing failed"
+		add_custom_command(TARGET BSpades POST_BUILD
+			COMMAND codesign --force --deep --sign - "$<TARGET_BUNDLE_DIR:BSpades>" || echo "Warning: Code signing failed"
 			COMMENT "Ad-hoc code signing macOS bundle for local development"
 		)
 	endif()
 endif()
 
-#install(TARGETS ZeroSpades DESTINATION bin)
+#install(TARGETS BSpades DESTINATION bin)

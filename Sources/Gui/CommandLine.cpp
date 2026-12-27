@@ -1,20 +1,20 @@
 /*
  Copyright (c) 2026 Fran6nd, ZeroSpades developers.
 
- This file is part of ZeroSpades, a fork of OpenSpades.
+ This file is part of BSpades, a fork of OpenSpades.
 
- ZeroSpades is free software: you can redistribute it and/or modify
+ BSpades is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
  the Free Software Foundation, either version 3 of the License, or
  (at your option) any later version.
 
- ZeroSpades is distributed in the hope that it will be useful,
+ BSpades is distributed in the hope that it will be useful,
  but WITHOUT ANY WARRANTY; without even the implied warranty of
  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  GNU General Public License for more details.
 
  You should have received a copy of the GNU General Public License
- along with ZeroSpades.  If not, see <http://www.gnu.org/licenses/>.
+ along with BSpades.  If not, see <http://www.gnu.org/licenses/>.
 
  */
 
@@ -71,23 +71,6 @@ namespace spades {
 				   if (!gui::IsEditableDocument(path))
 					   return "not a file this program can open: " + path;
 				   c.openDocument = path;
-				   return std::string();
-			   }},
-			  {"--try-mod", nullptr, "PATH", 1,
-			   "try a mod (folder or .pak) on top of the base game; it\n"
-			   "bypasses the startup setup and the enabled-mod set, and\n"
-			   "hides the Mods tab, so only this mod applies. A bare\n"
-			   "name resolves under the user Mods/ folder.",
-			   [](CommandLine& c, const std::vector<std::string>& v) {
-				   c.tryMod = v[0];
-				   return std::string();
-			   }},
-			  {"--open-mods", nullptr, nullptr, 0,
-			   "open the main menu on its Mods tab, skipping the startup\n"
-			   "setup (what the program restarts itself with after the\n"
-			   "enabled mods changed)",
-			   [](CommandLine& c, const std::vector<std::string>&) {
-				   c.openModsTab = true;
 				   return std::string();
 			   }},
 			  {"--register-file-types", nullptr, nullptr, 0,
@@ -295,7 +278,7 @@ namespace spades {
 
 	void PrintCommandLineHelp(const char* program) {
 		// The program's own name, not the path it was started by.
-		std::string name = program && *program ? program : "ZeroSpades";
+		std::string name = program && *program ? program : "BSpades";
 		const std::size_t slash = name.find_last_of("/\\");
 		if (slash != std::string::npos)
 			name = name.substr(slash + 1);

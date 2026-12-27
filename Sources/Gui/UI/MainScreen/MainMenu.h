@@ -1,7 +1,7 @@
 /*
  Copyright (c) 2026 Fran6nd, ZeroSpades developers.
 
- This file is part of ZeroSpades, a fork of OpenSpades.
+ This file is part of BSpades, a fork of OpenSpades.
 
  OpenSpades is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -25,7 +25,6 @@
 
 #include <Gui/UI/MainScreen/DemoListView.h>
 #include <Gui/UI/MainScreen/EditorBrowserPanel.h>
-#include <Gui/UI/MainScreen/ModListView.h>
 #include <Gui/UI/MainScreen/ServerListView.h>
 #include <Gui/UI/Widgets/Button.h>
 #include <Gui/UI/Widgets/Field.h>
@@ -36,7 +35,6 @@ namespace spades {
 	namespace gui {
 		class MainScreenUI;
 		class MainScreenHelper;
-		class ModsScreenHelper;
 
 		/** A `SimpleButton` decorated with the refresh arrow icon. */
 		class RefreshButton : public ui::SimpleButton {
@@ -112,28 +110,6 @@ namespace spades {
 			// Editor tab state (self-contained file-browser panel)
 			EditorBrowserPanel* editorPanel;
 
-			// Mods tab state
-			Handle<ModsScreenHelper> modsHelper;
-			TabPanel* modsPanel;
-			ui::ListView* modsList;
-			ui::Button* modsDownloadButton;
-			ui::Button* modsApplyButton;
-			ui::Button* modsResetButton;
-			ui::Label* modsStatusLabel;
-			ModsProgressBar* modsProgressBar;
-			bool modsDownloading = false;
-			bool modsDirty = false; // enabled set changed this session; restart to apply
-			// The official mods check's state last shown in the status line (an
-			// OfficialModsChecker::State), so the line follows it when it changes.
-			int modsCheckState = -1;
-			float modsCheckColWidth;
-			float modsOrderColWidth;
-			float modsTagColWidth;
-			float modsNameColWidth;
-			float modsAuthorColWidth;
-			float modsOfficialColWidth;
-			float modsSizeColWidth;
-
 			void OnTabChanged(ui::UIElement& sender);
 
 		public:
@@ -141,18 +117,6 @@ namespace spades {
 			void RefreshVisibleTab();
 
 		private:
-			int EnabledIndex(const std::vector<std::string>& enabled, const std::string& name);
-			void UpdateModsStatus();
-			void OnDownloadModsPressed(ui::UIElement& sender);
-			// Switches to the Mods tab and offers to download the official mods.
-			void OfferOfficialModsDownload();
-			void OnDownloadConfirmed(ui::UIElement& sender);
-			void OnApplyModsPressed(ui::UIElement& sender);
-			void OnResetModsPressed(ui::UIElement& sender);
-			void OnResetConfirmed(ui::UIElement& sender);
-			void OnModToggle(const std::string& modName);
-			void CheckModsRefresh();
-
 			void DemoListItemActivated(const std::string& filename);
 			void DemoListItemDoubleClicked(const std::string& filename);
 			void PlaySelectedDemo();
@@ -185,7 +149,6 @@ namespace spades {
 
 			void LoadServerList();
 			void LoadDemoList();
-			void LoadModList();
 
 			MainScreenMainMenuState GetState();
 			void SetState(const MainScreenMainMenuState& state);

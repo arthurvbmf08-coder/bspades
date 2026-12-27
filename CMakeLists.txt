@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(ZeroSpades)
+project(BSpades)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,11 +11,11 @@ set(OPENSPADES_VERSION_MAJOR 0)
 set(OPENSPADES_VERSION_MINOR 1)
 set(OPENSPADES_VERSION_PATCH 5)
 
-# ZeroSpades application version (the actual fork build number).
-set(ZEROSPADES_VERSION_MAJOR 0)
-set(ZEROSPADES_VERSION_MINOR 0)
-set(ZEROSPADES_VERSION_PATCH 10)
-set(ZEROSPADES_VERSION_FULL "${ZEROSPADES_VERSION_MAJOR}.${ZEROSPADES_VERSION_MINOR}.${ZEROSPADES_VERSION_PATCH}")
+# BSpades application version (the actual fork build number).
+set(BSPADES_VERSION_MAJOR 0)
+set(BSPADES_VERSION_MINOR 0)
+set(BSPADES_VERSION_PATCH 10)
+set(BSPADES_VERSION_FULL "${BSPADES_VERSION_MAJOR}.${BSPADES_VERSION_MINOR}.${BSPADES_VERSION_PATCH}")
 
 set(OS_BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -209,42 +209,42 @@ if(HAS_SOCKLEN_T)
 	add_definitions(-DHAS_SOCKLEN_T=1)
 endif()
 
-option(ZEROSPADES_RESOURCES "Build game assets" ON)
-option(ZEROSPADES_NONFREE_RESOURCES "Download non-GPL game assets" ON)
+option(BSPADES_RESOURCES "Build game assets" ON)
+option(BSPADES_NONFREE_RESOURCES "Download non-GPL game assets" ON)
 
 # note that all paths are without trailing slash
-set(ZEROSPADES_INSTALL_DOC		 "share/doc/zerospades" CACHE STRING "Directory for installing documentation. ")
-set(ZEROSPADES_INSTALL_MENU		 "share/menu"			CACHE STRING "Directory for installing menu file. " )
-set(ZEROSPADES_INSTALL_MAN		 "share/man/man6"		CACHE STRING "Directory for installing man file. " )
-set(ZEROSPADES_INSTALL_RESOURCES "share/games/zerospades/Resources" CACHE STRING "Directory for installing Resources. ")
-set(ZEROSPADES_INSTALL_ICONS	 "share/icons/hicolor"	CACHE STRING "Directory for installing icons. ")
-set(ZEROSPADES_INSTALL_PIXMAP	 "share/pixmaps"		CACHE STRING "Directory for installing .xpm icon. ")
-set(ZEROSPADES_INSTALL_BINARY	 "games"				CACHE STRING "Directory for installing result binary executable. ")
-set(ZEROSPADES_INSTALL_DESKTOP	 "share/applications"	CACHE STRING "Directory for installing .desktop file. ")
-set(ZEROSPADES_INSTALL_MIME		 "share/mime/packages"	CACHE STRING "Directory for installing the MIME type definition. ")
-set(ZEROSPADES_INSTALL_LIBS		 "lib/zerospades"		CACHE STRING "Directory for installing various non-media stuff. Currently not used")
+set(BSPADES_INSTALL_DOC		 "share/doc/bspades" CACHE STRING "Directory for installing documentation. ")
+set(BSPADES_INSTALL_MENU		 "share/menu"			CACHE STRING "Directory for installing menu file. " )
+set(BSPADES_INSTALL_MAN		 "share/man/man6"		CACHE STRING "Directory for installing man file. " )
+set(BSPADES_INSTALL_RESOURCES "share/games/bspades/Resources" CACHE STRING "Directory for installing Resources. ")
+set(BSPADES_INSTALL_ICONS	 "share/icons/hicolor"	CACHE STRING "Directory for installing icons. ")
+set(BSPADES_INSTALL_PIXMAP	 "share/pixmaps"		CACHE STRING "Directory for installing .xpm icon. ")
+set(BSPADES_INSTALL_BINARY	 "games"				CACHE STRING "Directory for installing result binary executable. ")
+set(BSPADES_INSTALL_DESKTOP	 "share/applications"	CACHE STRING "Directory for installing .desktop file. ")
+set(BSPADES_INSTALL_MIME		 "share/mime/packages"	CACHE STRING "Directory for installing the MIME type definition. ")
+set(BSPADES_INSTALL_LIBS		 "lib/bspades"		CACHE STRING "Directory for installing various non-media stuff. Currently not used")
 
-set(ZEROSPADES_RESDIR "" CACHE STRING "Resource dir to use while developing")
-set(ZEROSPADES_EXTRATITLE "" CACHE STRING "Extra info to add to the package name")
+set(BSPADES_RESDIR "" CACHE STRING "Resource dir to use while developing")
+set(BSPADES_EXTRATITLE "" CACHE STRING "Extra info to add to the package name")
 
 # Set by CI only, for the builds published as the `nightly` release: such a build
 # checks the nightly release for updates instead of the latest stable one.
-set(ZEROSPADES_NIGHTLY_COMMIT "" CACHE STRING "Full commit SHA of a published nightly build; empty for any other build")
-if(ZEROSPADES_NIGHTLY_COMMIT)
-	string(TOLOWER "${ZEROSPADES_NIGHTLY_COMMIT}" ZEROSPADES_NIGHTLY_COMMIT_LOWER)
-	string(LENGTH "${ZEROSPADES_NIGHTLY_COMMIT_LOWER}" _nightly_commit_length)
-	if(NOT _nightly_commit_length EQUAL 40 OR NOT ZEROSPADES_NIGHTLY_COMMIT_LOWER MATCHES "^[0-9a-f]+$")
-		message(FATAL_ERROR "ZEROSPADES_NIGHTLY_COMMIT must be a full 40-character commit SHA, got '${ZEROSPADES_NIGHTLY_COMMIT}'.")
+set(BSPADES_NIGHTLY_COMMIT "" CACHE STRING "Full commit SHA of a published nightly build; empty for any other build")
+if(BSPADES_NIGHTLY_COMMIT)
+	string(TOLOWER "${BSPADES_NIGHTLY_COMMIT}" BSPADES_NIGHTLY_COMMIT_LOWER)
+	string(LENGTH "${BSPADES_NIGHTLY_COMMIT_LOWER}" _nightly_commit_length)
+	if(NOT _nightly_commit_length EQUAL 40 OR NOT BSPADES_NIGHTLY_COMMIT_LOWER MATCHES "^[0-9a-f]+$")
+		message(FATAL_ERROR "BSPADES_NIGHTLY_COMMIT must be a full 40-character commit SHA, got '${BSPADES_NIGHTLY_COMMIT}'.")
 	endif()
-	set(ZEROSPADES_NIGHTLY TRUE)
-	set(ZEROSPADES_NIGHTLY_COMMIT_VALUE "${ZEROSPADES_NIGHTLY_COMMIT_LOWER}")
-	message(STATUS "Building as the nightly for commit ${ZEROSPADES_NIGHTLY_COMMIT_VALUE}")
+	set(BSPADES_NIGHTLY TRUE)
+	set(BSPADES_NIGHTLY_COMMIT_VALUE "${BSPADES_NIGHTLY_COMMIT_LOWER}")
+	message(STATUS "Building as the nightly for commit ${BSPADES_NIGHTLY_COMMIT_VALUE}")
 else()
-	set(ZEROSPADES_NIGHTLY FALSE)
-	set(ZEROSPADES_NIGHTLY_COMMIT_VALUE "")
+	set(BSPADES_NIGHTLY FALSE)
+	set(BSPADES_NIGHTLY_COMMIT_VALUE "")
 endif()
-if(ZEROSPADES_RESDIR)
-	set(RESDIR ${ZEROSPADES_RESDIR})
+if(BSPADES_RESDIR)
+	set(RESDIR ${BSPADES_RESDIR})
 	set(RESDIR_DEFINED TRUE)
 	mark_as_advanced(RESDIR)
 	mark_as_advanced(RESDIR_DEFINED)
@@ -262,12 +262,12 @@ if(CMAKE_CXX_COMPILER_ID)
 	else()
 		set(_version "")
 	endif()
-	set(ZEROSPADES_COMPILER ${CMAKE_CXX_COMPILER_ID}${_version})
+	set(BSPADES_COMPILER ${CMAKE_CXX_COMPILER_ID}${_version})
 endif()
 
 
-configure_file("${PROJECT_SOURCE_DIR}/ZeroSpades.h.in" "${PROJECT_BINARY_DIR}/ZeroSpades.h")
-configure_file("${PROJECT_SOURCE_DIR}/ZeroSpades.rc.in" "${PROJECT_BINARY_DIR}/ZeroSpades.rc")
+configure_file("${PROJECT_SOURCE_DIR}/BSpades.h.in" "${PROJECT_BINARY_DIR}/BSpades.h")
+configure_file("${PROJECT_SOURCE_DIR}/BSpades.rc.in" "${PROJECT_BINARY_DIR}/BSpades.rc")
 include_directories(BEFORE "${PROJECT_BINARY_DIR}")
 if(USE_VCPKG)
 	include_directories("${PROJECT_SOURCE_DIR}/vcpkg/installed/${VCPKG_TARGET_TRIPLET}/include")
@@ -295,47 +295,47 @@ add_subdirectory(Sources)
 
 if(UNIX AND NOT APPLE)
 	# various texts
-	install(FILES AUTHORS LICENSE README.md DESTINATION ${ZEROSPADES_INSTALL_DOC}/)
+	install(FILES AUTHORS LICENSE README.md DESTINATION ${BSPADES_INSTALL_DOC}/)
 
 	# menu file
-	install(FILES Resources/Unix/Menu/zerospades DESTINATION ${ZEROSPADES_INSTALL_MENU}/)
+	install(FILES Resources/Unix/Menu/bspades DESTINATION ${BSPADES_INSTALL_MENU}/)
 
 	# man file
-	install(FILES ${CMAKE_BINARY_DIR}/Resources/Unix/Man/zerospades.6.gz DESTINATION ${ZEROSPADES_INSTALL_MAN}/)
+	install(FILES ${CMAKE_BINARY_DIR}/Resources/Unix/Man/bspades.6.gz DESTINATION ${BSPADES_INSTALL_MAN}/)
 
 	# changelog file
-	install(FILES ${CMAKE_BINARY_DIR}/Resources/Unix/Debian/changelog.gz DESTINATION ${ZEROSPADES_INSTALL_DOC}/)
+	install(FILES ${CMAKE_BINARY_DIR}/Resources/Unix/Debian/changelog.gz DESTINATION ${BSPADES_INSTALL_DOC}/)
 
 	# copyright file
-	install(FILES ${CMAKE_BINARY_DIR}/Resources/Unix/Debian/copyright DESTINATION ${ZEROSPADES_INSTALL_DOC}/)
+	install(FILES ${CMAKE_BINARY_DIR}/Resources/Unix/Debian/copyright DESTINATION ${BSPADES_INSTALL_DOC}/)
 
-	if(ZEROSPADES_RESOURCES)
+	if(BSPADES_RESOURCES)
 		# install asset paks (including non-GPL one)
-		install(FILES ${PAK_FILES} DESTINATION ${ZEROSPADES_INSTALL_RESOURCES})
-	endif(ZEROSPADES_RESOURCES)
+		install(FILES ${PAK_FILES} DESTINATION ${BSPADES_INSTALL_RESOURCES})
+	endif(BSPADES_RESOURCES)
 
 	# install icons
 	install(
 		DIRECTORY ${CMAKE_BINARY_DIR}/Resources/Icons/hicolor/
-		DESTINATION ${ZEROSPADES_INSTALL_ICONS}
+		DESTINATION ${BSPADES_INSTALL_ICONS}
 		FILES_MATCHING PATTERN "*.png")
 
-	install(FILES Resources/Icons/zerospades.xpm DESTINATION ${ZEROSPADES_INSTALL_PIXMAP}/)
+	install(FILES Resources/Icons/bspades.xpm DESTINATION ${BSPADES_INSTALL_PIXMAP}/)
 
 	# binary file
-	install(PROGRAMS ${CMAKE_BINARY_DIR}/bin/zerospades DESTINATION ${ZEROSPADES_INSTALL_BINARY})
+	install(PROGRAMS ${CMAKE_BINARY_DIR}/bin/bspades DESTINATION ${BSPADES_INSTALL_BINARY})
 
 	# desktop file
-	install(FILES Resources/Unix/Desktop/zerospades.desktop DESTINATION ${ZEROSPADES_INSTALL_DESKTOP}/)
+	install(FILES Resources/Unix/Desktop/bspades.desktop DESTINATION ${BSPADES_INSTALL_DESKTOP}/)
 
 	# MIME type for the model files the editor opens, so a file manager offers
 	# this program for them. The databases are rebuilt by the packaging step (or
 	# by update-mime-database and update-desktop-database), not from here.
-	install(FILES Resources/Unix/Desktop/zerospades-mime.xml
-		DESTINATION ${ZEROSPADES_INSTALL_MIME}/)
+	install(FILES Resources/Unix/Desktop/bspades-mime.xml
+		DESTINATION ${BSPADES_INSTALL_MIME}/)
 
-	# Currently there is no files in lib/zerospades. But if you reading this message in future and want to
-	# place somewhere libs, binaries or other non-media stuff, place them in lib/zerospades. Thank you.
+	# Currently there is no files in lib/bspades. But if you reading this message in future and want to
+	# place somewhere libs, binaries or other non-media stuff, place them in lib/bspades. Thank you.
 
 endif(UNIX AND NOT APPLE)
 
@@ -348,30 +348,30 @@ if(APPLE)
 	)
 
 	# Create a macOS application bundle
-	set_target_properties(ZeroSpades PROPERTIES
+	set_target_properties(BSpades PROPERTIES
 		MACOSX_BUNDLE ON
 		MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_BINARY_DIR}/XSpades-Info.plist
-		MACOSX_BUNDLE_BUNDLE_VERSION ${ZEROSPADES_VERSION_FULL}
-		MACOSX_BUNDLE_LONG_VERSION_STRING ${ZEROSPADES_VERSION_FULL}
-		MACOSX_BUNDLE_SHORT_VERSION_STRING ${ZEROSPADES_VERSION_FULL}
-		MACOSX_BUNDLE_GUI_IDENTIFIER io.zerospades.ZeroSpades
-		MACOSX_BUNDLE_BUNDLE_NAME ZeroSpades)
+		MACOSX_BUNDLE_BUNDLE_VERSION ${BSPADES_VERSION_FULL}
+		MACOSX_BUNDLE_LONG_VERSION_STRING ${BSPADES_VERSION_FULL}
+		MACOSX_BUNDLE_SHORT_VERSION_STRING ${BSPADES_VERSION_FULL}
+		MACOSX_BUNDLE_GUI_IDENTIFIER io.bspades.BSpades
+		MACOSX_BUNDLE_BUNDLE_NAME BSpades)
 
-	set(BUNDLE_RESOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/ZeroSpades.icns)
+	set(BUNDLE_RESOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/BSpades.icns)
 	list(APPEND BUNDLE_RESOURCES ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE)
-	if(ZEROSPADES_RESOURCES)
+	if(BSPADES_RESOURCES)
 		list(APPEND BUNDLE_RESOURCES ${PAK_FILES})
 		set_source_files_properties(${PAK_FILES}
 			PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-		add_dependencies(ZeroSpades ZeroSpades_Resources_DevPaks ZeroSpades_Resources)
-	endif(ZEROSPADES_RESOURCES)
+		add_dependencies(BSpades BSpades_Resources_DevPaks BSpades_Resources)
+	endif(BSPADES_RESOURCES)
 
-	set_target_properties(ZeroSpades PROPERTIES RESOURCE "${BUNDLE_RESOURCES}")
-	target_sources(ZeroSpades PRIVATE "${BUNDLE_RESOURCES}")
+	set_target_properties(BSpades PROPERTIES RESOURCE "${BUNDLE_RESOURCES}")
+	target_sources(BSpades PRIVATE "${BUNDLE_RESOURCES}")
 endif(APPLE)
 
 #see http://www.cmake.org/cmake/help/v2.8.11/cpack.html
-set(CPACK_PACKAGE_NAME "ZeroSpades")
+set(CPACK_PACKAGE_NAME "BSpades")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Open-source clone of Ace of Spades")
 set(CPACK_PACKAGE_DESCRIPTION "Open-source clone of Ace of Spades - free FPS sandbox game")
 set(CPACK_PACKAGE_VENDOR "yvt, assorted")
@@ -379,38 +379,38 @@ set(CPACK_PACKAGE_CONTACT "yvt <i@yvt.jp>")
 set(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
 set(CPACK_RESOURCE_FILE_README "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
-set(CPACK_SOURCE_PACKAGE_FILE_NAME "zerospades-${ZEROSPADES_VERSION_FULL}")
-set(CPACK_PACKAGE_FILE_NAME "zerospades-${ZEROSPADES_VERSION_FULL}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
-set(CPACK_PACKAGE_INSTALL_DIRECTORY "ZeroSpades ${ZEROSPADES_VERSION_FULL}")
-set(CPACK_PACKAGE_VERSION_MAJOR ${ZEROSPADES_VERSION_MAJOR})
-set(CPACK_PACKAGE_VERSION_MINOR ${ZEROSPADES_VERSION_MINOR})
-set(CPACK_PACKAGE_VERSION_PATCH ${ZEROSPADES_VERSION_PATCH})
+set(CPACK_SOURCE_PACKAGE_FILE_NAME "bspades-${BSPADES_VERSION_FULL}")
+set(CPACK_PACKAGE_FILE_NAME "bspades-${BSPADES_VERSION_FULL}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "BSpades ${BSPADES_VERSION_FULL}")
+set(CPACK_PACKAGE_VERSION_MAJOR ${BSPADES_VERSION_MAJOR})
+set(CPACK_PACKAGE_VERSION_MINOR ${BSPADES_VERSION_MINOR})
+set(CPACK_PACKAGE_VERSION_PATCH ${BSPADES_VERSION_PATCH})
 set(CPACK_SYSTEM_NAME "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
 set(CPACK_TOPLEVEL_TAG "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
 
 if(WIN32 AND NOT UNIX)
 
-	set(CPACK_NSIS_DISPLAY_NAME "ZeroSpades ${ZEROSPADES_VERSION_FULL}")
+	set(CPACK_NSIS_DISPLAY_NAME "BSpades ${BSPADES_VERSION_FULL}")
 	# There is a bug in NSIS that does not handle full unix paths properly. Make
 	# sure there is at least one set of four (4) backlasshes.
-	set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\zerospades.exe")
+	set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\bspades.exe")
 	# TODO: set(CPACK_PACKAGE_ICON	"")
 	set(CPACK_NSIS_HELP_LINK "https://sites.google.com/a/yvt.jp/openspades/")
 	set(CPACK_NSIS_URL_INFO_ABOUT "http://buildandshoot.com/viewforum.php?f=57")
 	set(CPACK_NSIS_CONTACT "i@yvt.jp")
 	# TODO: set(CPACK_NSIS_CREATE_ICONS_EXTRA "")
 	# TODO: set(CPACK_NSIS_DELETE_ICONS_EXTRA "")
-	# TODO: set(CPACK_NSIS_MUI_FINISHPAGE_RUN "zerospades.exe")
+	# TODO: set(CPACK_NSIS_MUI_FINISHPAGE_RUN "bspades.exe")
 	set(CPACK_NSIS_MODIFY_PATH ON)
 
 elseif(UNIX AND NOT APPLE)
 
 	# usage: `cmake -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release .. ; make package`
 	INCLUDE(InstallRequiredSystemLibraries)
-	set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "Open-source clone of Ace of Spades - free FPS sandbox game\n ZeroSpades is a fork of OpenSpades, a clone of Voxlap Ace of Spades 0.75, which is a free \n multiplayer game created by Ben Aksoy.\n .\n Here are some features:\n .\n   - Ability to connect to vanilla/pyspades server\n   - Better performance on some modern computers/netbooks\n	  - Sophisticated graphics\n   - Fully open source (GPLv3 compliant)\n	 - Cross-platform")
+	set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "Open-source clone of Ace of Spades - free FPS sandbox game\n BSpades is a fork of OpenSpades, a clone of Voxlap Ace of Spades 0.75, which is a free \n multiplayer game created by Ben Aksoy.\n .\n Here are some features:\n .\n   - Ability to connect to vanilla/pyspades server\n   - Better performance on some modern computers/netbooks\n	  - Sophisticated graphics\n   - Fully open source (GPLv3 compliant)\n	 - Cross-platform")
 	set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA ${CMAKE_CURRENT_SOURCE_DIR}/Resources/Unix/Control/postinst)
 	set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
-	set(CPACK_STRIP_FILES "bin/zerospades")
+	set(CPACK_STRIP_FILES "bin/bspades")
 	set(CPACK_SET_DESTDIR "on")
 	set(CPACK_GENERATOR "DEB;TGZ")
 	set(CPACK_DEBIAN_PACKAGE_DEPENDS
@@ -425,6 +425,6 @@ elseif(UNIX AND NOT APPLE)
 
 endif(WIN32 AND NOT UNIX)
 
-set(CPACK_PACKAGE_EXECUTABLES "zerospades" "Launch ZeroSpades")
+set(CPACK_PACKAGE_EXECUTABLES "bspades" "Launch BSpades")
 set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY FALSE)		#everyone hates a dir inside a zip named exactly like the zip
 include(CPack)

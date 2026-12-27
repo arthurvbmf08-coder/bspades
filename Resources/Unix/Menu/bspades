@@ -1,0 +1,2 @@
+?package(bspades):needs="X11" section="Games/Action"\
+  title="BSpades" command="/usr/games/bspades" icon="/usr/share/pixmaps/bspades.xpm"

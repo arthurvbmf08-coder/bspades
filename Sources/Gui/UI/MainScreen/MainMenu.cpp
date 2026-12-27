@@ -1,7 +1,7 @@
 /*
  Copyright (c) 2026 Fran6nd, ZeroSpades developers.
 
- This file is part of ZeroSpades, a fork of OpenSpades.
+ This file is part of BSpades, a fork of OpenSpades.
 
  OpenSpades is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -30,11 +30,8 @@
 #include <Core/ShellApi.h>
 #include <Core/Strings.h>
 #include <Gui/MainScreenHelper.h>
-#include <Gui/ModsScreenHelper.h>
-#include <Gui/OfficialMods.h>
 #include <Gui/ServerLists.h>
 #include <Gui/UpdateChecker.h>
-#include <Gui/UI/Components/OfficialModsNotice.h>
 #include <Gui/UI/Components/UpdateNotice.h>
 #include <Gui/UI/Framework/UIManager.h>
 #include <Gui/UI/Settings/PreferenceView.h>
@@ -95,16 +92,6 @@ namespace spades {
 			demoMapColWidth = 185.0F;
 			demoSizeColWidth = 70.0F;
 
-			modsCheckColWidth = 60.0F;
-			modsOrderColWidth = 90.0F;
-			modsTagColWidth = 56.0F;
-			modsNameColWidth = 200.0F;
-			modsAuthorColWidth = 150.0F;
-			modsSizeColWidth = 100.0F;
-			modsOfficialColWidth = 80.0F;
-			modsHelper = Handle<ModsScreenHelper>::New();
-			// A download started before the main screen was rebuilt goes on.
-			modsDownloading = modsHelper->IsRefreshing();
 
 			float sw = manager->screenWidth;
 			float sh = manager->screenHeight;
@@ -141,10 +128,6 @@ namespace spades {
 				demoPanel->SetBounds(AABB2(0.0F, 0.0F, sw, sh));
 				demoPanel->visible = false;
 
-				Handle<TabPanel> modsPanelH = Handle<TabPanel>::New(manager);
-				modsPanel = modsPanelH.GetPointerOrNull();
-				modsPanel->SetBounds(AABB2(0.0F, 0.0F, sw, sh));
-				modsPanel->visible = false;
 
 				// --- Server panel contents ---
 				{
@@ -415,110 +398,6 @@ namespace spades {
 					demoPanel->AddChild(demoList);
 				}
 
-				// --- Mods panel contents ---
-				{
-					Handle<Button> button = Handle<Button>::New(manager);
-					modsDownloadButton = button.GetPointerOrNull();
-					modsDownloadButton->caption = _Tr("MainScreen", "Download official mods...");
-					modsDownloadButton->SetBounds(AABB2(contentsLeft, 200.0F, 240.0F, 30.0F));
-					modsDownloadButton->activated = [this](UIElement& s) {
-						OnDownloadModsPressed(s);
-					};
-					modsPanel->AddChild(modsDownloadButton);
-				}
-				{
-					Handle<Button> button = Handle<Button>::New(manager);
-					modsResetButton = button.GetPointerOrNull();
-					modsResetButton->caption = _Tr("MainScreen", "Disable all");
-					modsResetButton->SetBounds(
-					    AABB2(contentsLeft + contentsWidth - 270.0F, 200.0F, 130.0F, 30.0F));
-					modsResetButton->activated = [this](UIElement& s) { OnResetModsPressed(s); };
-					modsPanel->AddChild(modsResetButton);
-				}
-				{
-					Handle<Button> button = Handle<Button>::New(manager);
-					modsApplyButton = button.GetPointerOrNull();
-					modsApplyButton->caption = _Tr("MainScreen", "Apply changes");
-					modsApplyButton->SetBounds(
-					    AABB2(contentsLeft + contentsWidth - 130.0F, 200.0F, 130.0F, 30.0F));
-					modsApplyButton->activated = [this](UIElement& s) { OnApplyModsPressed(s); };
-					modsPanel->AddChild(modsApplyButton);
-				}
-				{
-					Handle<Label> label = Handle<Label>::New(manager);
-					modsStatusLabel = label.GetPointerOrNull();
-					modsStatusLabel->SetBounds(
-					    AABB2(contentsLeft, footerPos - 40.0F, contentsWidth, 24.0F));
-					modsStatusLabel->text = "";
-					modsPanel->AddChild(modsStatusLabel);
-				}
-				{
-					Handle<ModsProgressBar> bar = Handle<ModsProgressBar>::New(manager);
-					modsProgressBar = bar.GetPointerOrNull();
-					modsProgressBar->SetBounds(
-					    AABB2(contentsLeft, footerPos - 12.0F, contentsWidth, 6.0F));
-					modsProgressBar->visible = false;
-					modsPanel->AddChild(modsProgressBar);
-				}
-				{
-					float x = contentsLeft;
-					{
-						Handle<ModListHeader> header = Handle<ModListHeader>::New(manager);
-						header->SetBounds(AABB2(x, headerPos, modsCheckColWidth, headerHeight));
-						header->text = _Tr("MainScreen", "Status");
-						modsPanel->AddChild(header.GetPointerOrNull());
-						x += modsCheckColWidth;
-					}
-					{
-						Handle<ModListHeader> header = Handle<ModListHeader>::New(manager);
-						header->SetBounds(AABB2(x, headerPos, modsOrderColWidth, headerHeight));
-						header->text = _Tr("MainScreen", "Apply Order");
-						modsPanel->AddChild(header.GetPointerOrNull());
-						x += modsOrderColWidth;
-					}
-					{
-						Handle<ModListHeader> header = Handle<ModListHeader>::New(manager);
-						header->SetBounds(AABB2(x, headerPos, modsTagColWidth, headerHeight));
-						header->text = _Tr("MainScreen", "Type");
-						modsPanel->AddChild(header.GetPointerOrNull());
-						x += modsTagColWidth;
-					}
-					{
-						Handle<ModListHeader> header = Handle<ModListHeader>::New(manager);
-						header->SetBounds(AABB2(x, headerPos, modsNameColWidth, headerHeight));
-						header->text = _Tr("MainScreen", "Mod");
-						modsPanel->AddChild(header.GetPointerOrNull());
-						x += modsNameColWidth;
-					}
-					{
-						Handle<ModListHeader> header = Handle<ModListHeader>::New(manager);
-						header->SetBounds(AABB2(x, headerPos, modsAuthorColWidth, headerHeight));
-						header->text = _Tr("MainScreen", "Author");
-						modsPanel->AddChild(header.GetPointerOrNull());
-						x += modsAuthorColWidth;
-					}
-					{
-						Handle<ModListHeader> header = Handle<ModListHeader>::New(manager);
-						header->SetBounds(AABB2(x, headerPos, modsSizeColWidth, headerHeight));
-						header->text = _Tr("MainScreen", "Size");
-						modsPanel->AddChild(header.GetPointerOrNull());
-						x += modsSizeColWidth;
-					}
-					{
-						Handle<ModListHeader> header = Handle<ModListHeader>::New(manager);
-						header->SetBounds(AABB2(x, headerPos, modsOfficialColWidth, headerHeight));
-						header->text = _Tr("MainScreen", "Official");
-						modsPanel->AddChild(header.GetPointerOrNull());
-					}
-				}
-				{
-					Handle<ListView> list = Handle<ListView>::New(manager);
-					modsList = list.GetPointerOrNull();
-					modsList->SetBounds(
-					    AABB2(contentsLeft, listPos, contentsWidth, footerPos - listPos - 44.0F));
-					modsPanel->AddChild(modsList);
-				}
-
 				{
 					Handle<EditorBrowserPanel> panel = Handle<EditorBrowserPanel>::New(
 					    manager, helper, this, contentsLeft, contentsWidth, headerPos,
@@ -530,7 +409,6 @@ namespace spades {
 
 				AddChild(serverPanel);
 				AddChild(demoPanel);
-				AddChild(modsPanel);
 
 				// Tab strip
 				{
@@ -539,20 +417,10 @@ namespace spades {
 					AddChild(tabStrip.GetPointerOrNull());
 					tabStrip->AddItem(_Tr("MainScreen", "Servers"), serverPanel);
 					tabStrip->AddItem(_Tr("MainScreen", "Demos"), demoPanel);
-					// Hide the Mods tab while trying a single mod (--try-mod):
-					// the mod manager is irrelevant and its enabled set is bypassed.
-					if (!helper->IsTryingMod())
-						tabStrip->AddItem(_Tr("MainScreen", "Mods"), modsPanel);
 					tabStrip->AddItem(_Tr("MainScreen", "Editor"), editorPanel);
 					tabStrip->changed = [this](UIElement& s) { OnTabChanged(s); };
 				}
 
-				// Coming back from an apply-triggered relaunch — open the Mods tab.
-				if (helper->ShouldOpenModsTab()) {
-					serverPanel->visible = false;
-					demoPanel->visible = false;
-					modsPanel->visible = true;
-				}
 			}
 
 			// Footer buttons (always visible, outside panels)
@@ -574,54 +442,18 @@ namespace spades {
 				AddChild(button.GetPointerOrNull());
 			}
 
-			// Above the title logo: the new release banner, or a small up-to-date
-			// mark once the check has confirmed this build is the latest. In the
-			// same strip, the same size, a newer official mods release: it hides
-			// while a game update is announced, and covers the up-to-date mark.
+			// Above the title logo: the release banner.
 			{
 				const AABB2 strip(contentsLeft, 20.0F, contentsWidth, 30.0F);
 				Handle<UpdateNotice> notice = Handle<UpdateNotice>::New(
 				  manager, [this] { this->ui->shouldExit = true; }, true);
 				notice->SetBounds(strip);
 				AddChild(notice.GetPointerOrNull());
-				if (!helper->IsTryingMod()) {
-					Handle<OfficialModsNotice> modsNotice = Handle<OfficialModsNotice>::New(
-					  manager, [this] { OfferOfficialModsDownload(); });
-					modsNotice->SetBounds(strip);
-					AddChild(modsNotice.GetPointerOrNull());
-					notice->upToDateCovered = [modsNotice] { return modsNotice->IsShown(); };
-				}
 			}
 
-			// Link icons in the top left corner.
 			{
-				struct LinkInfo {
-					const char* icon;
-					const char* url;
-					std::string caption;
-				};
-				const LinkInfo links[] = {
-					{"Gfx/UI/IconWeb.png", "https://zerospades.github.io/",
-					 _Tr("StartupScreen", "Website")},
-					{"Gfx/UI/IconGithub.png", "https://github.com/siecvi/zerospades",
-					 _Tr("StartupScreen", "GitHub")},
-					{"Gfx/UI/IconDiscord.png", "https://discord.gg/t64rKedpAu",
-					 _Tr("StartupScreen", "Discord")},
-				};
-
 				const float iconButtonSize = 24.0F;
-				const float iconButtonGap = 8.0F;
-				float x = 12.0F;
-				for (const LinkInfo& link : links) {
-					Handle<IconButton> button = Handle<IconButton>::New(manager);
-					button->iconPath = link.icon;
-					button->caption = link.caption;
-					button->SetBounds(AABB2(x, 12.0F, iconButtonSize, iconButtonSize));
-					std::string url = link.url;
-					button->activated = [this, url](UIElement&) { OpenLink(url); };
-					AddChild(button.GetPointerOrNull());
-					x += iconButtonSize + iconButtonGap;
-				}
+				const float x = 12.0F;
 
 				// Credits is not an external link: it opens a dialog.
 				{
@@ -636,9 +468,6 @@ namespace spades {
 
 			LoadServerList();
 			LoadDemoList();
-
-			if (helper->ShouldOpenModsTab())
-				LoadModList();
 		}
 
 		void MainScreenMainMenu::LoadServerList() {
@@ -671,8 +500,6 @@ namespace spades {
 			// control back, since it may have added or removed files.
 			if (demoPanel->visible)
 				LoadDemoList();
-			if (modsPanel->visible)
-				LoadModList();
 			if (editorPanel->visible)
 				editorPanel->Refresh();
 		}
@@ -683,251 +510,16 @@ namespace spades {
 			MainScreenMainMenuState state;
 			if (demoPanel->visible)
 				state.activeTabIndex = 1;
-			else if (modsPanel->visible)
-				state.activeTabIndex = 2;
 			return state;
 		}
 
 		void MainScreenMainMenu::SetState(const MainScreenMainMenuState& state) {
 			serverPanel->visible = state.activeTabIndex == 0;
 			demoPanel->visible = state.activeTabIndex == 1;
-			modsPanel->visible = state.activeTabIndex == 2;
 
 			// A restored tab is populated by the same path a clicked one is: the
 			// constructor only fills the server list.
 			OnTabChanged(*this);
-		}
-
-		void MainScreenMainMenu::LoadModList() {
-			std::vector<std::string> names = modsHelper->GetModNames();
-			std::vector<std::string> enabled = modsHelper->GetEnabledMods();
-
-			// Displayed rows keep a fixed order: every mod on disk in its natural
-			// order, then any enabled mod that no longer exists (orphaned entries,
-			// shown so they can be removed). Toggling only changes a row's apply
-			// number and colour, never its position.
-			std::vector<std::string> list;
-			std::vector<int> orders;
-			std::vector<bool> exists;
-
-			for (const std::string& name : names) {
-				int idx = EnabledIndex(enabled, name);
-				list.push_back(name);
-				orders.push_back(idx + 1); // 0 when disabled (idx == -1)
-				exists.push_back(true);
-			}
-			// Orphaned enabled mods (enabled but no longer on disk).
-			for (size_t i = 0; i < enabled.size(); i++) {
-				bool onDisk = false;
-				for (const std::string& name : names) {
-					if (name == enabled[i]) {
-						onDisk = true;
-						break;
-					}
-				}
-				if (!onDisk) {
-					list.push_back(enabled[i]);
-					orders.push_back(static_cast<int>(i) + 1);
-					exists.push_back(false);
-				}
-			}
-
-			Handle<ModListModel> model = Handle<ModListModel>::New(
-			    &GetManager(), modsHelper.GetPointerOrNull(), std::move(list), std::move(orders),
-			    std::move(exists), modsCheckColWidth, modsOrderColWidth, modsTagColWidth,
-			    modsNameColWidth, modsAuthorColWidth, modsSizeColWidth);
-			modsList->SetModel(model.GetPointerOrNull());
-			model->itemActivated = [this](const std::string& name) { OnModToggle(name); };
-			UpdateModsStatus();
-		}
-
-		int MainScreenMainMenu::EnabledIndex(const std::vector<std::string>& enabled,
-		                                     const std::string& name) {
-			for (size_t i = 0; i < enabled.size(); i++) {
-				if (enabled[i] == name)
-					return static_cast<int>(i);
-			}
-			return -1;
-		}
-
-		void MainScreenMainMenu::UpdateModsStatus() {
-			const OfficialModsChecker::Result check = OfficialModsChecker::Get().GetResult();
-			modsCheckState = static_cast<int>(check.state);
-			if (modsApplyButton != nullptr) {
-				// Toggles already persist; Apply only restarts to make pending
-				// changes live, so it's actionable only when something changed.
-				modsApplyButton->enable = modsDirty && !modsDownloading;
-			}
-			if (modsDownloading) {
-				// A negative fraction means the step has no measurable progress yet.
-				modsStatusLabel->text = modsHelper->GetRefreshStatus();
-				modsProgressBar->fraction = std::max(modsHelper->GetRefreshFraction(), 0.0F);
-				modsProgressBar->visible = true;
-				return;
-			}
-			modsProgressBar->visible = false;
-			std::string msg = modsHelper->GetRefreshMessage();
-			if (msg.size() > 0) {
-				modsStatusLabel->text = msg;
-				return;
-			}
-			if (modsDirty) {
-				modsStatusLabel->text =
-				    _Tr("MainScreen", "Press 'Apply changes' to restart and apply your mods.");
-				return;
-			}
-			std::string installed = modsHelper->GetInstalledOfficialVersion();
-			if (installed.empty()) {
-				// Only here, never as a banner: a player with only mods of their own
-				// has nothing to fix.
-				modsStatusLabel->text =
-				  modsHelper->GetModNames().empty()
-				    ? std::string{}
-				    : _Tr("MainScreen", "Mods/index.txt is missing, so no mod can be verified as "
-				                        "official. Download the official mods to write it.");
-				return;
-			}
-			switch (check.state) {
-				case OfficialModsChecker::State::UpdateAvailable:
-					modsStatusLabel->text =
-					  _Tr("MainScreen", "Official mods {0}: {1} is available.", installed,
-					      check.latestVersion.ToString());
-					break;
-				case OfficialModsChecker::State::GameUpdateNeeded:
-					// With no game update out yet, these are the latest this game can use.
-					if (UpdateChecker::Get().GetResult().state == UpdateChecker::State::UpToDate)
-						modsStatusLabel->text =
-						  _Tr("MainScreen", "Official mods {0} (up to date).", installed);
-					else
-						modsStatusLabel->text =
-						  _Tr("MainScreen", "Official mods {0}: {1} needs a newer ZeroSpades.",
-						      installed, check.latestVersion.ToString());
-					break;
-				case OfficialModsChecker::State::UpToDate:
-					modsStatusLabel->text =
-					  _Tr("MainScreen", "Official mods {0} (up to date).", installed);
-					break;
-				default: modsStatusLabel->text = _Tr("MainScreen", "Official mods {0}.", installed);
-			}
-		}
-
-		void MainScreenMainMenu::OnDownloadModsPressed(UIElement&) {
-			if (modsDownloading)
-				return;
-			std::string body =
-			    _Tr("MainScreen", "Download the latest official ZeroSpades mods?") + "\n\n";
-			body +=
-			    _Tr("MainScreen", "These are mods reviewed and hosted by the ZeroSpades team.") +
-			    "\n\n";
-			body += _Tr("MainScreen", "Source: ") + kOfficialModsReleasesPageUrl + "\n";
-			body += _Tr("MainScreen", "They are saved into your Mods/ folder, replacing the "
-			                          "official mods installed before. Mods you added yourself "
-			                          "stay, unless a new pak has the same name.");
-			// A game update comes first: newer mods may need it.
-			UpdateChecker::Result game = UpdateChecker::Get().GetResult();
-			if (game.state == UpdateChecker::State::UpdateAvailable)
-				body += "\n\n" + (UpdateChecker::IsNightlyBuild()
-				                    ? _Tr("MainScreen",
-				                          "A newer nightly ({0}) is out: update the game first "
-				                          "to get the newest mods.",
-				                          game.latestCommit)
-				                    : _Tr("MainScreen",
-				                          "ZeroSpades {0} is available: update the game first to "
-				                          "get the newest mods.",
-				                          game.latestVersion.ToString()));
-			Handle<ConfirmScreen> cs = Handle<ConfirmScreen>::New(
-			    this, body, std::min(500.0F, GetManager().screenHeight - 100.0F), true);
-			cs->closed = [this](UIElement& s) { OnDownloadConfirmed(s); };
-			cs->Run();
-		}
-
-		void MainScreenMainMenu::OfferOfficialModsDownload() {
-			serverPanel->visible = false;
-			demoPanel->visible = false;
-			modsPanel->visible = true;
-			LoadModList();
-			OnDownloadModsPressed(*this);
-		}
-
-		void MainScreenMainMenu::OnDownloadConfirmed(UIElement& sender) {
-			ConfirmScreen* cs = dynamic_cast<ConfirmScreen*>(&sender);
-			if (cs == nullptr || !cs->GetResult())
-				return;
-			if (modsDownloading)
-				return;
-			modsDownloading = true;
-			modsHelper->StartRefresh();
-			UpdateModsStatus();
-		}
-
-		// Apply = restart now so the enabled set is mounted. Toggles are already
-		// saved, so this just relaunches straight back into the Mods tab.
-		void MainScreenMainMenu::OnApplyModsPressed(UIElement&) {
-			if (modsDownloading)
-				return;
-			helper->RelaunchForMods();
-		}
-
-		void MainScreenMainMenu::OnResetModsPressed(UIElement&) {
-			Handle<ConfirmScreen> cs = Handle<ConfirmScreen>::New(
-			    this, _Tr("MainScreen", "Disable all mods? This takes effect after a restart."),
-			    200.0F, true);
-			cs->closed = [this](UIElement& s) { OnResetConfirmed(s); };
-			cs->Run();
-		}
-
-		void MainScreenMainMenu::OnResetConfirmed(UIElement& sender) {
-			ConfirmScreen* cs = dynamic_cast<ConfirmScreen*>(&sender);
-			if (cs == nullptr || !cs->GetResult())
-				return;
-			modsHelper->ClearEnabledMods();
-			modsDirty = true;
-			// Refresh the rows to clear every checkbox, not just the status line.
-			LoadModList();
-		}
-
-		// Clicking a row toggles the mod in the enabled set. The change is saved
-		// immediately and takes effect the next time the game starts.
-		void MainScreenMainMenu::OnModToggle(const std::string& modName) {
-			if (modsDownloading)
-				return;
-			std::vector<std::string> enabled = modsHelper->GetEnabledMods();
-			if (EnabledIndex(enabled, modName) >= 0)
-				modsHelper->DisableMod(modName);
-			else
-				modsHelper->EnableMod(modName);
-			modsDirty = true;
-			LoadModList();
-		}
-
-		void MainScreenMainMenu::CheckModsRefresh() {
-			if (!modsDownloading) {
-				// The update check answers in the background: show its answer.
-				if (static_cast<int>(OfficialModsChecker::Get().GetResult().state) !=
-				    modsCheckState)
-					UpdateModsStatus();
-				return;
-			}
-			if (modsHelper->PollRefreshState()) {
-				modsDownloading = false;
-				// Enabled paks it replaced load their new content only on restart.
-				if (modsHelper->GetRefreshMessage().empty() &&
-				    modsHelper->IsInstalledOfficialPakEnabled())
-					modsDirty = true;
-				LoadModList();
-				// A non-empty refresh message means the download failed. The
-				// status label keeps it (sticky), but also raise a loud alert so
-				// a failure can never be mistaken for "nothing happened".
-				std::string err = modsHelper->GetRefreshMessage();
-				if (!err.empty()) {
-					Handle<AlertScreen> al = Handle<AlertScreen>::New(
-					    this, _Tr("MainScreen", "Mod download failed:") + "\n\n" + err, 200.0F,
-					    true);
-					al->Run();
-				}
-				return;
-			}
-			UpdateModsStatus();
 		}
 
 		void MainScreenMainMenu::DemoListItemActivated(const std::string& filename) {
@@ -1237,7 +829,6 @@ namespace spades {
 
 		void MainScreenMainMenu::Render() {
 			CheckServerList();
-			CheckModsRefresh();
 			UIElement::Render();
 
 			// check for client error message.

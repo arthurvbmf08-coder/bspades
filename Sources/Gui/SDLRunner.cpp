@@ -41,7 +41,7 @@
 #include <Draw/OpenGL/GLRenderer.h>
 #include <Draw/SW/SWPort.h>
 #include <Draw/SW/SWRenderer.h>
-#include <ZeroSpades.h>
+#include <BSpades.h>
 
 SPADES_SETTING(r_videoWidth);
 SPADES_SETTING(r_videoHeight);
@@ -548,8 +548,8 @@ namespace spades {
 					caption.append(" DEBUG build");
 #endif
 #ifndef GIT_COMMIT_HASH
-#ifdef ZEROSPADES_COMPILER_STR
-					caption.append(" " ZEROSPADES_COMPILER_STR); // add compiler to window title when git hash unavailable
+#ifdef BSPADES_COMPILER_STR
+					caption.append(" " BSPADES_COMPILER_STR); // add compiler to window title when git hash unavailable
 #endif
 #endif
 				}

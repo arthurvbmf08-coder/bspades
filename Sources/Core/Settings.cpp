@@ -158,7 +158,7 @@ namespace spades {
 	void Settings::Save() {
 		try {
 			std::string buffer;
-			buffer = "# ZeroSpades config file\n"
+			buffer = "# BSpades config file\n"
 			         "#\n"
 			         "\n";
 

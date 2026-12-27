@@ -24,16 +24,16 @@
             sha256 = "VQYMZNYqNBZ9+01YCcabqqIfck/mU/BRcFZKXpBEX00=";
           };
         in rec {
-          packages.default = packages.zerospades;
+          packages.default = packages.bspades;
 
           # The build published as the `nightly` release: it checks the nightly
           # release for updates. Needs a clean checkout, for `self.rev`.
-          packages.nightly = packages.zerospades.overrideAttrs (old: {
-            cmakeFlags = old.cmakeFlags ++ [ "-DZEROSPADES_NIGHTLY_COMMIT=${self.rev}" ];
+          packages.nightly = packages.bspades.overrideAttrs (old: {
+            cmakeFlags = old.cmakeFlags ++ [ "-DBSPADES_NIGHTLY_COMMIT=${self.rev}" ];
           });
 
-          packages.zerospades = stdenv.mkDerivation rec {
-            pname = "zerospades";
+          packages.bspades = stdenv.mkDerivation rec {
+            pname = "bspades";
             version = "0.0.9";
 
             src = self;
@@ -48,7 +48,7 @@
               ]);
 
             cmakeFlags = [
-              "-DZEROSPADES_INSTALL_BINARY=bin"
+              "-DBSPADES_INSTALL_BINARY=bin"
               "-DCMAKE_CXX_STANDARD=17"
               "-DUSE_INTERNAL_OPENAL=OFF"
             ];
@@ -57,14 +57,14 @@
 
             # Used by `downloadpak.sh`. Instructs the script to copy the
             # development package from this path instead of downloading it.
-            ZEROSPADES_DEVPAK_PATH = devPackage;
+            BSPADES_DEVPAK_PATH = devPackage;
 
             postPatch = ''
               patchShebangs Resources
             '';
 
             postInstall = ''
-              cp $notoFontPak $out/share/games/zerospades/Resources/
+              cp $notoFontPak $out/share/games/bspades/Resources/
             '';
           };
         });

@@ -39,7 +39,7 @@
 #include <Core/ServerAddress.h>
 #include <Core/Stopwatch.h>
 #include <Core/VersionInfo.h>
-#include <ZeroSpades.h>
+#include <BSpades.h>
 
 struct _ENetHost;
 struct _ENetPeer;

@@ -31,13 +31,6 @@ namespace spades {
 	/** argv[0] captured at startup, used to relaunch the program. */
 	extern std::string g_executablePath;
 
-	/** Set by --open-mods. Skips the startup window and selects the Mods tab. */
-	extern bool g_openModsTab;
-
-	/** Set by --try-mod. Mounts one mod in isolation, bypasses the startup
-	 * window and the enabled-mod set, and hides the Mods tab. */
-	extern bool g_tryMod;
-
 	/** A file to open in its editor at startup, from the command line, from
 	 * a file manager's "Open with", or from a file dropped on the splash window.
 	 * Empty when the program was started without one. Cleared once opened. */
@@ -48,7 +41,4 @@ namespace spades {
 	 * is how a file given on the command line or by the desktop gets there. */
 	void StartMainScreen(const std::string& openDocumentPath = std::string());
 	void StartDemoReplay(const std::string& demoPath);
-
-	/** Relaunch the program with --open-mods, then exit the current process. */
-	void RelaunchForMods();
 } // namespace spades

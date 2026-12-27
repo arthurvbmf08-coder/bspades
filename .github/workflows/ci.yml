@@ -37,23 +37,23 @@ jobs:
 
       - name: Configure CMake
         run: |
-          cmake -S . -B "${{ runner.workspace }}\zerospades.mk" `
+          cmake -S . -B "${{ runner.workspace }}\bspades.mk" `
             -A Win32 `
             -D CMAKE_BUILD_TYPE=Release `
             -D CMAKE_TOOLCHAIN_FILE="${{ github.workspace }}\vcpkg\scripts\buildsystems\vcpkg.cmake" `
             -D VCPKG_TARGET_TRIPLET=x86-windows-static `
-            -D ZEROSPADES_NIGHTLY_COMMIT="$env:NIGHTLY_COMMIT" `
+            -D BSPADES_NIGHTLY_COMMIT="$env:NIGHTLY_COMMIT" `
             -D CMAKE_CXX_STANDARD=17
 
       - name: Build application
-        run: cmake --build "${{ runner.workspace }}\zerospades.mk" --config Release --parallel 8
+        run: cmake --build "${{ runner.workspace }}\bspades.mk" --config Release --parallel 8
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: zerospades-windows-x86
+          name: bspades-windows-x86
           path: |
-            ${{ runner.workspace }}\zerospades.mk\bin\Release
+            ${{ runner.workspace }}\bspades.mk\bin\Release
             !${{ runner.workspace }}\**\*.lib
             !${{ runner.workspace }}\**\*.exp
             !${{ runner.workspace }}\**\*.pdb
@@ -87,23 +87,23 @@ jobs:
 
       - name: Configure CMake
         run: |
-          cmake -S . -B "${{ runner.workspace }}\zerospades.mk" `
+          cmake -S . -B "${{ runner.workspace }}\bspades.mk" `
             -A x64 `
             -D CMAKE_BUILD_TYPE=Release `
             -D CMAKE_TOOLCHAIN_FILE="${{ github.workspace }}\vcpkg\scripts\buildsystems\vcpkg.cmake" `
             -D VCPKG_TARGET_TRIPLET=x64-windows-static `
-            -D ZEROSPADES_NIGHTLY_COMMIT="$env:NIGHTLY_COMMIT" `
+            -D BSPADES_NIGHTLY_COMMIT="$env:NIGHTLY_COMMIT" `
             -D CMAKE_CXX_STANDARD=17
 
       - name: Build application
-        run: cmake --build "${{ runner.workspace }}\zerospades.mk" --config Release --parallel 8
+        run: cmake --build "${{ runner.workspace }}\bspades.mk" --config Release --parallel 8
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: zerospades-windows-x64
+          name: bspades-windows-x64
           path: |
-            ${{ runner.workspace }}\zerospades.mk\bin\Release
+            ${{ runner.workspace }}\bspades.mk\bin\Release
             !${{ runner.workspace }}\**\*.lib
             !${{ runner.workspace }}\**\*.exp
             !${{ runner.workspace }}\**\*.pdb
@@ -139,26 +139,26 @@ jobs:
 
       - name: Configure CMake
         run: |
-          cmake -S . -B "${{ runner.workspace }}/zerospades.mk" \
+          cmake -S . -B "${{ runner.workspace }}/bspades.mk" \
             -D CMAKE_BUILD_TYPE=Release \
             -D CMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake" \
             -D VCPKG_TARGET_TRIPLET=x64-osx \
             -D CMAKE_OSX_ARCHITECTURES=x86_64 \
             -D CMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
-            -D ZEROSPADES_NIGHTLY_COMMIT="$NIGHTLY_COMMIT" \
+            -D BSPADES_NIGHTLY_COMMIT="$NIGHTLY_COMMIT" \
             -D CMAKE_CXX_STANDARD=17
 
       - name: Build application
-        run: cmake --build "${{ runner.workspace }}/zerospades.mk" --config Release --parallel 8
+        run: cmake --build "${{ runner.workspace }}/bspades.mk" --config Release --parallel 8
 
       - name: Sign application bundle
-        run: codesign --force --deep --sign - ${{ runner.workspace }}/zerospades.mk/bin/ZeroSpades.app
+        run: codesign --force --deep --sign - ${{ runner.workspace }}/bspades.mk/bin/BSpades.app
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: zerospades-macos-intel
-          path: ${{ runner.workspace }}/zerospades.mk/bin
+          name: bspades-macos-intel
+          path: ${{ runner.workspace }}/bspades.mk/bin
           if-no-files-found: warn
 
   build-macos-arm:
@@ -191,26 +191,26 @@ jobs:
 
       - name: Configure CMake
         run: |
-          cmake -S . -B "${{ runner.workspace }}/zerospades.mk" \
+          cmake -S . -B "${{ runner.workspace }}/bspades.mk" \
             -D CMAKE_BUILD_TYPE=Release \
             -D CMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake" \
             -D VCPKG_TARGET_TRIPLET=arm64-osx \
             -D CMAKE_OSX_ARCHITECTURES=arm64 \
             -D CMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
-            -D ZEROSPADES_NIGHTLY_COMMIT="$NIGHTLY_COMMIT" \
+            -D BSPADES_NIGHTLY_COMMIT="$NIGHTLY_COMMIT" \
             -D CMAKE_CXX_STANDARD=17
 
       - name: Build application
-        run: cmake --build "${{ runner.workspace }}/zerospades.mk" --config Release --parallel 8
+        run: cmake --build "${{ runner.workspace }}/bspades.mk" --config Release --parallel 8
 
       - name: Sign application bundle
-        run: codesign --force --deep --sign - ${{ runner.workspace }}/zerospades.mk/bin/ZeroSpades.app
+        run: codesign --force --deep --sign - ${{ runner.workspace }}/bspades.mk/bin/BSpades.app
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: zerospades-macos-arm64
-          path: ${{ runner.workspace }}/zerospades.mk/bin
+          name: bspades-macos-arm64
+          path: ${{ runner.workspace }}/bspades.mk/bin
           if-no-files-found: warn
 
   build-linux-nix:
@@ -236,7 +236,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: zerospades-linux-nix
+          name: bspades-linux-nix
           path: result/
           if-no-files-found: warn
 
@@ -271,7 +271,7 @@ jobs:
           cd build
           cmake .. \
             -D CMAKE_BUILD_TYPE=Release \
-            -D ZEROSPADES_NIGHTLY_COMMIT="$NIGHTLY_COMMIT" \
+            -D BSPADES_NIGHTLY_COMMIT="$NIGHTLY_COMMIT" \
             -D CMAKE_CXX_STANDARD=17
           make -j$(nproc)
 
@@ -286,7 +286,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: zerospades-linux-ubuntu
+          name: bspades-linux-ubuntu
           path: build/bin/
           if-no-files-found: warn
 
@@ -336,15 +336,15 @@ jobs:
 
           BINARIES_LIST=""
           while IFS=$'\t' read -r name id; do
-            zip_name="${name/zerospades-/zerospades-${SHORT_SHA}-}"
+            zip_name="${name/bspades-/bspades-${SHORT_SHA}-}"
             echo "Downloading $name as ${zip_name}.zip..."
             gh api "repos/${{ github.repository }}/actions/artifacts/${id}/zip" > "release-assets/${zip_name}.zip"
 
             # Fail early instead of publishing a package whose launcher cannot run
             case "$name" in
-              zerospades-linux-nix) executable="bin/zerospades" ;;
-              zerospades-linux-ubuntu) executable="zerospades" ;;
-              zerospades-macos-*) executable="ZeroSpades.app/Contents/MacOS/ZeroSpades" ;;
+              bspades-linux-nix) executable="bin/bspades" ;;
+              bspades-linux-ubuntu) executable="bspades" ;;
+              bspades-macos-*) executable="BSpades.app/Contents/MacOS/BSpades" ;;
               *) executable="" ;;
             esac
             if [ -n "$executable" ]; then
@@ -356,12 +356,12 @@ jobs:
             fi
 
             case "$name" in
-              zerospades-linux-nix) desc="for Linux (built via Nix)." ;;
-              zerospades-linux-ubuntu) desc="for Linux (Ubuntu-based builds)." ;;
-              zerospades-macos-intel) desc="for Intel Macs." ;;
-              zerospades-macos-arm64) desc="for Apple Silicon Macs (M1 and later)." ;;
-              zerospades-windows-x64) desc="for 64-bit Windows." ;;
-              zerospades-windows-x86) desc="for 32-bit Windows." ;;
+              bspades-linux-nix) desc="for Linux (built via Nix)." ;;
+              bspades-linux-ubuntu) desc="for Linux (Ubuntu-based builds)." ;;
+              bspades-macos-intel) desc="for Intel Macs." ;;
+              bspades-macos-arm64) desc="for Apple Silicon Macs (M1 and later)." ;;
+              bspades-windows-x64) desc="for 64-bit Windows." ;;
+              bspades-windows-x86) desc="for 32-bit Windows." ;;
               *) desc="binary package." ;;
             esac
             printf -v list_line '* **%s.zip**: %s\n' "$zip_name" "$desc"
@@ -387,7 +387,7 @@ jobs:
           BINARIES_LIST: ${{ steps.package.outputs.binaries_list }}
           SHORT_SHA: ${{ steps.package.outputs.short_sha }}
         run: |
-          RELEASE_TITLE="ZeroSpades Nightly - ${SHORT_SHA}"
+          RELEASE_TITLE="BSpades Nightly - ${SHORT_SHA}"
 
           # Find the latest official tag (sorted by semantic version), ignoring "nightly"
           LATEST_OFFICIAL_TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"

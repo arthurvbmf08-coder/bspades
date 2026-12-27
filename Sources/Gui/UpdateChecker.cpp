@@ -1,20 +1,20 @@
 /*
  Copyright (c) 2026 Fran6nd, ZeroSpades developers.
 
- This file is part of ZeroSpades, a fork of OpenSpades.
+ This file is part of BSpades, a fork of OpenSpades.
 
- ZeroSpades is free software: you can redistribute it and/or modify
+ BSpades is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
  the Free Software Foundation, either version 3 of the License, or
  (at your option) any later version.
 
- ZeroSpades is distributed in the hope that it will be useful,
+ BSpades is distributed in the hope that it will be useful,
  but WITHOUT ANY WARRANTY; without even the implied warranty of
  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  GNU General Public License for more details.
 
  You should have received a copy of the GNU General Public License
- along with ZeroSpades.	 If not, see <http://www.gnu.org/licenses/>.
+ along with BSpades.	 If not, see <http://www.gnu.org/licenses/>.
 
  */
 
@@ -28,7 +28,7 @@
 
 #include <Core/Debug.h>
 #include <Core/Thread.h>
-#include <ZeroSpades.h>
+#include <BSpades.h>
 
 namespace spades {
 	namespace gui {
@@ -36,31 +36,31 @@ namespace spades {
 			// Only published, non-prerelease releases are returned here, so a
 			// draft or a release candidate never triggers the notice.
 			constexpr const char* kLatestReleaseUrl =
-			  "https://api.github.com/repos/zerospades/zerospades/releases/latest";
+			  "";
 
 			// The release CI rebuilds on every push to main. A prerelease, so
 			// `releases/latest` never returns it.
 			constexpr const char* kNightlyReleaseUrl =
-			  "https://api.github.com/repos/zerospades/zerospades/releases/tags/nightly";
+			  "";
 
 			// Where the `nightly` tag points, for when the release does not name its
 			// commit as a SHA.
 			constexpr const char* kNightlyTagRefUrl =
-			  "https://api.github.com/repos/zerospades/zerospades/git/ref/tags/nightly";
+			  "";
 
 			// Followed by `base...head`: how two commits relate.
 			constexpr const char* kCompareUrl =
-			  "https://api.github.com/repos/zerospades/zerospades/compare/";
+			  "";
 
 			// Every link the check hands to the browser must start with this; the
 			// response is untrusted, and the link ends up in a shell open call.
 			constexpr const char* kReleasesPageUrl =
-			  "https://github.com/zerospades/zerospades/releases/";
+			  "";
 
 			// A release's page is this followed by its tag. Used only when the
 			// response carries no acceptable page link of its own.
 			constexpr const char* kReleaseTagPageUrl =
-			  "https://github.com/zerospades/zerospades/releases/tag/";
+			  "";
 
 			/**
 			 * True if `url` is one of the project's release pages, with a path made
@@ -80,9 +80,9 @@ namespace spades {
 			}
 
 			constexpr const char* kNightlyPageUrl =
-			  "https://github.com/zerospades/zerospades/releases/tag/nightly";
+			  "";
 			constexpr const char* kLatestReleasePageUrl =
-			  "https://github.com/zerospades/zerospades/releases/latest";
+			  "";
 
 			// Short commits are shown at this length, as on the nightly's title.
 			constexpr std::size_t kShortCommitLength = 7;
@@ -123,8 +123,8 @@ namespace spades {
 
 		ReleaseVersion ReleaseVersion::Current() {
 			ReleaseVersion v;
-			v.components = {ZEROSPADES_VERSION_MAJOR, ZEROSPADES_VERSION_MINOR,
-			                ZEROSPADES_VERSION_PATCH};
+			v.components = {BSPADES_VERSION_MAJOR, BSPADES_VERSION_MINOR,
+			                BSPADES_VERSION_PATCH};
 			return v;
 		}
 
@@ -266,7 +266,7 @@ namespace spades {
 				Result r;
 				r.state = State::Failed;
 
-				const std::string mine = ToLower(ZEROSPADES_NIGHTLY_COMMIT);
+				const std::string mine = ToLower(BSPADES_NIGHTLY_COMMIT);
 				if (!IsFullCommitSha(mine)) {
 					SPLog("[!] Update check: this nightly has no usable commit.");
 					return r;
@@ -362,7 +362,7 @@ namespace spades {
 		}
 
 		bool UpdateChecker::IsNightlyBuild() {
-#ifdef ZEROSPADES_NIGHTLY
+#ifdef BSPADES_NIGHTLY
 			return true;
 #else
 			return false;
@@ -372,7 +372,7 @@ namespace spades {
 		std::string UpdateChecker::CurrentNightlyCommit() {
 			if (!IsNightlyBuild())
 				return {};
-			return ShortCommit(ToLower(ZEROSPADES_NIGHTLY_COMMIT));
+			return ShortCommit(ToLower(BSPADES_NIGHTLY_COMMIT));
 		}
 
 		const char* UpdateChecker::UpdatePageUrl() {
@@ -380,6 +380,7 @@ namespace spades {
 		}
 
 		void UpdateChecker::Start() {
+			return; // BSpades: sem consulta aos lançamentos do projeto original
 			{
 				std::lock_guard<std::mutex> guard(mutex);
 				if (started)

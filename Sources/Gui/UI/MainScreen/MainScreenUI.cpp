@@ -1,7 +1,7 @@
 /*
  Copyright (c) 2026 Fran6nd, ZeroSpades developers.
 
- This file is part of ZeroSpades, a fork of OpenSpades.
+ This file is part of BSpades, a fork of OpenSpades.
 
  OpenSpades is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -37,7 +37,6 @@
 #include <Gui/UI/Components/UpdateNotice.h>
 #include <Gui/UI/Framework/UIManager.h>
 #include <Gui/UI/Widgets/DrawUtils.h>
-#include <Gui/OfficialMods.h>
 #include <Gui/UpdateChecker.h>
 
 SPADES_SETTING(cg_playerName); // defined in Gui/MainScreen.cpp
@@ -65,7 +64,6 @@ namespace spades {
 			// Runs once per process; the main screen is rebuilt on every return from
 			// a game, and keeps the first answer.
 			UpdateChecker::Get().Start();
-			OfficialModsChecker::Get().Start();
 
 			// Let the new player choose their IGN
 			std::string nameStr = cg_playerName;
