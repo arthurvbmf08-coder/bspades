@@ -97,6 +97,7 @@ if(ZEROSPADES_RESOURCES)
 			COMMAND
 				${CMAKE_COMMAND} -E copy_if_different
 					${COMPILED_PAK_FILES}
+					${CMAKE_CURRENT_SOURCE_DIR}/pak900-TeamSkins.pak
 					${CMAKE_BINARY_DIR}/bin/$<CONFIGURATION>/Resources)
 	endif (WIN32 AND MSVC)
 endif()
