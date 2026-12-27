@@ -16,25 +16,28 @@
 namespace spades {
 	namespace client {
 		class IRenderer;
+		struct ModelRenderParam;
 
-		/** A bullet mark, kept relative to the bounding box of a body part model. */
+		/** A bullet mark, painted onto the voxels of a body part model. */
 		struct Wound {
 			enum Part { Head, Torso, ArmRight, ArmLeft, LegRight, LegLeft };
 			Part part;
 			Vector3 hitPos; // world space, only used until the mark is placed
 			Vector3 dir;    // direction of the shot, world space
 			bool placed;
-			Vector3 frac;   // position in the model's bounds, 0..1
-			Vector3 normal; // outward, model space
+			Vector3 frac;   // position of the marked voxel in the model's bounds, 0..1
 		};
 
 		namespace gore {
 			void Init(IRenderer&);
 			void Shutdown();
 
-			/** Draws the marks on `part`, whose model is drawn with `matrix`. */
-			void DrawWounds(IRenderer&, std::vector<Wound>&, Wound::Part, const Matrix4& matrix,
-			                IModel&);
+			/**
+			 * Draws the body part model loaded from `path`, with the marks of the parts in
+			 * `partMask` (bits of `Wound::Part`) painted on it. `wounds` may be null.
+			 */
+			void RenderWounded(IRenderer&, IModel&, const ModelRenderParam&, const std::string& path,
+			                   std::vector<Wound>* wounds, int partMask);
 
 			/** Torn flesh and a broken bone sticking out towards `dir`. */
 			void DrawStump(IRenderer&, const Vector3& pos, const Vector3& dir);

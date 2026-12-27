@@ -24,6 +24,59 @@ namespace spades {
 			namespace {
 				Handle<IModel> cube;
 				std::map<std::string, Handle<IModel>> bloodyModels;
+				std::map<std::string, Handle<IModel>> woundedModels;
+				std::map<std::string, Handle<VoxelModel>> cleanModels;
+
+				Handle<VoxelModel> LoadModel(const std::string& path) {
+					auto stream = FileManager::OpenForReading(path.c_str());
+					return VoxelModel::LoadKV6(*stream);
+				}
+
+				/** Finds the voxel the mark belongs to; returns its index in the model. */
+				int PlaceWound(Wound& w, VoxelModel& m, const Matrix4& matrix, const AABB3& bounds) {
+					const Vector3 size = MakeVector3(static_cast<float>(m.GetWidth()),
+						static_cast<float>(m.GetHeight()), static_cast<float>(m.GetDepth()));
+
+					// the shot, in voxel coordinates
+					Vector3 origin, dir;
+					if (!w.placed) {
+						const Matrix4 inv = matrix.Inversed();
+						origin = (inv * (w.hitPos - w.dir * 2.0F)).GetXYZ() - bounds.min;
+						dir = ((inv * w.hitPos).GetXYZ() - bounds.min - origin).Normalize();
+					}
+
+					int best = -1;
+					float bestScore = 1.0E9F;
+					Vector3 bestPos = MakeVector3(0.0F, 0.0F, 0.0F);
+					for (int x = 0; x < m.GetWidth(); x++)
+					for (int y = 0; y < m.GetHeight(); y++)
+					for (int z = 0; z < m.GetDepth(); z++) {
+						if (!m.IsSolid(x, y, z))
+							continue;
+						const Vector3 p = MakeVector3(x + 0.5F, y + 0.5F, z + 0.5F);
+						float score;
+						if (w.placed) {
+							score = (p - w.frac * size).GetSquaredLength();
+						} else {
+							// the first voxel on the line of fire, or else the closest to it
+							const float along = Vector3::Dot(p - origin, dir);
+							const float off = (p - origin - dir * along).GetLength();
+							score = off < 0.8F ? along : 1.0E5F + off;
+						}
+						if (score < bestScore) {
+							bestScore = score;
+							best = (x + y * m.GetWidth()) * m.GetDepth() + z;
+							bestPos = p;
+						}
+					}
+
+					if (best >= 0 && !w.placed) {
+						for (int i = 0; i < 3; i++)
+							w.frac[i] = bestPos[i] / size[i];
+						w.placed = true;
+					}
+					return best;
+				}
 
 				/** Draws a box of the given size centered at `pos`, in the space of `m`. */
 				void Box(IRenderer& r, const Matrix4& m, const Vector3& pos, const Vector3& size,
@@ -57,60 +110,64 @@ namespace spades {
 				model->SetOrigin(MakeVector3(-0.5F, -0.5F, -0.5F));
 				cube = r.CreateModel(*model);
 				bloodyModels.clear();
+				woundedModels.clear();
+				cleanModels.clear();
 			}
 
 			void Shutdown() {
 				cube = {};
 				bloodyModels.clear();
+				woundedModels.clear();
+				cleanModels.clear();
 			}
 
-			void DrawWounds(IRenderer& r, std::vector<Wound>& wounds, Wound::Part part,
-			                const Matrix4& matrix, IModel& model) {
-				if (!cg_blood)
-					return;
+			void RenderWounded(IRenderer& r, IModel& model, const ModelRenderParam& param,
+			                   const std::string& path, std::vector<Wound>* wounds, int partMask) {
+				IModel* drawn = &model;
 
-				const AABB3 bounds = model.GetBoundingBox();
-				const Vector3 size = bounds.max - bounds.min;
-
-				for (Wound& w : wounds) {
-					if (w.part != part)
-						continue;
-
-					if (!w.placed) {
-						// follow the shot from outside until it enters the bounds of the model
-						const Matrix4 inv = matrix.Inversed();
-						const Vector3 o = (inv * (w.hitPos - w.dir * 2.0F)).GetXYZ();
-						const Vector3 d = (inv * w.hitPos).GetXYZ()
-							- (inv * (w.hitPos - w.dir)).GetXYZ();
-						float enter = -1.0E9F;
-						int face = 0;
-						for (int i = 0; i < 3; i++) {
-							if (fabsf(d[i]) < 1.0E-5F)
+				if (cg_blood && wounds) {
+					try {
+						std::vector<int> voxels;
+						for (Wound& w : *wounds) {
+							if (!(partMask & (1 << w.part)))
 								continue;
-							const float plane = d[i] > 0.0F ? bounds.min[i] : bounds.max[i];
-							const float t = (plane - o[i]) / d[i];
-							if (t > enter) {
-								enter = t;
-								face = i;
-							}
+							Handle<VoxelModel>& clean = cleanModels[path];
+							if (!clean)
+								clean = LoadModel(path);
+							const int index = PlaceWound(w, *clean, param.matrix, model.GetBoundingBox());
+							if (index >= 0)
+								voxels.push_back(index);
 						}
-						const Vector3 p = o + d * std::max(enter, 0.0F);
-						for (int i = 0; i < 3; i++)
-							w.frac[i] = Clamp((p[i] - bounds.min[i]) / size[i], 0.05F, 0.95F);
-						w.frac[face] = d[face] > 0.0F ? 0.0F : 1.0F;
-						w.normal = MakeVector3(0.0F, 0.0F, 0.0F);
-						w.normal[face] = d[face] > 0.0F ? -1.0F : 1.0F;
-						w.placed = true;
+
+						if (!voxels.empty()) {
+							std::sort(voxels.begin(), voxels.end());
+							voxels.erase(std::unique(voxels.begin(), voxels.end()), voxels.end());
+
+							std::string key = path;
+							for (int v : voxels)
+								key += ":" + std::to_string(v);
+
+							if (woundedModels.size() > 256)
+								woundedModels.clear();
+							Handle<IModel>& painted = woundedModels[key];
+							if (!painted) {
+								Handle<VoxelModel> m = LoadModel(path);
+								for (int v : voxels) {
+									const int z = v % m->GetDepth();
+									const int xy = v / m->GetDepth();
+									uint32_t& color = m->GetColor(xy % m->GetWidth(), xy / m->GetWidth(), z);
+									color = (color & 0xff000000U) | 0x00000448U; // dried dark red
+								}
+								painted = r.CreateModel(*m);
+							}
+							drawn = painted.GetPointerOrNull();
+						}
+					} catch (const std::exception&) {
+						// draw the clean model
 					}
-
-					Vector3 p;
-					for (int i = 0; i < 3; i++)
-						p[i] = bounds.min[i] + size[i] * w.frac[i];
-
-					Box(r, matrix, p, MakeVector3(1.6F, 1.6F, 1.6F), MakeVector3(0.4F, 0.01F, 0.01F));
-					Box(r, matrix, p + w.normal * 0.6F, MakeVector3(0.7F, 0.7F, 0.7F),
-					    MakeVector3(0.06F, 0.0F, 0.0F));
 				}
+
+				r.RenderModel(*drawn, param);
 			}
 
 			void DrawStump(IRenderer& r, const Vector3& pos, const Vector3& dir) {
@@ -143,8 +200,7 @@ namespace spades {
 
 				Handle<IModel> result;
 				try {
-					auto stream = FileManager::OpenForReading(path.c_str());
-					Handle<VoxelModel> m = VoxelModel::LoadKV6(*stream);
+					Handle<VoxelModel> m = LoadModel(path);
 					const Vector3 origin = m->GetOrigin();
 					const bool spade = path.find("/Spade/") != std::string::npos;
 

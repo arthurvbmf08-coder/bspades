@@ -1434,16 +1434,16 @@ namespace spades {
 					: renderer.RegisterModel((modelPath + "Leg.kv6").c_str());
 
 				param.matrix = legLeft * scaler;
-				renderer.RenderModel(*model, param);
-				if (marks) gore::DrawWounds(renderer, *marks, Wound::LegLeft, param.matrix, *model);
+				gore::RenderWounded(renderer, *model, param,
+					modelPath + (inp.crouch ? "LegCrouch.kv6" : "Leg.kv6"), marks, 1 << Wound::LegLeft);
 
 				model = inp.crouch
 					? renderer.RegisterModel((modelPath + "LegRightCrouch.kv6").c_str())
 					: renderer.RegisterModel((modelPath + "LegRight.kv6").c_str());
 
 				param.matrix = legRight * scaler;
-				renderer.RenderModel(*model, param);
-				if (marks) gore::DrawWounds(renderer, *marks, Wound::LegRight, param.matrix, *model);
+				gore::RenderWounded(renderer, *model, param,
+					modelPath + (inp.crouch ? "LegRightCrouch.kv6" : "LegRight.kv6"), marks, 1 << Wound::LegRight);
 			}
 
 			// Torso
@@ -1453,8 +1453,8 @@ namespace spades {
 					: renderer.RegisterModel((modelPath + "Torso.kv6").c_str());
 
 				param.matrix = torso * scaler;
-				renderer.RenderModel(*model, param);
-				if (marks) gore::DrawWounds(renderer, *marks, Wound::Torso, param.matrix, *model);
+				gore::RenderWounded(renderer, *model, param,
+					modelPath + (inp.crouch ? "TorsoCrouch.kv6" : "Torso.kv6"), marks, 1 << Wound::Torso);
 			}
 
 			// Arms
@@ -1462,9 +1462,8 @@ namespace spades {
 				model = renderer.RegisterModel((modelPath + "Arms.kv6").c_str());
 
 				param.matrix = arms * scaler;
-				renderer.RenderModel(*model, param);
-				if (marks) gore::DrawWounds(renderer, *marks, Wound::ArmRight, param.matrix, *model);
-				if (marks) gore::DrawWounds(renderer, *marks, Wound::ArmLeft, param.matrix, *model);
+				gore::RenderWounded(renderer, *model, param,
+					modelPath + "Arms.kv6", marks, (1 << Wound::ArmRight) | (1 << Wound::ArmLeft));
 			}
 
 			// Head
@@ -1478,8 +1477,10 @@ namespace spades {
 					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
 
 				param.matrix = head * scaler;
-				renderer.RenderModel(*model, param);
-				if (marks) gore::DrawWounds(renderer, *marks, Wound::Head, param.matrix, *model);
+				gore::RenderWounded(renderer, *model, param,
+					!client.isChristmasOn ? modelPath + "Head.kv6"
+						: p.IsZombie() ? modelPath + "XmasHat.kv6"
+						: std::string("Models/Player/XmasHat.kv6"), marks, 1 << Wound::Head);
 			}
 
 			// Headlamp, shown while the flashlight is lit

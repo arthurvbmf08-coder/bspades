@@ -789,8 +789,8 @@ namespace spades {
 				torso = Matrix4::FromAxis(tX, -tZ, -tY, center);
 
 				param.matrix = torso * scaler * Matrix4::Scale(-1, -1, 1); // rotate
-				renderer.RenderModel(*model, param);
-				gore::DrawWounds(renderer, wounds, Wound::Torso, param.matrix, *model);
+				gore::RenderWounded(renderer, *model, param, modelPath + "Torso.kv6", &wounds,
+				                    1 << Wound::Torso);
 			}
 
 			// Head
@@ -830,8 +830,10 @@ namespace spades {
 				}
 
 				param.matrix = headMatrix;
-				renderer.RenderModel(*model, param);
-				gore::DrawWounds(renderer, wounds, Wound::Head, param.matrix, *model);
+				const std::string headPath = !isChristmasOn ? modelPath + "Head.kv6"
+					: isZombiePlayer ? modelPath + "XmasHat.kv6"
+					: std::string("Models/Player/XmasHat.kv6");
+				gore::RenderWounded(renderer, *model, param, headPath, &wounds, 1 << Wound::Head);
 				if (headGib) {
 					gore::DrawStump(renderer, headBase, -aZ);
 					gore::DrawStump(renderer, center,
@@ -859,8 +861,7 @@ namespace spades {
 				Handle<IModel> limb = renderer.RegisterModel((modelPath + file).c_str());
 				param.matrix = (isArm ? Matrix4::FromAxis(aY, -aX, aZ, base)
 					: Matrix4::FromAxis(aX, aY, aZ, base)) * scale;
-				renderer.RenderModel(*limb, param);
-				gore::DrawWounds(renderer, wounds, wound, param.matrix, *limb);
+				gore::RenderWounded(renderer, *limb, param, modelPath + file, &wounds, 1 << wound);
 				if (gib)
 					gore::DrawStump(renderer, base, -aZ);
 			};
