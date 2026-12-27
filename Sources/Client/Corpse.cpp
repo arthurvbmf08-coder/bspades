@@ -22,6 +22,7 @@
 #include <cmath>
 
 #include "Corpse.h"
+#include "TeamModels.h"
 #include "GameMap.h"
 #include "IModel.h"
 #include "IRenderer.h"
@@ -151,6 +152,7 @@ namespace spades {
 			weaponName = p.GetWeapon().GetName();
 			isLocalPlayer = p.IsLocalPlayer();
 			isZombiePlayer = p.IsZombie();
+			teamId = p.GetTeamId();
 
 			timeAccum = 0.0F;
 			headSpin = MakeVector3(0.0F, 0.0F, 0.0F);
@@ -779,7 +781,7 @@ namespace spades {
 
 			// Torso
 			{
-				model = renderer.RegisterModel((modelPath + "Torso.kv6").c_str());
+				model = renderer.RegisterModel((TeamModelFile(modelPath, "Torso.kv6", teamId)).c_str());
 
 				Vector3 tX, tY, tZ;
 				tX = ((tX1 + tX2) * 0.5F).Normalize();
@@ -789,7 +791,7 @@ namespace spades {
 				torso = Matrix4::FromAxis(tX, -tZ, -tY, center);
 
 				param.matrix = torso * scaler * Matrix4::Scale(-1, -1, 1); // rotate
-				gore::RenderWounded(renderer, *model, param, modelPath + "Torso.kv6", &wounds,
+				gore::RenderWounded(renderer, *model, param, TeamModelFile(modelPath, "Torso.kv6", teamId), &wounds,
 				                    1 << Wound::Torso);
 			}
 
@@ -797,9 +799,9 @@ namespace spades {
 			const Gib* headGib = FindGib(PartHead);
 			if (!(missingParts & PartHead) || headGib) {
 				if (!isChristmasOn)
-					model = renderer.RegisterModel((modelPath + "Head.kv6").c_str());
+					model = renderer.RegisterModel((TeamModelFile(modelPath, "Head.kv6", teamId)).c_str());
 				else if (isZombiePlayer)
-					model = renderer.RegisterModel((modelPath + "XmasHat.kv6").c_str());
+					model = renderer.RegisterModel((TeamModelFile(modelPath, "XmasHat.kv6", teamId)).c_str());
 				else
 					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
 
@@ -830,8 +832,8 @@ namespace spades {
 				}
 
 				param.matrix = headMatrix;
-				const std::string headPath = !isChristmasOn ? modelPath + "Head.kv6"
-					: isZombiePlayer ? modelPath + "XmasHat.kv6"
+				const std::string headPath = !isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", teamId)
+					: isZombiePlayer ? TeamModelFile(modelPath, "XmasHat.kv6", teamId)
 					: std::string("Models/Player/XmasHat.kv6");
 				gore::RenderWounded(renderer, *model, param, headPath, &wounds, 1 << Wound::Head);
 				if (headGib) {
@@ -858,10 +860,10 @@ namespace spades {
 				const Vector3 aY = Vector3::Cross(gib ? gib->side : tX1, aZ).Normalize();
 				const Vector3 aX = Vector3::Cross(aY, aZ).Normalize();
 
-				Handle<IModel> limb = renderer.RegisterModel((modelPath + file).c_str());
+				Handle<IModel> limb = renderer.RegisterModel((TeamModelFile(modelPath, file, teamId)).c_str());
 				param.matrix = (isArm ? Matrix4::FromAxis(aY, -aX, aZ, base)
 					: Matrix4::FromAxis(aX, aY, aZ, base)) * scale;
-				gore::RenderWounded(renderer, *limb, param, modelPath + file, &wounds, 1 << wound);
+				gore::RenderWounded(renderer, *limb, param, TeamModelFile(modelPath, file, teamId), &wounds, 1 << wound);
 				if (gib)
 					gore::DrawStump(renderer, base, -aZ);
 			};

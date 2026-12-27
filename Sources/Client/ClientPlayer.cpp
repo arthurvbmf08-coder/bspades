@@ -26,6 +26,7 @@
 #include "CTFGameMode.h"
 #include "Client.h"
 #include "ClientPlayer.h"
+#include "TeamModels.h"
 #include "GameMap.h"
 #include "GunDebris.h"
 #include "IAudioChunk.h"
@@ -1177,20 +1178,20 @@ namespace spades {
 			// Legs and Torso
 			if (!cg_hideBody) {
 				model = inp.crouch
-					? renderer.RegisterModel((modelPath + "LegCrouch.kv6").c_str())
-					: renderer.RegisterModel((modelPath + "Leg.kv6").c_str());
+					? renderer.RegisterModel((TeamModelFile(modelPath, "LegCrouch.kv6", p.GetTeamId())).c_str())
+					: renderer.RegisterModel((TeamModelFile(modelPath, "Leg.kv6", p.GetTeamId())).c_str());
 				param.matrix = legLeft * scaler;
 				renderer.RenderModel(*model, param);
 
 				model = inp.crouch
-					? renderer.RegisterModel((modelPath + "LegRightCrouch.kv6").c_str())
-					: renderer.RegisterModel((modelPath + "LegRight.kv6").c_str());
+					? renderer.RegisterModel((TeamModelFile(modelPath, "LegRightCrouch.kv6", p.GetTeamId())).c_str())
+					: renderer.RegisterModel((TeamModelFile(modelPath, "LegRight.kv6", p.GetTeamId())).c_str());
 				param.matrix = legRight * scaler;
 				renderer.RenderModel(*model, param);
 
 				model = inp.crouch
-					? renderer.RegisterModel((modelPath + "TorsoCrouch.kv6").c_str())
-					: renderer.RegisterModel((modelPath + "Torso.kv6").c_str());
+					? renderer.RegisterModel((TeamModelFile(modelPath, "TorsoCrouch.kv6", p.GetTeamId())).c_str())
+					: renderer.RegisterModel((TeamModelFile(modelPath, "Torso.kv6", p.GetTeamId())).c_str());
 				param.matrix = torso * scaler;
 				renderer.RenderModel(*model, param);
 			}
@@ -1214,10 +1215,10 @@ namespace spades {
 				const float leftHandSqr = hands[0].GetSquaredLength();
 				const float rightHandSqr = hands[1].GetSquaredLength();
 				if (leftHandSqr > 0.01F || rightHandSqr > 0.01F) {
-					Handle<IModel> armModel = renderer.RegisterModel((modelPath + "Arm.kv6").c_str());
-					Handle<IModel> upperModel = renderer.RegisterModel((modelPath + "UpperArm.kv6").c_str());
-					Handle<IModel> armRightModel = renderer.RegisterModel((modelPath + "ArmRight.kv6").c_str());
-					Handle<IModel> upperRightModel = renderer.RegisterModel((modelPath + "UpperArmRight.kv6").c_str());
+					Handle<IModel> armModel = renderer.RegisterModel((TeamModelFile(modelPath, "Arm.kv6", p.GetTeamId())).c_str());
+					Handle<IModel> upperModel = renderer.RegisterModel((TeamModelFile(modelPath, "UpperArm.kv6", p.GetTeamId())).c_str());
+					Handle<IModel> armRightModel = renderer.RegisterModel((TeamModelFile(modelPath, "ArmRight.kv6", p.GetTeamId())).c_str());
+					Handle<IModel> upperRightModel = renderer.RegisterModel((TeamModelFile(modelPath, "UpperArmRight.kv6", p.GetTeamId())).c_str());
 
 					// manual adjustment
 					Vector3 trans = MakeVector3(0, 0, 0);
@@ -1298,7 +1299,7 @@ namespace spades {
 
 			if (!p.IsAlive()) {
 				if (!cg_ragdoll) {
-					model = renderer.RegisterModel((modelPath + "Dead.kv6").c_str());
+					model = renderer.RegisterModel((TeamModelFile(modelPath, "Dead.kv6", p.GetTeamId())).c_str());
 					param.matrix = Matrix4::FromAxis(-right, front2D, -up, p.GetEye());
 					param.matrix = param.matrix * Matrix4::Translate(0.0F, 0.0F, -0.1F);
 					param.matrix = param.matrix * Matrix4::Scale(0.1F);
@@ -1430,56 +1431,56 @@ namespace spades {
 			// Legs
 			{
 				model = inp.crouch
-					? renderer.RegisterModel((modelPath + "LegCrouch.kv6").c_str())
-					: renderer.RegisterModel((modelPath + "Leg.kv6").c_str());
+					? renderer.RegisterModel((TeamModelFile(modelPath, "LegCrouch.kv6", p.GetTeamId())).c_str())
+					: renderer.RegisterModel((TeamModelFile(modelPath, "Leg.kv6", p.GetTeamId())).c_str());
 
 				param.matrix = legLeft * scaler;
 				gore::RenderWounded(renderer, *model, param,
-					modelPath + (inp.crouch ? "LegCrouch.kv6" : "Leg.kv6"), marks, 1 << Wound::LegLeft);
+					TeamModelFile(modelPath, (inp.crouch ? "LegCrouch.kv6" : "Leg.kv6"), p.GetTeamId()), marks, 1 << Wound::LegLeft);
 
 				model = inp.crouch
-					? renderer.RegisterModel((modelPath + "LegRightCrouch.kv6").c_str())
-					: renderer.RegisterModel((modelPath + "LegRight.kv6").c_str());
+					? renderer.RegisterModel((TeamModelFile(modelPath, "LegRightCrouch.kv6", p.GetTeamId())).c_str())
+					: renderer.RegisterModel((TeamModelFile(modelPath, "LegRight.kv6", p.GetTeamId())).c_str());
 
 				param.matrix = legRight * scaler;
 				gore::RenderWounded(renderer, *model, param,
-					modelPath + (inp.crouch ? "LegRightCrouch.kv6" : "LegRight.kv6"), marks, 1 << Wound::LegRight);
+					TeamModelFile(modelPath, (inp.crouch ? "LegRightCrouch.kv6" : "LegRight.kv6"), p.GetTeamId()), marks, 1 << Wound::LegRight);
 			}
 
 			// Torso
 			{
 				model = inp.crouch
-					? renderer.RegisterModel((modelPath + "TorsoCrouch.kv6").c_str())
-					: renderer.RegisterModel((modelPath + "Torso.kv6").c_str());
+					? renderer.RegisterModel((TeamModelFile(modelPath, "TorsoCrouch.kv6", p.GetTeamId())).c_str())
+					: renderer.RegisterModel((TeamModelFile(modelPath, "Torso.kv6", p.GetTeamId())).c_str());
 
 				param.matrix = torso * scaler;
 				gore::RenderWounded(renderer, *model, param,
-					modelPath + (inp.crouch ? "TorsoCrouch.kv6" : "Torso.kv6"), marks, 1 << Wound::Torso);
+					TeamModelFile(modelPath, (inp.crouch ? "TorsoCrouch.kv6" : "Torso.kv6"), p.GetTeamId()), marks, 1 << Wound::Torso);
 			}
 
 			// Arms
 			{
-				model = renderer.RegisterModel((modelPath + "Arms.kv6").c_str());
+				model = renderer.RegisterModel((TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId())).c_str());
 
 				param.matrix = arms * scaler;
 				gore::RenderWounded(renderer, *model, param,
-					modelPath + "Arms.kv6", marks, (1 << Wound::ArmRight) | (1 << Wound::ArmLeft));
+					TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId()), marks, (1 << Wound::ArmRight) | (1 << Wound::ArmLeft));
 			}
 
 			// Head
 			{
 				// Zombies have their own Christmas head, everyone else shares one.
 				if (!client.isChristmasOn)
-					model = renderer.RegisterModel((modelPath + "Head.kv6").c_str());
+					model = renderer.RegisterModel((TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())).c_str());
 				else if (p.IsZombie())
-					model = renderer.RegisterModel((modelPath + "XmasHat.kv6").c_str());
+					model = renderer.RegisterModel((TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())).c_str());
 				else
 					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
 
 				param.matrix = head * scaler;
 				gore::RenderWounded(renderer, *model, param,
-					!client.isChristmasOn ? modelPath + "Head.kv6"
-						: p.IsZombie() ? modelPath + "XmasHat.kv6"
+					!client.isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())
+						: p.IsZombie() ? TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())
 						: std::string("Models/Player/XmasHat.kv6"), marks, 1 << Wound::Head);
 			}
 

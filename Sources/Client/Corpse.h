@@ -83,6 +83,7 @@ namespace spades {
 			std::string weaponName;
 			bool isLocalPlayer;
 			bool isZombiePlayer;
+			int teamId;
 			bool isChristmasOn;
 
 			/** `BodyPart` bits of the parts that are no longer drawn. */
