@@ -21,6 +21,8 @@
 
 #pragma once
 
+#include "BSpadesGore.h"
+
 #include "Gore.h"
 #include <list>
 #include <array>
@@ -544,9 +546,7 @@ namespace spades {
 
 			/** Hits a player took during the current life, for dismemberment. */
 			struct BodyHits {
-				int parts = 0;    // `Corpse::BodyPart` bits from the rifle and shotgun
-				int smgLimb = 0;  // the last limb the SMG hit
-				int smgHeadHits = 0;
+				bsgore::Hits body; // o que cada arma acertou
 				int meleeParts = 0;
 				int meleeKillerId = -1;
 				float meleeTime = 0.0F;

@@ -20,16 +20,89 @@
 
 #include "PreferenceView.h"
 #include <Core/Math.h>
+#include <Core/Settings.h>
 #include <Core/Strings.h>
 #include <Gui/ServerListFetch.h>
 #include <Gui/ServerLists.h>
 #include <Gui/UI/Framework/UIManager.h>
 #include <Gui/UI/Widgets/TextPromptScreen.h>
 
+SPADES_SETTING(cg_bsGoreLevel);
+
 namespace spades {
 	namespace gui {
+		namespace {
+			const char* const kGoreNames[] = {"vanilla", "family friendly", "can i play daddy?",
+				"boom headshot", "gta 3", "moderate", "brutal", "50 blesses", "idkfa",
+				"psychopath", "roblox?"};
+			const char* const kGoreHelp[] = {
+				"Sem gore nenhum.",
+				"Só poças de sangue e marcas de tiro.",
+				"Desmembra só com explosões.",
+				"Desmembra com explosões e tiros na cabeça.",
+				"Explosões; às vezes um braço ou a cabeça.",
+				"Ocasional: rifle, escopeta e explosões, 1 membro.",
+				"Frequente: escopeta até 2, rifle 1, SMG com 3 tiros no membro.",
+				"Toda arma: escopeta até 3, rifle sempre, SMG com 2 tiros.",
+				"Toda arma até 2 membros; escopeta 3 ou mais.",
+				"Qualquer arma até 3; escopeta explode.",
+				"Toda morte explode."};
+		} // namespace
+
 		using ui::UIElement;
 		using ui::UIManager;
+
+		// -- BSpadesOptionsPanel --
+
+		BSpadesOptionsPanel::BSpadesOptionsPanel(UIManager* manager,
+		                                         client::FontManager* fontManager,
+		                                         HeadingNavIndex* nav)
+		    : UIElement(manager) {
+			layouter = Handle<StandardPreferenceLayouter>::New(this, fontManager);
+			StandardPreferenceLayouter& l = *layouter;
+			l.headingNav = nav;
+
+			const auto addTime = [&l](const std::string& caption, const std::string& config) {
+				Formatter time;
+				time.custom = [](float v) {
+					const int s = static_cast<int>(v + 0.5F);
+					return std::to_string(s / 60) + (s % 60 < 10 ? ":0" : ":")
+						+ std::to_string(s % 60) + " min";
+				};
+				l.AddSliderField(caption, config, 30, 300, 10, time);
+			};
+
+			l.AddHeading("Duração");
+			addTime("Cadáveres", "cg_corpseLifetime");
+			addTime("Armas dropadas", "cg_bsWeaponLifetime");
+			l.AddHelp("O tempo da arma só conta depois que ela para no chão.");
+			addTime("Poças de sangue", "cg_bsPoolLifetime");
+
+			l.AddHeading("Gore");
+			Formatter gore;
+			gore.custom = [](float v) {
+				const int i = std::min(std::max(static_cast<int>(v + 0.5F), 0), 10);
+				return std::to_string(i) + ": " + kGoreNames[i];
+			};
+			l.AddSliderField("Nível", "cg_bsGoreLevel", 0, 10, 1, gore);
+			l.AddHelp([] {
+				const int i = std::min(std::max((int)cg_bsGoreLevel, 0), 10);
+				return std::string(kGoreHelp[i]);
+			});
+
+			// Novos perfis entram aqui: um rótulo e um valor em cada lista.
+			const std::vector<std::string> profiles = {"AUTO", "Default A", "Default B"};
+			const std::vector<int> values = {0, 1, 2};
+			l.AddHeading("Perfil das armas");
+			l.AddChoiceField("Rifle", "cg_bsProfileRifle", profiles, values);
+			l.AddHelp("AUTO usa o perfil do seu time. Vale só para as suas armas.");
+			l.AddChoiceField("SMG", "cg_bsProfileSMG", profiles, values);
+			l.AddHelp("AUTO usa o perfil do seu time. Vale só para as suas armas.");
+			l.AddChoiceField("Escopeta", "cg_bsProfileShotgun", profiles, values);
+			l.AddHelp("AUTO usa o perfil do seu time. Vale só para as suas armas.");
+
+			l.FinishLayout();
+		}
 
 		// -- GameOptionsPanel --
 
@@ -76,10 +149,6 @@ namespace spades {
 			l.AddBadgeNew();
 
 			l.AddHeading(_Tr("Preferences", "Effects"));
-			l.AddChoiceField(_Tr("Preferences", "Blood"), "cg_blood",
-			                 {_Tr("Preferences", "MARKS"), _Tr("Preferences", "NORMAL"),
-			                  _Tr("Preferences", "OFF")},
-			                 {2, 1, 0});
 			l.AddToggleField(_Tr("Preferences", "Ragdoll Corpses"), "cg_ragdoll");
 			l.AddToggleField(_Tr("Preferences", "Enhanced Ragdoll Physics"), "cg_corpseLineCollision");
 			l.AddChoiceField(_Tr("Preferences", "Bullet Tracers"), "cg_tracers",

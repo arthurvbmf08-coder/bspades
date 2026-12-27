@@ -41,7 +41,7 @@ using std::uint8_t;
 using std::vector;
 using stmp::optional;
 
-SPADES_SETTING(cg_blood);
+SPADES_SETTING(cg_bsGoreLevel);
 
 namespace spades {
 	namespace client {
@@ -100,7 +100,7 @@ namespace spades {
 				float score;
 			};
 
-			bool IsBloodMarksEnabled() { return cg_blood.operator int() >= 2; }
+			bool IsBloodMarksEnabled() { return cg_bsGoreLevel.operator int() >= 2; }
 
 			/** Project a particle affected by gravity and return the position where the collision
 			 * with the terrain occurs */

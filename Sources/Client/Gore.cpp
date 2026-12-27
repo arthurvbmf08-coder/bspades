@@ -16,7 +16,7 @@
 #include "Gore.h"
 #include "IRenderer.h"
 
-SPADES_SETTING(cg_blood);
+SPADES_SETTING(cg_bsGoreLevel);
 
 namespace spades {
 	namespace client {
@@ -125,7 +125,7 @@ namespace spades {
 			                   const std::string& path, std::vector<Wound>* wounds, int partMask) {
 				IModel* drawn = &model;
 
-				if (cg_blood && wounds) {
+				if ((int)cg_bsGoreLevel >= 1 && wounds) {
 					try {
 						std::vector<int> voxels;
 						for (Wound& w : *wounds) {
@@ -171,7 +171,7 @@ namespace spades {
 			}
 
 			void DrawStump(IRenderer& r, const Vector3& pos, const Vector3& dir) {
-				if (!cg_blood)
+				if ((int)cg_bsGoreLevel < 2)
 					return;
 
 				const Vector3 up = fabsf(dir.z) > 0.9F ? MakeVector3(1, 0, 0) : MakeVector3(0, 0, 1);

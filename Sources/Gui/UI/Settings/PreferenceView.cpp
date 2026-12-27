@@ -105,6 +105,7 @@ namespace spades {
 			Handle<HeadingNavIndex> rendererNav = Handle<HeadingNavIndex>::New();
 			Handle<HeadingNavIndex> controlsNav = Handle<HeadingNavIndex>::New();
 			Handle<HeadingNavIndex> miscNav = Handle<HeadingNavIndex>::New();
+			Handle<HeadingNavIndex> bspadesNav = Handle<HeadingNavIndex>::New();
 
 			AddTab(Handle<GameOptionsPanel>::New(manager, options, fontManager,
 			                                     gameNav.GetPointerOrNull())
@@ -129,6 +130,10 @@ namespace spades {
 			                                     miscNav.GetPointerOrNull())
 			           .GetPointerOrNull(),
 			       _Tr("Preferences", "Misc"), miscNav.GetPointerOrNull());
+			AddTab(Handle<BSpadesOptionsPanel>::New(manager, fontManager,
+			                                        bspadesNav.GetPointerOrNull())
+			           .GetPointerOrNull(),
+			       "BSpades configs", bspadesNav.GetPointerOrNull());
 
 			float backButtonTop = tabTop + static_cast<float>(tabs.size()) * tabRowHeight + 5.0F;
 

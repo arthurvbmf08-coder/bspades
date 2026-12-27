@@ -27,6 +27,7 @@
 #include "Client.h"
 #include "ClientPlayer.h"
 #include "TeamModels.h"
+#include "BSpadesConfig.h"
 #include "GameMap.h"
 #include "GunDebris.h"
 #include "IAudioChunk.h"
@@ -69,6 +70,10 @@ DEFINE_SPADES_SETTING(cg_trueAimDownSight, "1");
 DEFINE_SPADES_SETTING(cg_muzzleFire, "0");
 
 SPADES_SETTING(cg_ejectBrassLifetime);
+SPADES_SETTING(cg_bsGoreLevel);
+SPADES_SETTING(cg_bsProfileRifle);
+SPADES_SETTING(cg_bsProfileSMG);
+SPADES_SETTING(cg_bsProfileShotgun);
 SPADES_SETTING(cg_orientationSmoothing);
 SPADES_SETTING(cg_pngScope);
 
@@ -770,7 +775,20 @@ namespace spades {
 			{
 				ScriptIToolSkin interface(skin);
 				interface.SetTeamColor(ConvertColorRGB(player.GetColor()));
-				SetSkinTeamId(skin, player.GetTeamId());
+
+				// o perfil escolhido vale só para as armas do próprio jogador
+				int skinTeam = player.GetTeamId();
+				if (player.IsLocalPlayer() && (skin == weaponSkin || skin == weaponViewSkin)) {
+					int profile = 0;
+					switch (player.GetWeaponType()) {
+						case RIFLE_WEAPON: profile = cg_bsProfileRifle; break;
+						case SMG_WEAPON: profile = cg_bsProfileSMG; break;
+						case SHOTGUN_WEAPON: profile = cg_bsProfileShotgun; break;
+					}
+					skinTeam = BSpadesSkinProfile(profile, skinTeam);
+				}
+				SetSkinTeamId(skin, skinTeam);
+
 				interface.SetRaiseState(player.IsLocalPlayer() ? raiseState : 1.0F);
 				interface.SetSprintState(sprint);
 				interface.SetMuted(client.IsMuted());
@@ -931,7 +949,7 @@ namespace spades {
 			// Nothing hides a player from their own eyes, and the flag persists on the
 			// sandbox between frames, so it has to be cleared and not merely not set.
 			sandboxedRenderer->SetPlayerXRay(false, MakeVector3(1, 1, 1));
-			sandboxedRenderer->SetBlood(client.GetToolBlood(player.GetId()));
+			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetToolBlood(player.GetId()) : 0);
 
 			// This path also runs for a remote player the camera is following.
 			AddFlashlightToScene(eyeMatrix.GetOrigin(), true);
@@ -1346,7 +1364,7 @@ namespace spades {
 			param.xray = reveal;
 			param.xrayColor = xrayColor;
 			sandboxedRenderer->SetPlayerXRay(reveal, xrayColor);
-			sandboxedRenderer->SetBlood(client.GetToolBlood(player.GetId()));
+			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetToolBlood(player.GetId()) : 0);
 
 			// ready for tool rendering
 			asIScriptObject* curSkin = GetCurrentSkin(false);

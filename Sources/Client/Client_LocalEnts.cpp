@@ -45,7 +45,7 @@
 
 #include "NetClient.h"
 
-DEFINE_SPADES_SETTING(cg_blood, "2");
+DEFINE_SPADES_SETTING(cg_bsGoreLevel, "6"); // ver bsgore::Level
 DEFINE_SPADES_SETTING(cg_particles, "2");
 DEFINE_SPADES_SETTING(cg_particlesBloodNum, "4");
 DEFINE_SPADES_SETTING(cg_particlesGrenadeNum, "64");
@@ -170,7 +170,7 @@ namespace spades {
 		void Client::Bleed(spades::Vector3 pos, bool bounce) {
 			SPADES_MARK_FUNCTION();
 
-			if (!cg_blood)
+			if ((int)cg_bsGoreLevel < 2)
 				return;
 
 			int particleLevel = cg_particles;

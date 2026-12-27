@@ -1,0 +1,812 @@
+diff --git a/Sources/Client/BSpadesConfig.h b/Sources/Client/BSpadesConfig.h
+new file mode 100644
+index 0000000..db2d245
+--- /dev/null
++++ b/Sources/Client/BSpadesConfig.h
+@@ -0,0 +1,22 @@
++#pragma once
++
++#include <algorithm>
++
++namespace spades {
++	namespace client {
++		// Limites (em segundos) dos tempos da aba "BSpades configs".
++		constexpr float kBSpadesMinLifetime = 30.0F;
++		constexpr float kBSpadesMaxLifetime = 300.0F;
++
++		// O console aceita qualquer número, então o jogo também limita.
++		inline float BSpadesLifetime(float seconds) {
++			return std::min(std::max(seconds, kBSpadesMinLifetime), kBSpadesMaxLifetime);
++		}
++
++		// Perfil de arma salvo na config: 0 = automático (pelo time),
++		// 1 = Default A, 2 = Default B. Devolve o ID que a skin recebe.
++		inline int BSpadesSkinProfile(int setting, int teamId) {
++			return (setting == 1 || setting == 2) ? setting - 1 : teamId;
++		}
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/BSpadesGore.h b/Sources/Client/BSpadesGore.h
+new file mode 100644
+index 0000000..6046016
+--- /dev/null
++++ b/Sources/Client/BSpadesGore.h
+@@ -0,0 +1,122 @@
++#pragma once
++
++// Regras de desmembramento de cada nível de gore. Só lógica, sem depender do jogo.
++namespace spades {
++	namespace client {
++		namespace bsgore {
++			enum Level {
++				Vanilla, FamilyFriendly, CanIPlayDaddy, BoomHeadshot, Gta3, Moderate,
++				Brutal, Blesses50, Idkfa, Psychopath, Roblox
++			};
++			enum class Cause { Explosion, Rifle, Smg, Shotgun, Melee, Other };
++
++			// mesmos bits de Corpse::BodyPart (o torso não é um membro)
++			constexpr int kNumLimbs = 5;
++			constexpr int kHead = 1, kArms = 2 | 4, kAll = 31;
++
++			struct Hits {
++				int rifle = 0;           // membro do último tiro de rifle (0 = torso)
++				int shotgun = 0;         // membros que a escopeta acertou
++				int smg[kNumLimbs] = {}; // tiros de SMG em cada membro
++				int melee = 0;
++			};
++
++			/** Sorteia até `count` membros dentre os bits de `from`. `rnd` devolve [0, 1). */
++			template <class R> int Pick(int from, int count, R& rnd) {
++				int result = 0;
++				while (count-- > 0 && from) {
++					int bits[kNumLimbs], n = 0;
++					for (int i = 0; i < kNumLimbs; i++) {
++						if (from & (1 << i))
++							bits[n++] = 1 << i;
++					}
++					int index = static_cast<int>(rnd() * n);
++					const int bit = bits[index < n ? index : n - 1];
++					result |= bit;
++					from &= ~bit;
++				}
++				return result;
++			}
++
++			/** O membro principal mais sorteios entre `others`, até `count` no total. */
++			template <class R> int PickWith(int primary, int others, int count, R& rnd) {
++				const int first = Pick(primary, 1, rnd);
++				return first | Pick(others & ~first, first ? count - 1 : count, rnd);
++			}
++
++			/** Quais membros saem numa morte. */
++			template <class R>
++			int Dismember(int level, Cause cause, bool headshot, const Hits& hits, R rnd) {
++				if (level <= FamilyFriendly)
++					return 0;
++				if (level >= Roblox)
++					return kAll;
++				if (cause == Cause::Explosion) {
++					if (level != Moderate)
++						return kAll;
++					return rnd() < 0.35F ? Pick(kAll, 1, rnd) : 0;
++				}
++				if (cause == Cause::Other)
++					return 0;
++				if (level == CanIPlayDaddy)
++					return 0;
++				if (level == BoomHeadshot)
++					return headshot ? kHead : 0;
++
++				// o que a arma que matou acertou
++				int hit = 0, mostHit = 0, mostCount = 0;
++				switch (cause) {
++					case Cause::Rifle: hit = hits.rifle; break;
++					case Cause::Shotgun: hit = hits.shotgun; break;
++					case Cause::Melee: hit = hits.melee; break;
++					default:
++						for (int i = 0; i < kNumLimbs; i++) {
++							if (hits.smg[i] > 0)
++								hit |= 1 << i;
++							if (hits.smg[i] > mostCount) {
++								mostCount = hits.smg[i];
++								mostHit = 1 << i;
++							}
++						}
++				}
++				// o headshot vem do servidor, vale mesmo sem o tiro ter sido visto aqui
++				if (headshot) {
++					hit |= kHead;
++					if (cause == Cause::Rifle)
++						hit = kHead;
++				}
++
++				switch (level) {
++					case Gta3:
++						hit = headshot ? kHead : hit & (kHead | kArms);
++						return rnd() < 0.3F ? Pick(hit, 1, rnd) : 0;
++					case Moderate:
++						if (cause != Cause::Rifle && cause != Cause::Shotgun)
++							return 0;
++						return rnd() < 0.35F ? Pick(hit, 1, rnd) : 0;
++					case Brutal:
++					case Blesses50: {
++						const bool brutal = level == Brutal;
++						if (cause == Cause::Shotgun) {
++							const int max = brutal ? 2 : 3;
++							return Pick(hit, max - (rnd() < 0.4F ? 1 : 0), rnd);
++						}
++						if (cause == Cause::Rifle)
++							return (!brutal || rnd() < 0.7F) ? hit : 0;
++						if (cause == Cause::Smg)
++							return mostCount >= (brutal ? 3 : 2) ? mostHit : 0;
++						return hit; // pá: o membro mirado
++					}
++					case Idkfa:
++						if (cause == Cause::Shotgun)
++							return PickWith(hit, kAll, rnd() < 0.5F ? 3 : 4, rnd);
++						return PickWith(hit, kAll, rnd() < 0.5F ? 1 : 2, rnd);
++					default: // Psychopath
++						if (cause == Cause::Shotgun)
++							return kAll;
++						return PickWith(hit, kAll, 1 + static_cast<int>(rnd() * 3.0F), rnd);
++				}
++			}
++		} // namespace bsgore
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/BloodMarks.cpp b/Sources/Client/BloodMarks.cpp
+index 000fae2..ebee3d4 100644
+--- a/Sources/Client/BloodMarks.cpp
++++ b/Sources/Client/BloodMarks.cpp
+@@ -41,7 +41,7 @@ using std::uint8_t;
+ using std::vector;
+ using stmp::optional;
+ 
+-SPADES_SETTING(cg_blood);
++SPADES_SETTING(cg_bsGoreLevel);
+ 
+ namespace spades {
+ 	namespace client {
+@@ -100,7 +100,7 @@ namespace spades {
+ 				float score;
+ 			};
+ 
+-			bool IsBloodMarksEnabled() { return cg_blood.operator int() >= 2; }
++			bool IsBloodMarksEnabled() { return cg_bsGoreLevel.operator int() >= 2; }
+ 
+ 			/** Project a particle affected by gravity and return the position where the collision
+ 			 * with the terrain occurs */
+diff --git a/Sources/Client/Client.h b/Sources/Client/Client.h
+index c14c998..32610d8 100644
+--- a/Sources/Client/Client.h
++++ b/Sources/Client/Client.h
+@@ -21,6 +21,8 @@
+ 
+ #pragma once
+ 
++#include "BSpadesGore.h"
++
+ #include "Gore.h"
+ #include <list>
+ #include <array>
+@@ -544,9 +546,7 @@ namespace spades {
+ 
+ 			/** Hits a player took during the current life, for dismemberment. */
+ 			struct BodyHits {
+-				int parts = 0;    // `Corpse::BodyPart` bits from the rifle and shotgun
+-				int smgLimb = 0;  // the last limb the SMG hit
+-				int smgHeadHits = 0;
++				bsgore::Hits body; // o que cada arma acertou
+ 				int meleeParts = 0;
+ 				int meleeKillerId = -1;
+ 				float meleeTime = 0.0F;
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index bb64edf..eeeeb6a 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -27,6 +27,7 @@
+ #include "Client.h"
+ #include "ClientPlayer.h"
+ #include "TeamModels.h"
++#include "BSpadesConfig.h"
+ #include "GameMap.h"
+ #include "GunDebris.h"
+ #include "IAudioChunk.h"
+@@ -69,6 +70,10 @@ DEFINE_SPADES_SETTING(cg_trueAimDownSight, "1");
+ DEFINE_SPADES_SETTING(cg_muzzleFire, "0");
+ 
+ SPADES_SETTING(cg_ejectBrassLifetime);
++SPADES_SETTING(cg_bsGoreLevel);
++SPADES_SETTING(cg_bsProfileRifle);
++SPADES_SETTING(cg_bsProfileSMG);
++SPADES_SETTING(cg_bsProfileShotgun);
+ SPADES_SETTING(cg_orientationSmoothing);
+ SPADES_SETTING(cg_pngScope);
+ 
+@@ -770,7 +775,20 @@ namespace spades {
+ 			{
+ 				ScriptIToolSkin interface(skin);
+ 				interface.SetTeamColor(ConvertColorRGB(player.GetColor()));
+-				SetSkinTeamId(skin, player.GetTeamId());
++
++				// o perfil escolhido vale só para as armas do próprio jogador
++				int skinTeam = player.GetTeamId();
++				if (player.IsLocalPlayer() && (skin == weaponSkin || skin == weaponViewSkin)) {
++					int profile = 0;
++					switch (player.GetWeaponType()) {
++						case RIFLE_WEAPON: profile = cg_bsProfileRifle; break;
++						case SMG_WEAPON: profile = cg_bsProfileSMG; break;
++						case SHOTGUN_WEAPON: profile = cg_bsProfileShotgun; break;
++					}
++					skinTeam = BSpadesSkinProfile(profile, skinTeam);
++				}
++				SetSkinTeamId(skin, skinTeam);
++
+ 				interface.SetRaiseState(player.IsLocalPlayer() ? raiseState : 1.0F);
+ 				interface.SetSprintState(sprint);
+ 				interface.SetMuted(client.IsMuted());
+@@ -931,7 +949,7 @@ namespace spades {
+ 			// Nothing hides a player from their own eyes, and the flag persists on the
+ 			// sandbox between frames, so it has to be cleared and not merely not set.
+ 			sandboxedRenderer->SetPlayerXRay(false, MakeVector3(1, 1, 1));
+-			sandboxedRenderer->SetBlood(client.GetToolBlood(player.GetId()));
++			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetToolBlood(player.GetId()) : 0);
+ 
+ 			// This path also runs for a remote player the camera is following.
+ 			AddFlashlightToScene(eyeMatrix.GetOrigin(), true);
+@@ -1346,7 +1364,7 @@ namespace spades {
+ 			param.xray = reveal;
+ 			param.xrayColor = xrayColor;
+ 			sandboxedRenderer->SetPlayerXRay(reveal, xrayColor);
+-			sandboxedRenderer->SetBlood(client.GetToolBlood(player.GetId()));
++			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetToolBlood(player.GetId()) : 0);
+ 
+ 			// ready for tool rendering
+ 			asIScriptObject* curSkin = GetCurrentSkin(false);
+diff --git a/Sources/Client/Client_LocalEnts.cpp b/Sources/Client/Client_LocalEnts.cpp
+index 7f052a3..ea0ad08 100644
+--- a/Sources/Client/Client_LocalEnts.cpp
++++ b/Sources/Client/Client_LocalEnts.cpp
+@@ -45,7 +45,7 @@
+ 
+ #include "NetClient.h"
+ 
+-DEFINE_SPADES_SETTING(cg_blood, "2");
++DEFINE_SPADES_SETTING(cg_bsGoreLevel, "6"); // ver bsgore::Level
+ DEFINE_SPADES_SETTING(cg_particles, "2");
+ DEFINE_SPADES_SETTING(cg_particlesBloodNum, "4");
+ DEFINE_SPADES_SETTING(cg_particlesGrenadeNum, "64");
+@@ -170,7 +170,7 @@ namespace spades {
+ 		void Client::Bleed(spades::Vector3 pos, bool bounce) {
+ 			SPADES_MARK_FUNCTION();
+ 
+-			if (!cg_blood)
++			if ((int)cg_bsGoreLevel < 2)
+ 				return;
+ 
+ 			int particleLevel = cg_particles;
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index f8310e2..d7fa324 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -40,6 +40,7 @@
+ #include "FallingBlock.h"
+ #include "GunDebris.h"
+ #include "TeamModels.h"
++#include "BSpadesConfig.h"
+ #include "HurtRingView.h"
+ #include "ILocalEntity.h"
+ #include "MapView.h"
+@@ -55,19 +56,20 @@
+ #include "NetClient.h"
+ 
+ DEFINE_SPADES_SETTING(cg_ragdoll, "1");
+-DEFINE_SPADES_SETTING(cg_dismember, "1");
+ 
+ // Two SMG headshots are what it takes to kill a healthy player with them.
+-static constexpr int kSmgHitsToSeverHead = 2;
+ DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
+ // Kills closer than this, in blocks, splash blood on the gun.
+ DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
+ static constexpr std::size_t kMaxWoundsPerPlayer = 24;
+-SPADES_SETTING(cg_blood);
++SPADES_SETTING(cg_bsGoreLevel);
+ DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
+ DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
+ DEFINE_SPADES_SETTING(cg_throwWeapon, "1");
+-DEFINE_SPADES_SETTING(cg_throwWeaponLifetime, "60");
++DEFINE_SPADES_SETTING(cg_bsWeaponLifetime, "120");
++DEFINE_SPADES_SETTING(cg_bsProfileRifle, "0");
++DEFINE_SPADES_SETTING(cg_bsProfileSMG, "0");
++DEFINE_SPADES_SETTING(cg_bsProfileShotgun, "0");
+ DEFINE_SPADES_SETTING(cg_hitFeedbackSoundGain, "0.2");
+ DEFINE_SPADES_SETTING(cg_headshotFeedbackSoundGain, "0.2");
+ DEFINE_SPADES_SETTING(cg_deathSoundGain, "0.2");
+@@ -1200,16 +1202,20 @@ namespace spades {
+ 			// longest side of the item in world units (blocks), independent of the
+ 			// voxel resolution of the model
+ 			float targetSize = 1.5F;
++			int profile = 0;
+ 			switch (p.GetWeaponType()) {
+ 				case RIFLE_WEAPON:
+ 					targetSize = 1.75F;
+ 					modelName = "Models/Weapons/Rifle/Weapon.kv6";
++					profile = cg_bsProfileRifle;
+ 					break;
+ 				case SMG_WEAPON:
+ 					modelName = "Models/Weapons/SMG/Weapon.kv6";
++					profile = cg_bsProfileSMG;
+ 					break;
+ 				case SHOTGUN_WEAPON:
+ 					modelName = "Models/Weapons/Shotgun/Weapon.kv6";
++					profile = cg_bsProfileShotgun;
+ 					break;
+ 				default: break;
+ 			}
+@@ -1219,7 +1225,9 @@ namespace spades {
+ 
+ 			// use the team's version of the weapon when there is one
+ 			std::string modelFile = modelName;
+-			const int teamId = p.GetTeamId();
++			// a arma que você dropa mantém o perfil escolhido
++			const int teamId = p.IsLocalPlayer()
++				? BSpadesSkinProfile(profile, p.GetTeamId()) : p.GetTeamId();
+ 			if (teamId == 0 || teamId == 1) {
+ 				std::string teamFile = modelFile;
+ 				teamFile.insert(teamFile.rfind('/'), teamId == 0 ? "/TeamA" : "/TeamB");
+@@ -1253,7 +1261,7 @@ namespace spades {
+ 
+ 			const Vector3 color = ConvertColorRGB(p.GetColor());
+ 
+-			float lifetime = std::max((float)cg_throwWeaponLifetime, 60.0F);
++			float lifetime = BSpadesLifetime((float)cg_bsWeaponLifetime);
+ 			const auto params = GunDebris::Params::Prop(bounce, color, scale, lifetime);
+ 			auto ent = stmp::make_unique<GunDebris>(*this, model, mat, vel, params);
+ 			AddLocalEntity(std::move(ent));
+@@ -1508,10 +1516,16 @@ namespace spades {
+ 			}
+ 
+ 			// a death throws blood all around, onto the nearby walls
+-			if ((int)cg_blood >= 2
+-				&& (kt == KillTypeWeapon || kt == KillTypeHeadshot
+-					|| kt == KillTypeMelee || kt == KillTypeGrenade)) {
+-				const int sprays = kt == KillTypeGrenade ? 8 : 5;
++			const int gore = cg_bsGoreLevel;
++			// morte com efeito de granada: corpo lançado, sangue para todo lado
++			const bool exploded = kt == KillTypeGrenade || gore >= bsgore::Roblox
++				|| (gore == bsgore::Psychopath && kt == KillTypeWeapon
++					&& weaponType == SHOTGUN_WEAPON);
++
++			if (gore >= 2
++				&& (exploded || kt == KillTypeWeapon || kt == KillTypeHeadshot
++					|| kt == KillTypeMelee)) {
++				const int sprays = exploded ? 8 : 5;
+ 				const float start = SampleRandomFloat() * kTwoPi;
+ 				for (int i = 0; i < sprays; i++) {
+ 					const float a = start + kTwoPi * i / sprays;
+@@ -1520,7 +1534,7 @@ namespace spades {
+ 				}
+ 			}
+ 
+-			if (cg_blood && killerId != victimId) {
++			if (gore >= 2 && killerId != victimId) {
+ 				if (kt == KillTypeMelee)
+ 					toolBlood[killerId] |= 1;
+ 				else if ((kt == KillTypeWeapon || kt == KillTypeHeadshot)
+@@ -1535,7 +1549,7 @@ namespace spades {
+ 			if (cg_ragdoll) {
+ 				auto corp = stmp::make_unique<Corpse>(*renderer, *map, victim, isChristmasOn);
+ 
+-				if (kt == KillTypeGrenade) {
++				if (exploded) {
+ 					corp->AddImpulse(MakeVector3(0, 0, -4.0F - SampleRandomFloat() * 4.0F));
+ 				} else if (killerId != victimId) {
+ 					Vector3 dir = victim.GetPosition() - killer.GetPosition();
+@@ -1566,55 +1580,42 @@ namespace spades {
+ 				}
+ 				corp->AddImpulse(victim.GetVelocity() * 32.0F);
+ 
+-				// cut off body parts according to how the player died
+-				if (cg_dismember) {
+-					int parts = 0;
+-					if (kt == KillTypeGrenade) {
+-						// only the torso is left
+-						parts = Corpse::PartHead | Corpse::PartArmRight | Corpse::PartArmLeft
+-							| Corpse::PartLegRight | Corpse::PartLegLeft;
+-					} else if (kt == KillTypeFall) {
+-						parts = Corpse::PartTorso; // nothing comes off, but it bleeds
+-					} else if (kt == KillTypeWeapon || kt == KillTypeHeadshot
+-						|| kt == KillTypeMelee) {
+-						int smgLimb = 0;
+-						int smgHeadHits = 0;
+-						const auto apply = [&](const BodyHits& hits) {
+-							parts |= hits.parts;
+-							smgHeadHits += hits.smgHeadHits;
+-							if (hits.smgLimb)
+-								smgLimb = hits.smgLimb;
+-							// only the killing blow of the spade counts
+-							if (kt == KillTypeMelee && hits.meleeKillerId == killerId
+-								&& time - hits.meleeTime < 1.0F)
+-								parts |= hits.meleeParts;
+-						};
+-
+-						const auto enemy = enemyHits.find(victimId);
+-						if (enemy != enemyHits.end())
+-							apply(enemy->second);
+-						const auto friendly = teammateHits.find(victimId);
+-						if (friendly != teammateHits.end() && killer.IsTeammate(victim)
+-							&& time - friendly->second.time < 1.0F)
+-							apply(friendly->second);
+-
+-						// the SMG takes one limb at most, and the head only after several hits
+-						parts |= smgLimb;
+-						if (smgHeadHits >= kSmgHitsToSeverHead)
+-							parts |= Corpse::PartHead;
+-
+-						// the server's headshot is certain even if the hit was not seen here
+-						if (kt == KillTypeHeadshot && weaponType != SMG_WEAPON)
+-							parts |= Corpse::PartHead;
+-					}
+-					corp->Dismember(parts);
+-					stumpEffects->Add(*corp, parts);
++				// membros que saem, conforme o nível de gore e a arma
++				bsgore::Cause cause = bsgore::Cause::Other;
++				if (exploded) {
++					cause = bsgore::Cause::Explosion;
++				} else if (kt == KillTypeMelee) {
++					cause = bsgore::Cause::Melee;
++				} else if (kt == KillTypeWeapon || kt == KillTypeHeadshot) {
++					cause = weaponType == SMG_WEAPON ? bsgore::Cause::Smg
++						: weaponType == SHOTGUN_WEAPON ? bsgore::Cause::Shotgun
++						: bsgore::Cause::Rifle;
+ 				}
++
++				bsgore::Hits body;
++				const auto apply = [&](const BodyHits& hits) {
++					if (hits.body.rifle)
++						body.rifle = hits.body.rifle;
++					body.shotgun |= hits.body.shotgun;
++					for (int i = 0; i < bsgore::kNumLimbs; i++)
++						body.smg[i] += hits.body.smg[i];
++					// only the killing blow of the spade counts
++					if (hits.meleeKillerId == killerId && time - hits.meleeTime < 1.0F)
++						body.melee |= hits.meleeParts;
++				};
++				const auto enemy = enemyHits.find(victimId);
++				if (enemy != enemyHits.end())
++					apply(enemy->second);
++				const auto friendly = teammateHits.find(victimId);
++				if (friendly != teammateHits.end() && killer.IsTeammate(victim)
++					&& time - friendly->second.time < 1.0F)
++					apply(friendly->second);
++
++				const int parts = bsgore::Dismember(gore, cause, kt == KillTypeHeadshot, body,
++					[] { return SampleRandomFloat(); });
++				corp->Dismember(parts);
+ 				// every body leaves a pool, even in one piece
+-				if (!cg_dismember)
+-					stumpEffects->Add(*corp, Corpse::PartTorso);
+-				else if (kt == KillTypeWeapon || kt == KillTypeHeadshot || kt == KillTypeMelee)
+-					stumpEffects->Add(*corp, Corpse::PartTorso);
++				stumpEffects->Add(*corp, parts | Corpse::PartTorso);
+ 
+ 				const auto marks = wounds.find(victimId);
+ 				if (marks != wounds.end())
+@@ -1736,23 +1737,21 @@ namespace spades {
+ 			}
+ 
+ 			switch (by.GetWeaponType()) {
+-				case RIFLE_WEAPON: hits.parts |= part; break;
++				case RIFLE_WEAPON: hits.body.rifle = part; break;
+ 				case SMG_WEAPON:
+-					if (type == HitTypeHead)
+-						hits.smgHeadHits++;
+-					else if (part)
+-						hits.smgLimb = part;
++					for (int i = 0; i < bsgore::kNumLimbs; i++) {
++						if (part == (1 << i))
++							hits.body.smg[i]++;
++					}
+ 					break;
+ 				case SHOTGUN_WEAPON:
+ 					// a leg costs both legs, the torso costs all four limbs
+-					if (type == HitTypeHead)
+-						hits.parts |= Corpse::PartHead;
+-					else if (type == HitTypeLegs)
+-						hits.parts |= Corpse::PartLegRight | Corpse::PartLegLeft;
+-					else if (type == HitTypeArms)
+-						hits.parts |= part;
++					if (type == HitTypeLegs)
++						hits.body.shotgun |= Corpse::PartLegRight | Corpse::PartLegLeft;
++					else if (part)
++						hits.body.shotgun |= part;
+ 					else
+-						hits.parts |= Corpse::PartArmRight | Corpse::PartArmLeft
++						hits.body.shotgun |= Corpse::PartArmRight | Corpse::PartArmLeft
+ 							| Corpse::PartLegRight | Corpse::PartLegLeft;
+ 					break;
+ 				default: break;
+@@ -1761,7 +1760,7 @@ namespace spades {
+ 
+ 		void Client::UpdateCorpseContacts() {
+ 			// old bodies disappear
+-			const float lifetime = cg_corpseLifetime;
++			const float lifetime = BSpadesLifetime((float)cg_corpseLifetime);
+ 			for (auto it = corpses.begin(); it != corpses.end();) {
+ 				if ((*it)->GetAge() >= lifetime) {
+ 					if (it->get() == lastLocalCorpse)
+@@ -1800,7 +1799,7 @@ namespace spades {
+ 			RecordHit(hurtPlayer, type, hitPos, by);
+ 
+ 			// spatter blood
+-			if ((int)cg_blood >= 2) {
++			if ((int)cg_bsGoreLevel >= 2) {
+ 				Vector3 dir = by.GetEye() - hitPos;
+ 				float distSqr = dir.GetSquaredLength();
+ 				dir = dir.Normalize();
+diff --git a/Sources/Client/Gore.cpp b/Sources/Client/Gore.cpp
+index 7b38812..b0248d2 100644
+--- a/Sources/Client/Gore.cpp
++++ b/Sources/Client/Gore.cpp
+@@ -16,7 +16,7 @@
+ #include "Gore.h"
+ #include "IRenderer.h"
+ 
+-SPADES_SETTING(cg_blood);
++SPADES_SETTING(cg_bsGoreLevel);
+ 
+ namespace spades {
+ 	namespace client {
+@@ -125,7 +125,7 @@ namespace spades {
+ 			                   const std::string& path, std::vector<Wound>* wounds, int partMask) {
+ 				IModel* drawn = &model;
+ 
+-				if (cg_blood && wounds) {
++				if ((int)cg_bsGoreLevel >= 1 && wounds) {
+ 					try {
+ 						std::vector<int> voxels;
+ 						for (Wound& w : *wounds) {
+@@ -171,7 +171,7 @@ namespace spades {
+ 			}
+ 
+ 			void DrawStump(IRenderer& r, const Vector3& pos, const Vector3& dir) {
+-				if (!cg_blood)
++				if ((int)cg_bsGoreLevel < 2)
+ 					return;
+ 
+ 				const Vector3 up = fabsf(dir.z) > 0.9F ? MakeVector3(1, 0, 0) : MakeVector3(0, 0, 1);
+diff --git a/Sources/Client/StumpEffects.cpp b/Sources/Client/StumpEffects.cpp
+index 9edbd11..0d007dd 100644
+--- a/Sources/Client/StumpEffects.cpp
++++ b/Sources/Client/StumpEffects.cpp
+@@ -21,6 +21,7 @@
+ #include <Core/Settings.h>
+ #include <Core/VoxelModel.h>
+ 
++#include "BSpadesConfig.h"
+ #include "Client.h"
+ #include "GameMap.h"
+ #include "IRenderer.h"
+@@ -28,8 +29,9 @@
+ #include "StumpEffects.h"
+ #include "World.h"
+ 
+-SPADES_SETTING(cg_blood);
++SPADES_SETTING(cg_bsGoreLevel);
+ SPADES_SETTING(cg_particles);
++DEFINE_SPADES_SETTING(cg_bsPoolLifetime, "120");
+ 
+ namespace spades {
+ 	namespace client {
+@@ -38,7 +40,6 @@ namespace spades {
+ 			constexpr float kSpurtInterval = 0.06F; // s
+ 			constexpr float kPoolDelay = 0.6F;      // s, lets the body fall first
+ 			constexpr float kPoolGrowTime = 6.0F;   // s
+-			constexpr float kPoolLifeTime = 150.0F; // s
+ 			constexpr float kPoolFadeTime = 3.0F;   // s, the pool shrinks away
+ 			constexpr float kPoolMaxRadius = 1.2F;  // blocks
+ 			constexpr int kPoolResolution = 32;     // voxels
+@@ -84,7 +85,7 @@ namespace spades {
+ 		StumpEffects::~StumpEffects() { gore::Shutdown(); }
+ 
+ 		void StumpEffects::Add(const Corpse& corpse, int parts) {
+-			if (!cg_blood)
++			if ((int)cg_bsGoreLevel < 1)
+ 				return;
+ 
+ 			for (int bit = Corpse::PartHead; bit <= Corpse::PartTorso; bit <<= 1) {
+@@ -104,7 +105,7 @@ namespace spades {
+ 		}
+ 
+ 		void StumpEffects::Spurt(const Stump& s, const Vector3& bodyCenter) {
+-			if (!cg_particles)
++			if (!cg_particles || (int)cg_bsGoreLevel < 2)
+ 				return;
+ 
+ 			Vector3 out = s.pos - bodyCenter;
+@@ -149,11 +150,12 @@ namespace spades {
+ 		}
+ 
+ 		void StumpEffects::Update(float dt, const std::list<std::unique_ptr<Corpse>>& corpses) {
+-			if (!cg_blood || !client.GetWorld() || !client.GetWorld()->GetMap()) {
++			if ((int)cg_bsGoreLevel < 1 || !client.GetWorld() || !client.GetWorld()->GetMap()) {
+ 				stumps.clear();
+ 				return;
+ 			}
+ 			GameMap& map = *client.GetWorld()->GetMap();
++			const float poolLifeTime = BSpadesLifetime((float)cg_bsPoolLifetime);
+ 
+ 			for (auto it = stumps.begin(); it != stumps.end();) {
+ 				Stump& s = *it;
+@@ -189,7 +191,7 @@ namespace spades {
+ 				const bool groundGone = s.hasPool &&
+ 					!map.IsSolidWrapped(static_cast<int>(floorf(s.poolPos.x)),
+ 						static_cast<int>(floorf(s.poolPos.y)), static_cast<int>(s.poolPos.z));
+-				const bool done = s.hasPool ? s.poolAge >= kPoolLifeTime : !corpse;
++				const bool done = s.hasPool ? s.poolAge >= poolLifeTime : !corpse;
+ 
+ 				if (groundGone || done)
+ 					it = stumps.erase(it);
+@@ -204,12 +206,13 @@ namespace spades {
+ 			param.castShadow = false;
+ 			param.drawOutline = false;
+ 
++			const float poolLifeTime = BSpadesLifetime((float)cg_bsPoolLifetime);
+ 			for (const Stump& s : stumps) {
+ 				if (!s.hasPool)
+ 					continue;
+ 
+ 				const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);
+-				const float fade = Clamp((kPoolLifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
++				const float fade = Clamp((poolLifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
+ 				const float radius = s.poolRadius * (0.2F + 0.8F * sqrtf(grow)) * fade;
+ 				const float scale = radius * 2.0F / kPoolResolution;
+ 
+diff --git a/Sources/Gui/UI/Settings/PreferencePanels.cpp b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+index 93f33fd..3c14c5e 100644
+--- a/Sources/Gui/UI/Settings/PreferencePanels.cpp
++++ b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+@@ -20,17 +20,90 @@
+ 
+ #include "PreferenceView.h"
+ #include <Core/Math.h>
++#include <Core/Settings.h>
+ #include <Core/Strings.h>
+ #include <Gui/ServerListFetch.h>
+ #include <Gui/ServerLists.h>
+ #include <Gui/UI/Framework/UIManager.h>
+ #include <Gui/UI/Widgets/TextPromptScreen.h>
+ 
++SPADES_SETTING(cg_bsGoreLevel);
++
+ namespace spades {
+ 	namespace gui {
++		namespace {
++			const char* const kGoreNames[] = {"vanilla", "family friendly", "can i play daddy?",
++				"boom headshot", "gta 3", "moderate", "brutal", "50 blesses", "idkfa",
++				"psychopath", "roblox?"};
++			const char* const kGoreHelp[] = {
++				"Sem gore nenhum.",
++				"Só poças de sangue e marcas de tiro.",
++				"Desmembra só com explosões.",
++				"Desmembra com explosões e tiros na cabeça.",
++				"Explosões; às vezes um braço ou a cabeça.",
++				"Ocasional: rifle, escopeta e explosões, 1 membro.",
++				"Frequente: escopeta até 2, rifle 1, SMG com 3 tiros no membro.",
++				"Toda arma: escopeta até 3, rifle sempre, SMG com 2 tiros.",
++				"Toda arma até 2 membros; escopeta 3 ou mais.",
++				"Qualquer arma até 3; escopeta explode.",
++				"Toda morte explode."};
++		} // namespace
++
+ 		using ui::UIElement;
+ 		using ui::UIManager;
+ 
++		// -- BSpadesOptionsPanel --
++
++		BSpadesOptionsPanel::BSpadesOptionsPanel(UIManager* manager,
++		                                         client::FontManager* fontManager,
++		                                         HeadingNavIndex* nav)
++		    : UIElement(manager) {
++			layouter = Handle<StandardPreferenceLayouter>::New(this, fontManager);
++			StandardPreferenceLayouter& l = *layouter;
++			l.headingNav = nav;
++
++			const auto addTime = [&l](const std::string& caption, const std::string& config) {
++				Formatter time;
++				time.custom = [](float v) {
++					const int s = static_cast<int>(v + 0.5F);
++					return std::to_string(s / 60) + (s % 60 < 10 ? ":0" : ":")
++						+ std::to_string(s % 60) + " min";
++				};
++				l.AddSliderField(caption, config, 30, 300, 10, time);
++			};
++
++			l.AddHeading("Duração");
++			addTime("Cadáveres", "cg_corpseLifetime");
++			addTime("Armas dropadas", "cg_bsWeaponLifetime");
++			l.AddHelp("O tempo da arma só conta depois que ela para no chão.");
++			addTime("Poças de sangue", "cg_bsPoolLifetime");
++
++			l.AddHeading("Gore");
++			Formatter gore;
++			gore.custom = [](float v) {
++				const int i = std::min(std::max(static_cast<int>(v + 0.5F), 0), 10);
++				return std::to_string(i) + ": " + kGoreNames[i];
++			};
++			l.AddSliderField("Nível", "cg_bsGoreLevel", 0, 10, 1, gore);
++			l.AddHelp([] {
++				const int i = std::min(std::max((int)cg_bsGoreLevel, 0), 10);
++				return std::string(kGoreHelp[i]);
++			});
++
++			// Novos perfis entram aqui: um rótulo e um valor em cada lista.
++			const std::vector<std::string> profiles = {"AUTO", "Default A", "Default B"};
++			const std::vector<int> values = {0, 1, 2};
++			l.AddHeading("Perfil das armas");
++			l.AddChoiceField("Rifle", "cg_bsProfileRifle", profiles, values);
++			l.AddHelp("AUTO usa o perfil do seu time. Vale só para as suas armas.");
++			l.AddChoiceField("SMG", "cg_bsProfileSMG", profiles, values);
++			l.AddHelp("AUTO usa o perfil do seu time. Vale só para as suas armas.");
++			l.AddChoiceField("Escopeta", "cg_bsProfileShotgun", profiles, values);
++			l.AddHelp("AUTO usa o perfil do seu time. Vale só para as suas armas.");
++
++			l.FinishLayout();
++		}
++
+ 		// -- GameOptionsPanel --
+ 
+ 		GameOptionsPanel::GameOptionsPanel(UIManager* manager, const PreferenceViewOptions& options,
+@@ -76,10 +149,6 @@ namespace spades {
+ 			l.AddBadgeNew();
+ 
+ 			l.AddHeading(_Tr("Preferences", "Effects"));
+-			l.AddChoiceField(_Tr("Preferences", "Blood"), "cg_blood",
+-			                 {_Tr("Preferences", "MARKS"), _Tr("Preferences", "NORMAL"),
+-			                  _Tr("Preferences", "OFF")},
+-			                 {2, 1, 0});
+ 			l.AddToggleField(_Tr("Preferences", "Ragdoll Corpses"), "cg_ragdoll");
+ 			l.AddToggleField(_Tr("Preferences", "Enhanced Ragdoll Physics"), "cg_corpseLineCollision");
+ 			l.AddChoiceField(_Tr("Preferences", "Bullet Tracers"), "cg_tracers",
+diff --git a/Sources/Gui/UI/Settings/PreferenceView.cpp b/Sources/Gui/UI/Settings/PreferenceView.cpp
+index c83dc4d..273fb16 100644
+--- a/Sources/Gui/UI/Settings/PreferenceView.cpp
++++ b/Sources/Gui/UI/Settings/PreferenceView.cpp
+@@ -105,6 +105,7 @@ namespace spades {
+ 			Handle<HeadingNavIndex> rendererNav = Handle<HeadingNavIndex>::New();
+ 			Handle<HeadingNavIndex> controlsNav = Handle<HeadingNavIndex>::New();
+ 			Handle<HeadingNavIndex> miscNav = Handle<HeadingNavIndex>::New();
++			Handle<HeadingNavIndex> bspadesNav = Handle<HeadingNavIndex>::New();
+ 
+ 			AddTab(Handle<GameOptionsPanel>::New(manager, options, fontManager,
+ 			                                     gameNav.GetPointerOrNull())
+@@ -129,6 +130,10 @@ namespace spades {
+ 			                                     miscNav.GetPointerOrNull())
+ 			           .GetPointerOrNull(),
+ 			       _Tr("Preferences", "Misc"), miscNav.GetPointerOrNull());
++			AddTab(Handle<BSpadesOptionsPanel>::New(manager, fontManager,
++			                                        bspadesNav.GetPointerOrNull())
++			           .GetPointerOrNull(),
++			       "BSpades configs", bspadesNav.GetPointerOrNull());
+ 
+ 			float backButtonTop = tabTop + static_cast<float>(tabs.size()) * tabRowHeight + 5.0F;
+ 
+diff --git a/Sources/Gui/UI/Settings/PreferenceView.h b/Sources/Gui/UI/Settings/PreferenceView.h
+index 162bc2b..25ccff4 100644
+--- a/Sources/Gui/UI/Settings/PreferenceView.h
++++ b/Sources/Gui/UI/Settings/PreferenceView.h
+@@ -158,6 +158,14 @@ namespace spades {
+ 			                    client::FontManager* fontManager, HeadingNavIndex* nav = nullptr);
+ 		};
+ 
++		class BSpadesOptionsPanel : public ui::UIElement {
++			Handle<StandardPreferenceLayouter> layouter;
++
++		public:
++			BSpadesOptionsPanel(ui::UIManager* manager, client::FontManager* fontManager,
++			                    HeadingNavIndex* nav = nullptr);
++		};
++
+ 		class MiscOptionsPanel : public ui::UIElement {
+ 			Handle<StandardPreferenceLayouter> layouter;
+ 			ui::UIElement* modalOwner; // weak; modal dialogs disable and cover it

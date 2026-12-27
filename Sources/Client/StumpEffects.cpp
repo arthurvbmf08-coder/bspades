@@ -21,6 +21,7 @@
 #include <Core/Settings.h>
 #include <Core/VoxelModel.h>
 
+#include "BSpadesConfig.h"
 #include "Client.h"
 #include "GameMap.h"
 #include "IRenderer.h"
@@ -28,8 +29,9 @@
 #include "StumpEffects.h"
 #include "World.h"
 
-SPADES_SETTING(cg_blood);
+SPADES_SETTING(cg_bsGoreLevel);
 SPADES_SETTING(cg_particles);
+DEFINE_SPADES_SETTING(cg_bsPoolLifetime, "120");
 
 namespace spades {
 	namespace client {
@@ -38,7 +40,6 @@ namespace spades {
 			constexpr float kSpurtInterval = 0.06F; // s
 			constexpr float kPoolDelay = 0.6F;      // s, lets the body fall first
 			constexpr float kPoolGrowTime = 6.0F;   // s
-			constexpr float kPoolLifeTime = 150.0F; // s
 			constexpr float kPoolFadeTime = 3.0F;   // s, the pool shrinks away
 			constexpr float kPoolMaxRadius = 1.2F;  // blocks
 			constexpr int kPoolResolution = 32;     // voxels
@@ -84,7 +85,7 @@ namespace spades {
 		StumpEffects::~StumpEffects() { gore::Shutdown(); }
 
 		void StumpEffects::Add(const Corpse& corpse, int parts) {
-			if (!cg_blood)
+			if ((int)cg_bsGoreLevel < 1)
 				return;
 
 			for (int bit = Corpse::PartHead; bit <= Corpse::PartTorso; bit <<= 1) {
@@ -104,7 +105,7 @@ namespace spades {
 		}
 
 		void StumpEffects::Spurt(const Stump& s, const Vector3& bodyCenter) {
-			if (!cg_particles)
+			if (!cg_particles || (int)cg_bsGoreLevel < 2)
 				return;
 
 			Vector3 out = s.pos - bodyCenter;
@@ -149,11 +150,12 @@ namespace spades {
 		}
 
 		void StumpEffects::Update(float dt, const std::list<std::unique_ptr<Corpse>>& corpses) {
-			if (!cg_blood || !client.GetWorld() || !client.GetWorld()->GetMap()) {
+			if ((int)cg_bsGoreLevel < 1 || !client.GetWorld() || !client.GetWorld()->GetMap()) {
 				stumps.clear();
 				return;
 			}
 			GameMap& map = *client.GetWorld()->GetMap();
+			const float poolLifeTime = BSpadesLifetime((float)cg_bsPoolLifetime);
 
 			for (auto it = stumps.begin(); it != stumps.end();) {
 				Stump& s = *it;
@@ -189,7 +191,7 @@ namespace spades {
 				const bool groundGone = s.hasPool &&
 					!map.IsSolidWrapped(static_cast<int>(floorf(s.poolPos.x)),
 						static_cast<int>(floorf(s.poolPos.y)), static_cast<int>(s.poolPos.z));
-				const bool done = s.hasPool ? s.poolAge >= kPoolLifeTime : !corpse;
+				const bool done = s.hasPool ? s.poolAge >= poolLifeTime : !corpse;
 
 				if (groundGone || done)
 					it = stumps.erase(it);
@@ -204,12 +206,13 @@ namespace spades {
 			param.castShadow = false;
 			param.drawOutline = false;
 
+			const float poolLifeTime = BSpadesLifetime((float)cg_bsPoolLifetime);
 			for (const Stump& s : stumps) {
 				if (!s.hasPool)
 					continue;
 
 				const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);
-				const float fade = Clamp((kPoolLifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
+				const float fade = Clamp((poolLifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
 				const float radius = s.poolRadius * (0.2F + 0.8F * sqrtf(grow)) * fade;
 				const float scale = radius * 2.0F / kPoolResolution;
 

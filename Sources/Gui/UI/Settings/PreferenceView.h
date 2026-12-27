@@ -158,6 +158,14 @@ namespace spades {
 			                    client::FontManager* fontManager, HeadingNavIndex* nav = nullptr);
 		};
 
+		class BSpadesOptionsPanel : public ui::UIElement {
+			Handle<StandardPreferenceLayouter> layouter;
+
+		public:
+			BSpadesOptionsPanel(ui::UIManager* manager, client::FontManager* fontManager,
+			                    HeadingNavIndex* nav = nullptr);
+		};
+
 		class MiscOptionsPanel : public ui::UIElement {
 			Handle<StandardPreferenceLayouter> layouter;
 			ui::UIElement* modalOwner; // weak; modal dialogs disable and cover it

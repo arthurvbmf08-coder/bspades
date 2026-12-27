@@ -40,6 +40,7 @@
 #include "FallingBlock.h"
 #include "GunDebris.h"
 #include "TeamModels.h"
+#include "BSpadesConfig.h"
 #include "HurtRingView.h"
 #include "ILocalEntity.h"
 #include "MapView.h"
@@ -55,19 +56,20 @@
 #include "NetClient.h"
 
 DEFINE_SPADES_SETTING(cg_ragdoll, "1");
-DEFINE_SPADES_SETTING(cg_dismember, "1");
 
 // Two SMG headshots are what it takes to kill a healthy player with them.
-static constexpr int kSmgHitsToSeverHead = 2;
 DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
 // Kills closer than this, in blocks, splash blood on the gun.
 DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
 static constexpr std::size_t kMaxWoundsPerPlayer = 24;
-SPADES_SETTING(cg_blood);
+SPADES_SETTING(cg_bsGoreLevel);
 DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
 DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
 DEFINE_SPADES_SETTING(cg_throwWeapon, "1");
-DEFINE_SPADES_SETTING(cg_throwWeaponLifetime, "60");
+DEFINE_SPADES_SETTING(cg_bsWeaponLifetime, "120");
+DEFINE_SPADES_SETTING(cg_bsProfileRifle, "0");
+DEFINE_SPADES_SETTING(cg_bsProfileSMG, "0");
+DEFINE_SPADES_SETTING(cg_bsProfileShotgun, "0");
 DEFINE_SPADES_SETTING(cg_hitFeedbackSoundGain, "0.2");
 DEFINE_SPADES_SETTING(cg_headshotFeedbackSoundGain, "0.2");
 DEFINE_SPADES_SETTING(cg_deathSoundGain, "0.2");
@@ -1200,16 +1202,20 @@ namespace spades {
 			// longest side of the item in world units (blocks), independent of the
 			// voxel resolution of the model
 			float targetSize = 1.5F;
+			int profile = 0;
 			switch (p.GetWeaponType()) {
 				case RIFLE_WEAPON:
 					targetSize = 1.75F;
 					modelName = "Models/Weapons/Rifle/Weapon.kv6";
+					profile = cg_bsProfileRifle;
 					break;
 				case SMG_WEAPON:
 					modelName = "Models/Weapons/SMG/Weapon.kv6";
+					profile = cg_bsProfileSMG;
 					break;
 				case SHOTGUN_WEAPON:
 					modelName = "Models/Weapons/Shotgun/Weapon.kv6";
+					profile = cg_bsProfileShotgun;
 					break;
 				default: break;
 			}
@@ -1219,7 +1225,9 @@ namespace spades {
 
 			// use the team's version of the weapon when there is one
 			std::string modelFile = modelName;
-			const int teamId = p.GetTeamId();
+			// a arma que você dropa mantém o perfil escolhido
+			const int teamId = p.IsLocalPlayer()
+				? BSpadesSkinProfile(profile, p.GetTeamId()) : p.GetTeamId();
 			if (teamId == 0 || teamId == 1) {
 				std::string teamFile = modelFile;
 				teamFile.insert(teamFile.rfind('/'), teamId == 0 ? "/TeamA" : "/TeamB");
@@ -1253,7 +1261,7 @@ namespace spades {
 
 			const Vector3 color = ConvertColorRGB(p.GetColor());
 
-			float lifetime = std::max((float)cg_throwWeaponLifetime, 60.0F);
+			float lifetime = BSpadesLifetime((float)cg_bsWeaponLifetime);
 			const auto params = GunDebris::Params::Prop(bounce, color, scale, lifetime);
 			auto ent = stmp::make_unique<GunDebris>(*this, model, mat, vel, params);
 			AddLocalEntity(std::move(ent));
@@ -1508,10 +1516,16 @@ namespace spades {
 			}
 
 			// a death throws blood all around, onto the nearby walls
-			if ((int)cg_blood >= 2
-				&& (kt == KillTypeWeapon || kt == KillTypeHeadshot
-					|| kt == KillTypeMelee || kt == KillTypeGrenade)) {
-				const int sprays = kt == KillTypeGrenade ? 8 : 5;
+			const int gore = cg_bsGoreLevel;
+			// morte com efeito de granada: corpo lançado, sangue para todo lado
+			const bool exploded = kt == KillTypeGrenade || gore >= bsgore::Roblox
+				|| (gore == bsgore::Psychopath && kt == KillTypeWeapon
+					&& weaponType == SHOTGUN_WEAPON);
+
+			if (gore >= 2
+				&& (exploded || kt == KillTypeWeapon || kt == KillTypeHeadshot
+					|| kt == KillTypeMelee)) {
+				const int sprays = exploded ? 8 : 5;
 				const float start = SampleRandomFloat() * kTwoPi;
 				for (int i = 0; i < sprays; i++) {
 					const float a = start + kTwoPi * i / sprays;
@@ -1520,7 +1534,7 @@ namespace spades {
 				}
 			}
 
-			if (cg_blood && killerId != victimId) {
+			if (gore >= 2 && killerId != victimId) {
 				if (kt == KillTypeMelee)
 					toolBlood[killerId] |= 1;
 				else if ((kt == KillTypeWeapon || kt == KillTypeHeadshot)
@@ -1535,7 +1549,7 @@ namespace spades {
 			if (cg_ragdoll) {
 				auto corp = stmp::make_unique<Corpse>(*renderer, *map, victim, isChristmasOn);
 
-				if (kt == KillTypeGrenade) {
+				if (exploded) {
 					corp->AddImpulse(MakeVector3(0, 0, -4.0F - SampleRandomFloat() * 4.0F));
 				} else if (killerId != victimId) {
 					Vector3 dir = victim.GetPosition() - killer.GetPosition();
@@ -1566,55 +1580,42 @@ namespace spades {
 				}
 				corp->AddImpulse(victim.GetVelocity() * 32.0F);
 
-				// cut off body parts according to how the player died
-				if (cg_dismember) {
-					int parts = 0;
-					if (kt == KillTypeGrenade) {
-						// only the torso is left
-						parts = Corpse::PartHead | Corpse::PartArmRight | Corpse::PartArmLeft
-							| Corpse::PartLegRight | Corpse::PartLegLeft;
-					} else if (kt == KillTypeFall) {
-						parts = Corpse::PartTorso; // nothing comes off, but it bleeds
-					} else if (kt == KillTypeWeapon || kt == KillTypeHeadshot
-						|| kt == KillTypeMelee) {
-						int smgLimb = 0;
-						int smgHeadHits = 0;
-						const auto apply = [&](const BodyHits& hits) {
-							parts |= hits.parts;
-							smgHeadHits += hits.smgHeadHits;
-							if (hits.smgLimb)
-								smgLimb = hits.smgLimb;
-							// only the killing blow of the spade counts
-							if (kt == KillTypeMelee && hits.meleeKillerId == killerId
-								&& time - hits.meleeTime < 1.0F)
-								parts |= hits.meleeParts;
-						};
-
-						const auto enemy = enemyHits.find(victimId);
-						if (enemy != enemyHits.end())
-							apply(enemy->second);
-						const auto friendly = teammateHits.find(victimId);
-						if (friendly != teammateHits.end() && killer.IsTeammate(victim)
-							&& time - friendly->second.time < 1.0F)
-							apply(friendly->second);
-
-						// the SMG takes one limb at most, and the head only after several hits
-						parts |= smgLimb;
-						if (smgHeadHits >= kSmgHitsToSeverHead)
-							parts |= Corpse::PartHead;
-
-						// the server's headshot is certain even if the hit was not seen here
-						if (kt == KillTypeHeadshot && weaponType != SMG_WEAPON)
-							parts |= Corpse::PartHead;
-					}
-					corp->Dismember(parts);
-					stumpEffects->Add(*corp, parts);
+				// membros que saem, conforme o nível de gore e a arma
+				bsgore::Cause cause = bsgore::Cause::Other;
+				if (exploded) {
+					cause = bsgore::Cause::Explosion;
+				} else if (kt == KillTypeMelee) {
+					cause = bsgore::Cause::Melee;
+				} else if (kt == KillTypeWeapon || kt == KillTypeHeadshot) {
+					cause = weaponType == SMG_WEAPON ? bsgore::Cause::Smg
+						: weaponType == SHOTGUN_WEAPON ? bsgore::Cause::Shotgun
+						: bsgore::Cause::Rifle;
 				}
+
+				bsgore::Hits body;
+				const auto apply = [&](const BodyHits& hits) {
+					if (hits.body.rifle)
+						body.rifle = hits.body.rifle;
+					body.shotgun |= hits.body.shotgun;
+					for (int i = 0; i < bsgore::kNumLimbs; i++)
+						body.smg[i] += hits.body.smg[i];
+					// only the killing blow of the spade counts
+					if (hits.meleeKillerId == killerId && time - hits.meleeTime < 1.0F)
+						body.melee |= hits.meleeParts;
+				};
+				const auto enemy = enemyHits.find(victimId);
+				if (enemy != enemyHits.end())
+					apply(enemy->second);
+				const auto friendly = teammateHits.find(victimId);
+				if (friendly != teammateHits.end() && killer.IsTeammate(victim)
+					&& time - friendly->second.time < 1.0F)
+					apply(friendly->second);
+
+				const int parts = bsgore::Dismember(gore, cause, kt == KillTypeHeadshot, body,
+					[] { return SampleRandomFloat(); });
+				corp->Dismember(parts);
 				// every body leaves a pool, even in one piece
-				if (!cg_dismember)
-					stumpEffects->Add(*corp, Corpse::PartTorso);
-				else if (kt == KillTypeWeapon || kt == KillTypeHeadshot || kt == KillTypeMelee)
-					stumpEffects->Add(*corp, Corpse::PartTorso);
+				stumpEffects->Add(*corp, parts | Corpse::PartTorso);
 
 				const auto marks = wounds.find(victimId);
 				if (marks != wounds.end())
@@ -1736,23 +1737,21 @@ namespace spades {
 			}
 
 			switch (by.GetWeaponType()) {
-				case RIFLE_WEAPON: hits.parts |= part; break;
+				case RIFLE_WEAPON: hits.body.rifle = part; break;
 				case SMG_WEAPON:
-					if (type == HitTypeHead)
-						hits.smgHeadHits++;
-					else if (part)
-						hits.smgLimb = part;
+					for (int i = 0; i < bsgore::kNumLimbs; i++) {
+						if (part == (1 << i))
+							hits.body.smg[i]++;
+					}
 					break;
 				case SHOTGUN_WEAPON:
 					// a leg costs both legs, the torso costs all four limbs
-					if (type == HitTypeHead)
-						hits.parts |= Corpse::PartHead;
-					else if (type == HitTypeLegs)
-						hits.parts |= Corpse::PartLegRight | Corpse::PartLegLeft;
-					else if (type == HitTypeArms)
-						hits.parts |= part;
+					if (type == HitTypeLegs)
+						hits.body.shotgun |= Corpse::PartLegRight | Corpse::PartLegLeft;
+					else if (part)
+						hits.body.shotgun |= part;
 					else
-						hits.parts |= Corpse::PartArmRight | Corpse::PartArmLeft
+						hits.body.shotgun |= Corpse::PartArmRight | Corpse::PartArmLeft
 							| Corpse::PartLegRight | Corpse::PartLegLeft;
 					break;
 				default: break;
@@ -1761,7 +1760,7 @@ namespace spades {
 
 		void Client::UpdateCorpseContacts() {
 			// old bodies disappear
-			const float lifetime = cg_corpseLifetime;
+			const float lifetime = BSpadesLifetime((float)cg_corpseLifetime);
 			for (auto it = corpses.begin(); it != corpses.end();) {
 				if ((*it)->GetAge() >= lifetime) {
 					if (it->get() == lastLocalCorpse)
@@ -1800,7 +1799,7 @@ namespace spades {
 			RecordHit(hurtPlayer, type, hitPos, by);
 
 			// spatter blood
-			if ((int)cg_blood >= 2) {
+			if ((int)cg_bsGoreLevel >= 2) {
 				Vector3 dir = by.GetEye() - hitPos;
 				float distSqr = dir.GetSquaredLength();
 				dir = dir.Normalize();
