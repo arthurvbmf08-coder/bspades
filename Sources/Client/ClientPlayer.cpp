@@ -741,6 +741,23 @@ namespace spades {
 			}
 		}
 
+		namespace {
+			// Entrega o ID do time à skin, se ela declarar "int TeamId { set {...} }".
+			// A cor é definida pelo servidor, por isso não serve para saber o time.
+			void SetSkinTeamId(asIScriptObject* skin, int teamId) {
+				asIScriptFunction* func =
+				  skin->GetObjectType()->GetMethodByDecl("void set_TeamId(int)");
+				if (!func)
+					return;
+
+				ScriptContextHandle ctx = ScriptManager::GetInstance()->GetContext();
+				ScriptManager::CheckError(ctx->Prepare(func));
+				ScriptManager::CheckError(ctx->SetObject(skin));
+				ScriptManager::CheckError(ctx->SetArgDWord(0, static_cast<asDWORD>(teamId)));
+				ctx.ExecuteChecked();
+			}
+		} // namespace
+
 		void ClientPlayer::SetCommonSkinParameter(asIScriptObject* skin) {
 			asIScriptObject* curSkin = GetCurrentSkin(!ShouldRenderInThirdPersonView());
 
@@ -753,6 +770,7 @@ namespace spades {
 			{
 				ScriptIToolSkin interface(skin);
 				interface.SetTeamColor(ConvertColorRGB(player.GetColor()));
+				SetSkinTeamId(skin, player.GetTeamId());
 				interface.SetRaiseState(player.IsLocalPlayer() ? raiseState : 1.0F);
 				interface.SetSprintState(sprint);
 				interface.SetMuted(client.IsMuted());
