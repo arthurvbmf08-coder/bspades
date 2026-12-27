@@ -623,7 +623,7 @@ namespace spades {
 					return;
 
 				const Vector3 to = n.pos + d * ((reach - dist) * 0.25F / dist);
-				if (map.ClipBox(to.x, to.y, to.z))
+				if (this->map.ClipBox(to.x, to.y, to.z))
 					return;
 				const Vector3 move = to - n.pos;
 				n.pos = to;
