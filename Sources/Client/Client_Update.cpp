@@ -39,6 +39,7 @@
 #include "StumpEffects.h"
 #include "FallingBlock.h"
 #include "GunDebris.h"
+#include "TeamModels.h"
 #include "HurtRingView.h"
 #include "ILocalEntity.h"
 #include "MapView.h"
@@ -66,7 +67,7 @@ SPADES_SETTING(cg_blood);
 DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
 DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
 DEFINE_SPADES_SETTING(cg_throwWeapon, "1");
-DEFINE_SPADES_SETTING(cg_throwWeaponLifetime, "1");
+DEFINE_SPADES_SETTING(cg_throwWeaponLifetime, "60");
 DEFINE_SPADES_SETTING(cg_hitFeedbackSoundGain, "0.2");
 DEFINE_SPADES_SETTING(cg_headshotFeedbackSoundGain, "0.2");
 DEFINE_SPADES_SETTING(cg_deathSoundGain, "0.2");
@@ -1216,7 +1217,17 @@ namespace spades {
 			if (!modelName)
 				return;
 
-			Handle<IModel> model = renderer->RegisterModel(modelName);
+			// use the team's version of the weapon when there is one
+			std::string modelFile = modelName;
+			const int teamId = p.GetTeamId();
+			if (teamId == 0 || teamId == 1) {
+				std::string teamFile = modelFile;
+				teamFile.insert(teamFile.rfind('/'), teamId == 0 ? "/TeamA" : "/TeamB");
+				if (TeamFileExists(teamFile))
+					modelFile = teamFile;
+			}
+
+			Handle<IModel> model = renderer->RegisterModel(modelFile.c_str());
 			Handle<IAudioChunk> bounce = audioDevice->RegisterSound("Sounds/Misc/BlockBounce.opus");
 
 			// derive the scale from the model's size so every model ends up the same size
@@ -1242,7 +1253,7 @@ namespace spades {
 
 			const Vector3 color = ConvertColorRGB(p.GetColor());
 
-			float lifetime = std::max((float)cg_throwWeaponLifetime, 0.1F);
+			float lifetime = std::max((float)cg_throwWeaponLifetime, 60.0F);
 			const auto params = GunDebris::Params::Prop(bounce, color, scale, lifetime);
 			auto ent = stmp::make_unique<GunDebris>(*this, model, mat, vel, params);
 			AddLocalEntity(std::move(ent));
