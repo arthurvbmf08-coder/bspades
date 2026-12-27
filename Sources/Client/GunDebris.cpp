@@ -24,6 +24,7 @@
 #include "IAudioDevice.h"
 #include "IRenderer.h"
 #include "ParticleSpriteEntity.h"
+#include "Player.h"
 #include "World.h"
 #include <Core/Settings.h>
 
@@ -36,6 +37,8 @@ namespace spades {
 		static const float kBounceCorrection = 0.5F; // fraction of the side alignment applied per ground bounce
 		static const float kShrinkSpeed = 3.0F;
 		static const float kSettleRate = 8.0F;
+		static const float kTouchRadius = 0.9F; // horizontal distance at which a player touches an item
+		static const float kKickSpeed = 2.5F;
 
 		namespace {
 			// Rotates the basis of `m` towards the "lying flat" pose.
@@ -118,6 +121,8 @@ namespace spades {
 			params.customColor = color;
 			params.bounceSound = bounceSound;
 			params.bounceMinImpact = 3.0F;
+			params.despawnInFog = false;
+			params.pushedByPlayers = true;
 			return params;
 		}
 
@@ -189,6 +194,44 @@ namespace spades {
 			}
 		}
 
+		void GunDebris::CollideWithPlayers() {
+			World* world = client.GetWorld();
+			const Vector3 pos = matrix.GetOrigin();
+
+			for (size_t i = 0; i < world->GetNumPlayerSlots(); i++) {
+				auto p = world->GetPlayer(static_cast<unsigned int>(i));
+				if (!p || p->IsSpectator() || !p->IsAlive())
+					continue;
+
+				// the item has to be between the player's waist and feet (z points down)
+				const Vector3 eye = p->GetEye();
+				const float feet = eye.z + (p->GetInput().crouch ? 1.35F : 2.25F);
+				if (pos.z < feet - 1.2F || pos.z > feet + 0.4F)
+					continue;
+
+				Vector3 away = MakeVector3(pos.x - eye.x, pos.y - eye.y, 0.0F);
+				if (away.GetSquaredLength() >= kTouchRadius * kTouchRadius)
+					continue;
+				if (away.GetSquaredLength() < 0.0001F)
+					away = MakeVector3(1.0F, 0.0F, 0.0F);
+				away = away.Normalize();
+
+				Vector3 playerVel = p->GetVelocity() * 32.0F;
+				playerVel.z = 0.0F;
+				const float speed = kKickSpeed + std::max(Vector3::Dot(playerVel, away), 0.0F);
+
+				// already moving away fast enough: don't kick it again
+				if (Vector3::Dot(velocity, away) >= speed * 0.5F)
+					continue;
+
+				velocity = away * speed;
+				velocity.z = -3.0F; // small hop
+				rot.x = params.spinSpeed * 2.0F;
+				rot.y = params.spinSpeed * 2.0F;
+				resting = false;
+			}
+		}
+
 		bool GunDebris::Update(float dt) {
 			const float scale = params.scale;
 
@@ -201,7 +244,7 @@ namespace spades {
 
 			const auto& viewOrigin = client.GetLastSceneDef().viewOrigin;
 			const float distSqr = (viewOrigin - matrix.GetOrigin()).GetSquaredLength2D();
-			if (distSqr > FOG_DISTANCE_SQ)
+			if (params.despawnInFog && distSqr > FOG_DISTANCE_SQ)
 				return false;
 
 			const Handle<GameMap>& map = client.GetWorld()->GetMap();
@@ -225,6 +268,9 @@ namespace spades {
 				velocity.z -= dt * kGravity * 0.5F;
 				return true;
 			}
+
+			if (params.pushedByPlayers)
+				CollideWithPlayers();
 
 			if (resting) {
 				// check that the voxel under the origin still exists

@@ -53,6 +53,9 @@ namespace spades {
 				float waterMaxDistSqr = 1.0E+30F; // max horizontal squared distance to the viewer
 				bool waterSplash = false; // spawn splash particles when falling into the water
 
+				bool despawnInFog = true; // remove it once the viewer is beyond the fog
+				bool pushedByPlayers = false; // players touching it kick it away
+
 				// params of a dropped weapon
 				static Params Prop(Handle<IAudioChunk> bounceSound, const Vector3& color,
 								   float scale, float lifeTime);
@@ -77,6 +80,7 @@ namespace spades {
 			void PlayBounceSound(float impact, const Vector3& pos, float distSqr);
 			void PlayWaterSound(const Vector3& pos, float distSqr);
 			void EmitWaterSplash(const Vector3& pos, float distSqr);
+			void CollideWithPlayers();
 
 		protected:
 			Vector3 velocity;
