@@ -27,7 +27,7 @@
 #include "Client.h"
 #include "ClientPlayer.h"
 #include "TeamModels.h"
-#include "BSpadesConfig.h"
+#include "BSpadesProfiles.h"
 #include "GameMap.h"
 #include "GunDebris.h"
 #include "IAudioChunk.h"
@@ -71,9 +71,6 @@ DEFINE_SPADES_SETTING(cg_muzzleFire, "0");
 
 SPADES_SETTING(cg_ejectBrassLifetime);
 SPADES_SETTING(cg_bsGoreLevel);
-SPADES_SETTING(cg_bsProfileRifle);
-SPADES_SETTING(cg_bsProfileSMG);
-SPADES_SETTING(cg_bsProfileShotgun);
 SPADES_SETTING(cg_orientationSmoothing);
 SPADES_SETTING(cg_pngScope);
 
@@ -112,6 +109,7 @@ namespace spades {
 
 			int blood = 0; // 1 = spade, 2 = gun
 			std::unordered_map<IModel*, std::string> weaponModels;
+			std::unordered_map<IModel*, Matrix4> modelTuning; // de Profiles/P<n>/adjust.txt
 
 			bool CheckVisibility(const AABB3& box) {
 				if (!clipBox.Contains(box) ||
@@ -164,6 +162,9 @@ namespace spades {
 				const std::string path = filename;
 				if (model && path.find("Models/Weapons/") != std::string::npos)
 					weaponModels[model.GetPointerOrNull()] = path;
+				Matrix4 tuning;
+				if (model && BSpadesModelTuning(path, tuning))
+					modelTuning[model.GetPointerOrNull()] = tuning;
 				return model;
 			}
 
@@ -206,6 +207,10 @@ namespace spades {
 
 			void RenderModel(IModel& model, const ModelRenderParam& _p) {
 				ModelRenderParam p = _p;
+
+				const auto tuned = modelTuning.find(&model);
+				if (tuned != modelTuning.end())
+					p.matrix = p.matrix * tuned->second;
 
 				if (p.depthHack && !allowDepthHack) {
 					OnProhibitedAction();
@@ -382,6 +387,30 @@ namespace spades {
 			}
 		} // namespace
 
+		namespace {
+			// Entrega o ID do time à skin, se ela declarar "int TeamId { set {...} }".
+			// A cor é definida pelo servidor, por isso não serve para saber o time.
+			void SetSkinTeamId(asIScriptObject* skin, int teamId) {
+				asIScriptFunction* func =
+				  skin->GetObjectType()->GetMethodByDecl("void set_TeamId(int)");
+				if (!func)
+					return;
+
+				ScriptContextHandle ctx = ScriptManager::GetInstance()->GetContext();
+				ScriptManager::CheckError(ctx->Prepare(func));
+				ScriptManager::CheckError(ctx->SetObject(skin));
+				ScriptManager::CheckError(ctx->SetArgDWord(0, static_cast<asDWORD>(teamId)));
+				ctx.ExecuteChecked();
+			}
+			int WeaponIndex(WeaponType type) {
+				switch (type) {
+					case SMG_WEAPON: return BSpadesSMG;
+					case SHOTGUN_WEAPON: return BSpadesShotgun;
+					default: return BSpadesRifle;
+				}
+			}
+		} // namespace
+
 		ClientPlayer::ClientPlayer(Player& p, Client& c)
 			: client(c), player(p), reloadSoundTag(NextReloadSoundTag()),
 			  hasValidOriginMatrix(false) {
@@ -490,6 +519,14 @@ namespace spades {
 				  client.activeNet->GetFlashlightBeams().Resolve(player.GetId());
 				flashlightFlicker.Update(dt,
 				                         player.IsFlashlightOn() ? beam.GetFlickerDarkness() : 0.0F);
+			}
+
+			// jogadores fora da tela também precisam do perfil certo (sons de tiro)
+			{
+				const int profile = BSpadesWeaponProfile(WeaponIndex(player.GetWeaponType()),
+				                                         player.GetTeamId());
+				SetSkinTeamId(weaponSkin, profile);
+				SetSkinTeamId(weaponViewSkin, profile);
 			}
 
 			bool isLocalPlayer = player.IsLocalPlayer();
@@ -746,23 +783,6 @@ namespace spades {
 			}
 		}
 
-		namespace {
-			// Entrega o ID do time à skin, se ela declarar "int TeamId { set {...} }".
-			// A cor é definida pelo servidor, por isso não serve para saber o time.
-			void SetSkinTeamId(asIScriptObject* skin, int teamId) {
-				asIScriptFunction* func =
-				  skin->GetObjectType()->GetMethodByDecl("void set_TeamId(int)");
-				if (!func)
-					return;
-
-				ScriptContextHandle ctx = ScriptManager::GetInstance()->GetContext();
-				ScriptManager::CheckError(ctx->Prepare(func));
-				ScriptManager::CheckError(ctx->SetObject(skin));
-				ScriptManager::CheckError(ctx->SetArgDWord(0, static_cast<asDWORD>(teamId)));
-				ctx.ExecuteChecked();
-			}
-		} // namespace
-
 		void ClientPlayer::SetCommonSkinParameter(asIScriptObject* skin) {
 			asIScriptObject* curSkin = GetCurrentSkin(!ShouldRenderInThirdPersonView());
 
@@ -776,17 +796,10 @@ namespace spades {
 				ScriptIToolSkin interface(skin);
 				interface.SetTeamColor(ConvertColorRGB(player.GetColor()));
 
-				// o perfil escolhido vale só para as armas do próprio jogador
+				// nas armas, a skin recebe o perfil escolhido em vez do time
 				int skinTeam = player.GetTeamId();
-				if (player.IsLocalPlayer() && (skin == weaponSkin || skin == weaponViewSkin)) {
-					int profile = 0;
-					switch (player.GetWeaponType()) {
-						case RIFLE_WEAPON: profile = cg_bsProfileRifle; break;
-						case SMG_WEAPON: profile = cg_bsProfileSMG; break;
-						case SHOTGUN_WEAPON: profile = cg_bsProfileShotgun; break;
-					}
-					skinTeam = BSpadesSkinProfile(profile, skinTeam);
-				}
+				if (skin == weaponSkin || skin == weaponViewSkin)
+					skinTeam = BSpadesWeaponProfile(WeaponIndex(player.GetWeaponType()), skinTeam);
 				SetSkinTeamId(skin, skinTeam);
 
 				interface.SetRaiseState(player.IsLocalPlayer() ? raiseState : 1.0F);

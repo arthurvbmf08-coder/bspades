@@ -40,7 +40,7 @@
 #include "FallingBlock.h"
 #include "GunDebris.h"
 #include "TeamModels.h"
-#include "BSpadesConfig.h"
+#include "BSpadesProfiles.h"
 #include "HurtRingView.h"
 #include "ILocalEntity.h"
 #include "MapView.h"
@@ -67,9 +67,6 @@ DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
 DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
 DEFINE_SPADES_SETTING(cg_throwWeapon, "1");
 DEFINE_SPADES_SETTING(cg_bsWeaponLifetime, "120");
-DEFINE_SPADES_SETTING(cg_bsProfileRifle, "0");
-DEFINE_SPADES_SETTING(cg_bsProfileSMG, "0");
-DEFINE_SPADES_SETTING(cg_bsProfileShotgun, "0");
 DEFINE_SPADES_SETTING(cg_hitFeedbackSoundGain, "0.2");
 DEFINE_SPADES_SETTING(cg_headshotFeedbackSoundGain, "0.2");
 DEFINE_SPADES_SETTING(cg_deathSoundGain, "0.2");
@@ -236,6 +233,11 @@ namespace spades {
 
 			bool isDemoMode = IsDemoMode();
 			bool isDemoPaused = isDemoMode && demoNet->IsPaused();
+
+			bloodSplash.Update(gameplayDt);
+			if (!isDemoMode && maybePlayer && !maybePlayer.value().IsSpectator()
+				&& !staffSpectating)
+				playerStats.AddTime(std::min(dt, 1.0F));
 
 			if (maybePlayer) {
 				Player& player = maybePlayer.value();
@@ -1197,43 +1199,27 @@ namespace spades {
 		}
 
 		void Client::SpawnGunProp(Player& p) {
-			const char* modelName = nullptr;
+			int weapon = -1;
 
 			// longest side of the item in world units (blocks), independent of the
 			// voxel resolution of the model
 			float targetSize = 1.5F;
-			int profile = 0;
 			switch (p.GetWeaponType()) {
 				case RIFLE_WEAPON:
 					targetSize = 1.75F;
-					modelName = "Models/Weapons/Rifle/Weapon.kv6";
-					profile = cg_bsProfileRifle;
+					weapon = BSpadesRifle;
 					break;
-				case SMG_WEAPON:
-					modelName = "Models/Weapons/SMG/Weapon.kv6";
-					profile = cg_bsProfileSMG;
-					break;
-				case SHOTGUN_WEAPON:
-					modelName = "Models/Weapons/Shotgun/Weapon.kv6";
-					profile = cg_bsProfileShotgun;
-					break;
+				case SMG_WEAPON: weapon = BSpadesSMG; break;
+				case SHOTGUN_WEAPON: weapon = BSpadesShotgun; break;
 				default: break;
 			}
 
-			if (!modelName)
+			if (weapon < 0)
 				return;
 
-			// use the team's version of the weapon when there is one
-			std::string modelFile = modelName;
-			// a arma que você dropa mantém o perfil escolhido
-			const int teamId = p.IsLocalPlayer()
-				? BSpadesSkinProfile(profile, p.GetTeamId()) : p.GetTeamId();
-			if (teamId == 0 || teamId == 1) {
-				std::string teamFile = modelFile;
-				teamFile.insert(teamFile.rfind('/'), teamId == 0 ? "/TeamA" : "/TeamB");
-				if (TeamFileExists(teamFile))
-					modelFile = teamFile;
-			}
+			// a arma no chão usa o mesmo perfil da arma na mão
+			const std::string modelFile =
+				BSpadesWeaponModel(weapon, BSpadesWeaponProfile(weapon, p.GetTeamId()));
 
 			Handle<IModel> model = renderer->RegisterModel(modelFile.c_str());
 			Handle<IAudioChunk> bounce = audioDevice->RegisterSound("Sounds/Misc/BlockBounce.opus");
@@ -1289,6 +1275,22 @@ namespace spades {
 				}
 				killStreaks[victimId][killerId] = 0; // reset victim streak
 			}
+
+			// estatísticas pessoais e sangue na tela (demos não contam)
+			if (victim.IsLocalPlayer())
+				bloodSplash.Clear();
+			if (!IsDemoMode() && kt != KillTypeTeamChange && kt != KillTypeClassChange) {
+				if (victim.IsLocalPlayer()) {
+					playerStats.AddDeath();
+				} else if (killer.IsLocalPlayer() && !killer.IsTeammate(victim)) {
+					playerStats.AddKill();
+				}
+			}
+			if (killer.IsLocalPlayer() && killerId != victimId
+				&& (int)cg_bsGoreLevel >= 5
+				&& (kt == KillTypeWeapon || kt == KillTypeHeadshot || kt == KillTypeMelee)
+				&& (killer.GetEye() - victim.GetEye()).GetLength() <= (float)cg_closeKillDistance)
+				bloodSplash.Spawn();
 
 			// The local player is dead
 			if (victim.IsLocalPlayer()) {

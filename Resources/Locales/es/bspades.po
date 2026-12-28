@@ -4862,3 +4862,139 @@ msgstr "Cualquier arma hasta 3; la escopeta hace explotar."
 msgctxt "BSpades"
 msgid "Every death explodes."
 msgstr "Cada muerte explota."
+
+msgctxt "MainScreen"
+msgid "My Stats"
+msgstr "Mis Estadísticas"
+
+msgctxt "MainScreen"
+msgid "Kills"
+msgstr "Bajas"
+
+msgctxt "MainScreen"
+msgid "Deaths"
+msgstr "Muertes"
+
+msgctxt "MainScreen"
+msgid "K/D Ratio"
+msgstr "Ratio K/D"
+
+msgctxt "MainScreen"
+msgid "Hours Played"
+msgstr "Horas Jugadas"
+
+msgctxt "MainScreen"
+msgid "Accounts are not set up in this build."
+msgstr "Las cuentas no están configuradas en esta versión."
+
+msgctxt "MainScreen"
+msgid "Your e-mail"
+msgstr "Tu correo"
+
+msgctxt "MainScreen"
+msgid "Next"
+msgstr "Siguiente"
+
+msgctxt "MainScreen"
+msgid "Enter a valid e-mail."
+msgstr "Introduce un correo válido."
+
+msgctxt "MainScreen"
+msgid "Password (new account: at least 6 characters)"
+msgstr "Contraseña (cuenta nueva: mínimo 6 caracteres)"
+
+msgctxt "MainScreen"
+msgid "Log in / Register"
+msgstr "Entrar / Registrarse"
+
+msgctxt "MainScreen"
+msgid "At least 6 characters."
+msgstr "Mínimo 6 caracteres."
+
+msgctxt "MainScreen"
+msgid "Logged in as {0}"
+msgstr "Conectado como {0}"
+
+msgctxt "MainScreen"
+msgid "New account created for {0}"
+msgstr "Cuenta nueva creada para {0}"
+
+msgctxt "MainScreen"
+msgid "Wrong password. Send a reset e-mail?"
+msgstr "Contraseña incorrecta. ¿Enviar correo para restablecerla?"
+
+msgctxt "MainScreen"
+msgid "Check your e-mail to reset the password."
+msgstr "Revisa tu correo para restablecer la contraseña."
+
+msgctxt "MainScreen"
+msgid "Account error: {0}"
+msgstr "Error de cuenta: {0}"
+
+msgctxt "MainScreen"
+msgid "log in or register and never lose your data!"
+msgstr "¡inicia sesión o regístrate y no pierdas tus datos!"
+
+msgctxt "MainScreen"
+msgid "log out"
+msgstr "cerrar sesión"
+
+msgctxt "BSpades"
+msgid "Skin profiles"
+msgstr "Perfiles de skins"
+
+msgctxt "BSpades"
+msgid "Selection"
+msgstr "Selección"
+
+msgctxt "BSpades"
+msgid "THEME"
+msgstr "TEMA"
+
+msgctxt "BSpades"
+msgid "CUSTOM"
+msgstr "PERSONALIZADO"
+
+msgctxt "BSpades"
+msgid "Theme"
+msgstr "Tema"
+
+msgctxt "BSpades"
+msgid "THEME uses one profile for everything. CUSTOM uses the choices below."
+msgstr "TEMA usa un perfil para todo. PERSONALIZADO usa las opciones de abajo."
+
+msgctxt "BSpades"
+msgid "Only in THEME mode: characters and weapons of both teams use this profile."
+msgstr "Solo en modo TEMA: personajes y armas de ambos equipos usan este perfil."
+
+msgctxt "BSpades"
+msgid "Team base"
+msgstr "Base del equipo"
+
+msgctxt "BSpades"
+msgid "Only in CUSTOM mode: used by every choice of this team left on team base."
+msgstr "Solo en PERSONALIZADO: se usa en las opciones dejadas en la base del equipo."
+
+msgctxt "BSpades"
+msgid "character"
+msgstr "personaje"
+
+msgctxt "BSpades"
+msgid "weapon"
+msgstr "arma"
+
+msgctxt "BSpades"
+msgid "Body worn by players of this team holding this weapon."
+msgstr "Cuerpo de los jugadores de este equipo con esta arma."
+
+msgctxt "BSpades"
+msgid "Weapon model and sounds. An empty slot keeps the team's default."
+msgstr "Modelo y sonidos del arma. Un espacio vacío mantiene el del equipo."
+
+msgctxt "BSpades"
+msgid "Custom: TEAM A"
+msgstr "Personalizado: TEAM A"
+
+msgctxt "BSpades"
+msgid "Custom: TEAM B"
+msgstr "Personalizado: TEAM B"

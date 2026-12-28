@@ -3474,3 +3474,63 @@ msgstr "Qualquer arma até 3; escopeta explode."
 msgctxt "BSpades"
 msgid "Every death explodes."
 msgstr "Toda morte explode."
+
+msgctxt "BSpades"
+msgid "Skin profiles"
+msgstr "Perfis de skin"
+
+msgctxt "BSpades"
+msgid "Selection"
+msgstr "Seleção"
+
+msgctxt "BSpades"
+msgid "THEME"
+msgstr "TEMA"
+
+msgctxt "BSpades"
+msgid "CUSTOM"
+msgstr "PERSONALIZADO"
+
+msgctxt "BSpades"
+msgid "Theme"
+msgstr "Tema"
+
+msgctxt "BSpades"
+msgid "THEME uses one profile for everything. CUSTOM uses the choices below."
+msgstr "TEMA usa um perfil para tudo. PERSONALIZADO usa as escolhas abaixo."
+
+msgctxt "BSpades"
+msgid "Only in THEME mode: characters and weapons of both teams use this profile."
+msgstr "Só no modo TEMA: personagens e armas das duas equipas usam este perfil."
+
+msgctxt "BSpades"
+msgid "Team base"
+msgstr "Base da equipa"
+
+msgctxt "BSpades"
+msgid "Only in CUSTOM mode: used by every choice of this team left on team base."
+msgstr "Só no PERSONALIZADO: usado nas escolhas deixadas na base da equipa."
+
+msgctxt "BSpades"
+msgid "character"
+msgstr "personagem"
+
+msgctxt "BSpades"
+msgid "weapon"
+msgstr "arma"
+
+msgctxt "BSpades"
+msgid "Body worn by players of this team holding this weapon."
+msgstr "Corpo dos jogadores desta equipa com esta arma."
+
+msgctxt "BSpades"
+msgid "Weapon model and sounds. An empty slot keeps the team's default."
+msgstr "Modelo e sons da arma. Espaço vazio mantém o padrão da equipa."
+
+msgctxt "BSpades"
+msgid "Custom: TEAM A"
+msgstr "Personalizado: TEAM A"
+
+msgctxt "BSpades"
+msgid "Custom: TEAM B"
+msgstr "Personalizado: TEAM B"

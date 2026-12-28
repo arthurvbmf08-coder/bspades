@@ -3472,3 +3472,139 @@ msgstr "Любое оружие до 3; дробовик разрывает те
 msgctxt "BSpades"
 msgid "Every death explodes."
 msgstr "Каждая смерть со взрывом."
+
+msgctxt "MainScreen"
+msgid "My Stats"
+msgstr "Моя статистика"
+
+msgctxt "MainScreen"
+msgid "Kills"
+msgstr "Убийства"
+
+msgctxt "MainScreen"
+msgid "Deaths"
+msgstr "Смерти"
+
+msgctxt "MainScreen"
+msgid "K/D Ratio"
+msgstr "Соотношение У/С"
+
+msgctxt "MainScreen"
+msgid "Hours Played"
+msgstr "Часов в игре"
+
+msgctxt "MainScreen"
+msgid "Accounts are not set up in this build."
+msgstr "Аккаунты не настроены в этой версии."
+
+msgctxt "MainScreen"
+msgid "Your e-mail"
+msgstr "Ваш e-mail"
+
+msgctxt "MainScreen"
+msgid "Next"
+msgstr "Далее"
+
+msgctxt "MainScreen"
+msgid "Enter a valid e-mail."
+msgstr "Введите правильный e-mail."
+
+msgctxt "MainScreen"
+msgid "Password (new account: at least 6 characters)"
+msgstr "Пароль (новый аккаунт: не менее 6 символов)"
+
+msgctxt "MainScreen"
+msgid "Log in / Register"
+msgstr "Войти / Регистрация"
+
+msgctxt "MainScreen"
+msgid "At least 6 characters."
+msgstr "Не менее 6 символов."
+
+msgctxt "MainScreen"
+msgid "Logged in as {0}"
+msgstr "Вы вошли как {0}"
+
+msgctxt "MainScreen"
+msgid "New account created for {0}"
+msgstr "Создан новый аккаунт для {0}"
+
+msgctxt "MainScreen"
+msgid "Wrong password. Send a reset e-mail?"
+msgstr "Неверный пароль. Отправить письмо для сброса?"
+
+msgctxt "MainScreen"
+msgid "Check your e-mail to reset the password."
+msgstr "Проверьте почту, чтобы сбросить пароль."
+
+msgctxt "MainScreen"
+msgid "Account error: {0}"
+msgstr "Ошибка аккаунта: {0}"
+
+msgctxt "MainScreen"
+msgid "log in or register and never lose your data!"
+msgstr "войдите или зарегистрируйтесь и не теряйте данные!"
+
+msgctxt "MainScreen"
+msgid "log out"
+msgstr "выйти"
+
+msgctxt "BSpades"
+msgid "Skin profiles"
+msgstr "Профили скинов"
+
+msgctxt "BSpades"
+msgid "Selection"
+msgstr "Выбор"
+
+msgctxt "BSpades"
+msgid "THEME"
+msgstr "ТЕМА"
+
+msgctxt "BSpades"
+msgid "CUSTOM"
+msgstr "СВОЙ"
+
+msgctxt "BSpades"
+msgid "Theme"
+msgstr "Тема"
+
+msgctxt "BSpades"
+msgid "THEME uses one profile for everything. CUSTOM uses the choices below."
+msgstr "ТЕМА: один профиль для всего. СВОЙ: настройки ниже."
+
+msgctxt "BSpades"
+msgid "Only in THEME mode: characters and weapons of both teams use this profile."
+msgstr "Только в режиме ТЕМА: персонажи и оружие обеих команд."
+
+msgctxt "BSpades"
+msgid "Team base"
+msgstr "База команды"
+
+msgctxt "BSpades"
+msgid "Only in CUSTOM mode: used by every choice of this team left on team base."
+msgstr "Только в режиме СВОЙ: для пунктов с базой команды."
+
+msgctxt "BSpades"
+msgid "character"
+msgstr "персонаж"
+
+msgctxt "BSpades"
+msgid "weapon"
+msgstr "оружие"
+
+msgctxt "BSpades"
+msgid "Body worn by players of this team holding this weapon."
+msgstr "Тело игроков этой команды с этим оружием."
+
+msgctxt "BSpades"
+msgid "Weapon model and sounds. An empty slot keeps the team's default."
+msgstr "Модель и звуки оружия. Пустой слот: стандарт команды."
+
+msgctxt "BSpades"
+msgid "Custom: TEAM A"
+msgstr "Свой: TEAM A"
+
+msgctxt "BSpades"
+msgid "Custom: TEAM B"
+msgstr "Свой: TEAM B"

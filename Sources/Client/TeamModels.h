@@ -5,6 +5,8 @@
 
 #include <Core/FileManager.h>
 
+#include "BSpadesProfiles.h"
+
 namespace spades {
 	namespace client {
 		// consulta o disco uma vez só; isto é chamado várias vezes por quadro
@@ -16,26 +18,53 @@ namespace spades {
 			return cache[path] = FileManager::FileExists(path.c_str());
 		}
 
-		// Cada time usa Models/Player/TeamA ou TeamB/<arma>/ quando o arquivo existe.
+		// Procura `file` em `dir`; sem versão "Right", usa a do outro lado.
+		inline bool FindTeamFile(const std::string& dir, const std::string& file,
+		                         std::string& out) {
+			if (TeamFileExists(dir + file)) {
+				out = dir + file;
+				return true;
+			}
+
+			const std::string::size_type right = file.find("Right");
+			if (right != std::string::npos) {
+				std::string other = file;
+				other.erase(right, 5);
+				if (TeamFileExists(dir + other)) {
+					out = dir + other;
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		// Modelo de personagem conforme o perfil escolhido para o time e a arma.
+		// `modelPath` é "Models/Player/<arma>/". Um espaço sem o arquivo usa o P1
+		// do próprio time; sem nenhum, o modelo base.
 		inline std::string TeamModelFile(const std::string& modelPath, const std::string& file,
 		                                 int teamId) {
 			const std::string prefix = "Models/Player/";
 			if ((teamId != 0 && teamId != 1) || modelPath.compare(0, prefix.size(), prefix) != 0)
 				return modelPath + file;
 
-			const std::string teamPath = prefix + (teamId == 0 ? "TeamA/" : "TeamB/")
-				                             + modelPath.substr(prefix.size());
-			if (TeamFileExists(teamPath + file))
-				return teamPath + file;
+			const std::string rest = modelPath.substr(prefix.size());
+			const int weapon = rest == "Rifle/" ? BSpadesRifle
+				: rest == "SMG/" ? BSpadesSMG
+				: rest == "Shotgun/" ? BSpadesShotgun : -1;
+			const int profile = BSpadesCharacterProfile(weapon, teamId); // zumbi: -1
 
-			// sem versão "Right" para o time: usa a do outro lado
-			const std::string::size_type right = file.find("Right");
-			if (right != std::string::npos) {
-				std::string other = file;
-				other.erase(right, 5);
-				if (TeamFileExists(teamPath + other))
-					return teamPath + other;
-			}
+			std::string found;
+			if (BSpadesIsSlot(profile) &&
+			    FindTeamFile(BSpadesSlotDir(profile) + modelPath, file, found))
+				return found;
+
+			// P1: a pasta do padrão primeiro, depois o que vem no pak
+			if (FindTeamFile(BSpadesSlotDir(BSpadesProfileId(teamId, 1)) + modelPath, file, found))
+				return found;
+
+			if (FindTeamFile(prefix + (teamId == 0 ? "TeamA/" : "TeamB/") + rest, file, found))
+				return found;
 
 			return modelPath + file;
 		}

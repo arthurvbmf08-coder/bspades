@@ -19,6 +19,7 @@
  */
 
 #include "PreferenceView.h"
+#include <Client/BSpadesProfiles.h>
 #include <Core/Math.h>
 #include <Core/Settings.h>
 #include <Core/Strings.h>
@@ -99,17 +100,51 @@ namespace spades {
 				return std::string(_Tr("BSpades", kGoreHelp[i]));
 			});
 
-			// Novos perfis entram aqui: um rótulo e um valor em cada lista.
-			const std::vector<std::string> profiles = {_Tr("BSpades", "AUTO"), _Tr("BSpades", "Default A"),
-				_Tr("BSpades", "Default B")};
-			const std::vector<int> values = {0, 1, 2};
-			l.AddHeading(_Tr("BSpades", "Weapon profile"));
-			l.AddChoiceField(_Tr("BSpades", "Rifle"), "cg_bsProfileRifle", profiles, values);
-			l.AddHelp(_Tr("BSpades", "AUTO uses your team's profile. Applies only to your own weapons."));
-			l.AddChoiceField(_Tr("BSpades", "SMG"), "cg_bsProfileSMG", profiles, values);
-			l.AddHelp(_Tr("BSpades", "AUTO uses your team's profile. Applies only to your own weapons."));
-			l.AddChoiceField(_Tr("BSpades", "Shotgun"), "cg_bsProfileShotgun", profiles, values);
-			l.AddHelp(_Tr("BSpades", "AUTO uses your team's profile. Applies only to your own weapons."));
+			const auto number = [](float v) { return static_cast<int>(v + 0.5F); };
+			const float last = static_cast<float>(client::kBSpadesProfiles);
+
+			// -- geral: modo e tema --
+			l.AddHeading(_Tr("BSpades", "Skin profiles"));
+			l.AddChoiceField(_Tr("BSpades", "Selection"), "cg_bsCustom",
+			                 {_Tr("BSpades", "THEME"), _Tr("BSpades", "CUSTOM")}, {0, 1});
+			l.AddHelp(_Tr("BSpades",
+				"THEME uses one profile for everything. CUSTOM uses the choices below."));
+			Formatter theme;
+			theme.custom = [number](float v) { return client::BSpadesThemeLabel(number(v)); };
+			l.AddSliderField(_Tr("BSpades", "Theme"), "cg_bsTheme", 1, last, 1, theme);
+			l.AddHelp(_Tr("BSpades",
+				"Only in THEME mode: characters and weapons of both teams use this profile."));
+
+			// -- personalizado: por time, personagem e arma separados --
+			const auto addTeam = [&](const std::string& heading, int teamId,
+			                         const std::string& team) {
+				Formatter base;
+				base.custom = [number, teamId](float v) {
+					return client::BSpadesProfileLabel(teamId, number(v));
+				};
+				Formatter pick;
+				pick.custom = [number, teamId](float v) {
+					return number(v) == 0 ? std::string(_Tr("BSpades", "Team base"))
+					                      : client::BSpadesProfileLabel(teamId, number(v));
+				};
+
+				l.AddHeading(heading);
+				l.AddSliderField(_Tr("BSpades", "Team base"), "cg_bsBase" + team, 1, last, 1, base);
+				l.AddHelp(_Tr("BSpades",
+					"Only in CUSTOM mode: used by every choice of this team left on team base."));
+				for (const char* weapon : {"Rifle", "SMG", "Shotgun"}) {
+					const std::string name = _Tr("BSpades", weapon);
+					l.AddSliderField(name + ": " + _Tr("BSpades", "character"),
+						"cg_bsPickChar" + team + weapon, 0, last, 1, pick);
+					l.AddHelp(_Tr("BSpades", "Body worn by players of this team holding this weapon."));
+					l.AddSliderField(name + ": " + _Tr("BSpades", "weapon"),
+						"cg_bsPickGun" + team + weapon, 0, last, 1, pick);
+					l.AddHelp(_Tr("BSpades",
+						"Weapon model and sounds. An empty slot keeps the team's default."));
+				}
+			};
+			addTeam(_Tr("BSpades", "Custom: TEAM A"), 0, "A");
+			addTeam(_Tr("BSpades", "Custom: TEAM B"), 1, "B");
 
 			l.FinishLayout();
 		}
