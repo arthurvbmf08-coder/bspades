@@ -22,6 +22,8 @@
 #pragma once
 
 #include "BSpadesGore.h"
+#include "BloodSplash.h"
+#include "PlayerStats.h"
 
 #include "Gore.h"
 #include <list>
@@ -577,6 +579,10 @@ namespace spades {
 			void RemoveAllLocalEntities();
 
 			std::unique_ptr<BloodMarks> bloodMarks;
+			/** Sangue escorrendo na tela (gore 5+). */
+			BloodSplash bloodSplash;
+			/** Kills, mortes e tempo jogado do jogador local. */
+			PlayerStats playerStats;
 			Handle<IModel> blockCursorModel;
 
 			int nextMapShotIndex;

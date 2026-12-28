@@ -359,6 +359,8 @@ namespace spades {
 
 			NetLog("Disconnecting");
 
+			playerStats.Save();
+
 			if (logStream) {
 				SPLog("Closing netlog");
 				logStream.reset();

@@ -2630,6 +2630,9 @@ namespace spades {
 			for (const auto& ent : localEntities)
 				ent->Render2D();
 
+			// por baixo do HUD
+			bloodSplash.Draw(*renderer);
+
 			stmp::optional<Player&> maybePlayer = world->GetLocalPlayer();
 
 			if (maybePlayer) { // joined local player

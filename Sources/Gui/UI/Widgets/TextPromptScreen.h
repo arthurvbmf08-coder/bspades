@@ -56,6 +56,7 @@ namespace spades {
 				 * file name but keeps its extension ("model.kv6" -> "model").
 				 */
 				bool selectStem = false;
+				bool masked = false; // senha
 			};
 
 			ui::EventHandler closed;

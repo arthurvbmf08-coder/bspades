@@ -62,6 +62,7 @@ namespace spades {
 				field = f.GetPointerOrNull();
 				field->SetBounds(AABB2(x, y + 40.0F, w, 30.0F));
 				field->placeholder = options.placeholder;
+				field->masked = options.masked;
 				field->SetText(options.initialText);
 				size_t dot = options.initialText.find_last_of('.');
 				if (options.selectStem && dot != std::string::npos && dot > 0)

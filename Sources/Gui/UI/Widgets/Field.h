@@ -102,6 +102,9 @@ namespace spades {
 				void DrawEditingLine(client::IRenderer& r, float x, float y, float w, float h);
 
 			public:
+				/** Mostra asteriscos no lugar do texto (senhas). */
+				bool masked = false;
+
 				bool dragging = false;
 				EventHandler changed;
 				std::string placeholder;

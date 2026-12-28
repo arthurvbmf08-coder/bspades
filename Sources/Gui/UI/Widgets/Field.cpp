@@ -535,6 +535,13 @@ namespace spades {
 			}
 
 			void FieldBase::Render() {
+				// troca o texto só durante o desenho
+				std::string real;
+				if (masked) {
+					real = text;
+					text.assign(real.size(), '*');
+				}
+
 				if (!GetFont())
 					return;
 
@@ -560,6 +567,8 @@ namespace spades {
 				else
 					RenderSingleLine(displayText, composition, markStart, markEnd);
 
+				if (masked)
+					text = real;
 				UIElement::Render();
 			}
 

@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -53,6 +54,20 @@ namespace spades {
 		class TabPanel : public ui::UIElement {
 		public:
 			TabPanel(ui::UIManager* manager) : ui::UIElement(manager) {}
+		};
+
+		/** Aba "My Stats": mostra as estatísticas salvas do jogador. */
+		class StatsPanel : public ui::UIElement {
+			ui::Label* values[4];
+			int reloadTimer = 0;
+			void Reload();
+
+		public:
+			ui::Button* accountButton;
+			ui::Label* accountLabel;
+
+			StatsPanel(ui::UIManager* manager, float left, float top, float width);
+			void Render() override;
 		};
 
 		/**
@@ -92,6 +107,16 @@ namespace spades {
 
 			// Demo tab state
 			TabPanel* demoPanel;
+			StatsPanel* statsPanel;
+
+			std::string loginEmail;
+			std::chrono::steady_clock::time_point lastSync{};
+			bool silentTask = false; // sincronização automática: sem avisos
+
+			void OnAccountPressed();
+			void AskPassword();
+			void UpdateAccount();
+			void ShowMessage(const std::string& message);
 			ui::ListView* demoList;
 			Handle<DemoListModel> currentDemoListModel;
 			std::string selectedDemoPath;

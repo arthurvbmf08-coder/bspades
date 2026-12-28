@@ -20,11 +20,14 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 
 #include "MainMenu.h"
 #include "MainScreenUI.h"
+#include <Client/Account.h>
 #include <Client/Fonts.h>
 #include <Client/IImage.h>
+#include <Client/PlayerStats.h>
 #include <Client/IRenderer.h>
 #include <Core/Settings.h>
 #include <Core/ShellApi.h>
@@ -79,7 +82,183 @@ namespace spades {
 			r.DrawImage(img, pos + (sz - MakeVector2(16.0F, 16.0F)) * 0.5F);
 		}
 
+		// -- StatsPanel --
+
+		StatsPanel::StatsPanel(UIManager* manager, float left, float top, float width)
+		    : UIElement(manager) {
+			const std::string names[4] = {
+			  _Tr("MainScreen", "Kills"), _Tr("MainScreen", "Deaths"),
+			  _Tr("MainScreen", "K/D Ratio"), _Tr("MainScreen", "Hours Played")};
+
+			for (int i = 0; i < 4; i++) {
+				const AABB2 row(left + 20.0F, top + 36.0F * i, width - 40.0F, 30.0F);
+
+				Handle<Label> name = Handle<Label>::New(manager);
+				name->text = names[i];
+				name->alignment = MakeVector2(0.0F, 0.5F);
+				name->SetBounds(row);
+				AddChild(name.GetPointerOrNull());
+
+				Handle<Label> value = Handle<Label>::New(manager);
+				values[i] = value.GetPointerOrNull();
+				values[i]->alignment = MakeVector2(1.0F, 0.5F);
+				values[i]->SetBounds(row);
+				AddChild(values[i]);
+			}
+
+			Handle<Button> button = Handle<Button>::New(manager);
+			accountButton = button.GetPointerOrNull();
+			accountButton->SetBounds(AABB2(left + 20.0F, top + 160.0F, width - 40.0F, 30.0F));
+			AddChild(accountButton);
+
+			Handle<Label> email = Handle<Label>::New(manager);
+			accountLabel = email.GetPointerOrNull();
+			accountLabel->alignment = MakeVector2(0.5F, 0.5F);
+			accountLabel->SetBounds(AABB2(left + 20.0F, top + 194.0F, width - 40.0F, 24.0F));
+			AddChild(accountLabel);
+			Reload();
+		}
+
+		void StatsPanel::Reload() {
+			const client::StatsData stats = client::PlayerStats::Load();
+			char kd[32], hours[32];
+			std::snprintf(kd, sizeof(kd), "%.2f", stats.KD());
+			std::snprintf(hours, sizeof(hours), "%.1f", stats.Hours());
+			values[0]->text = std::to_string(stats.kills);
+			values[1]->text = std::to_string(stats.deaths);
+			values[2]->text = kd;
+			values[3]->text = hours;
+		}
+
+		void StatsPanel::Render() {
+			// relê de tempos em tempos: a partida pode ter acabado de salvar
+			if (++reloadTimer >= 60) {
+				reloadTimer = 0;
+				Reload();
+			}
+			UIElement::Render();
+		}
+
 		// -- MainScreenMainMenu --
+
+		void MainScreenMainMenu::ShowMessage(const std::string& message) {
+			Handle<AlertScreen> al = Handle<AlertScreen>::New(this, message, 200.0F, true);
+			al->Run();
+		}
+
+		void MainScreenMainMenu::OnAccountPressed() {
+			namespace account = client::account;
+			if (!account::IsConfigured()) {
+				ShowMessage(_Tr("MainScreen", "Accounts are not set up in this build."));
+				return;
+			}
+			if (account::IsBusy())
+				return;
+			if (!account::Email().empty()) {
+				silentTask = false;
+				account::Logout();
+				return;
+			}
+
+			TextPromptScreen::Options options;
+			options.title = _Tr("MainScreen", "Your e-mail");
+			options.confirmCaption = _Tr("MainScreen", "Next");
+			options.validate = [](const std::string& text) -> std::string {
+				const size_t at = text.find('@');
+				if (at == std::string::npos || at == 0 || text.find('.', at) == std::string::npos ||
+				    text.find(' ') != std::string::npos)
+					return _Tr("MainScreen", "Enter a valid e-mail.");
+				return "";
+			};
+			Handle<TextPromptScreen> prompt =
+			  Handle<TextPromptScreen>::New(this, std::move(options));
+			prompt->closed = [this](UIElement& s) {
+				TextPromptScreen* p = dynamic_cast<TextPromptScreen*>(&s);
+				if (p && p->GetResult()) {
+					loginEmail = p->GetText();
+					AskPassword();
+				}
+			};
+			prompt->Run();
+		}
+
+		void MainScreenMainMenu::AskPassword() {
+			TextPromptScreen::Options options;
+			options.title = _Tr("MainScreen", "Password (new account: at least 6 characters)");
+			options.confirmCaption = _Tr("MainScreen", "Log in / Register");
+			options.masked = true;
+			options.validate = [](const std::string& text) -> std::string {
+				if (text.size() < 6)
+					return _Tr("MainScreen", "At least 6 characters.");
+				return "";
+			};
+			Handle<TextPromptScreen> prompt =
+			  Handle<TextPromptScreen>::New(this, std::move(options));
+			prompt->closed = [this](UIElement& s) {
+				TextPromptScreen* p = dynamic_cast<TextPromptScreen*>(&s);
+				if (p && p->GetResult()) {
+					silentTask = false;
+					client::account::LoginOrRegister(loginEmail, p->GetText());
+				}
+			};
+			prompt->Run();
+		}
+
+		void MainScreenMainMenu::UpdateAccount() {
+			namespace account = client::account;
+			account::Result result;
+			if (IsEnabled() && account::Poll(result) && !silentTask) {
+				switch (result.status) {
+					case account::Status::LoggedIn:
+						ShowMessage(_Tr("MainScreen", "Logged in as {0}", result.message));
+						break;
+					case account::Status::Registered:
+						ShowMessage(_Tr("MainScreen", "New account created for {0}", result.message));
+						break;
+					case account::Status::WrongPassword: {
+						Handle<ConfirmScreen> confirm = Handle<ConfirmScreen>::New(
+						  this, _Tr("MainScreen", "Wrong password. Send a reset e-mail?"), 160.0F,
+						  true);
+						confirm->closed = [this](UIElement& s) {
+							ConfirmScreen* c = dynamic_cast<ConfirmScreen*>(&s);
+							if (c && c->GetResult()) {
+								silentTask = false;
+								client::account::SendPasswordReset(loginEmail);
+							}
+						};
+						confirm->Run();
+					} break;
+					case account::Status::ResetSent:
+						ShowMessage(_Tr("MainScreen", "Check your e-mail to reset the password."));
+						break;
+					case account::Status::Error:
+						ShowMessage(_Tr("MainScreen", "Account error: {0}", result.message));
+						break;
+					default: break;
+				}
+			}
+
+			const std::string email = account::Email();
+			const bool busy = account::IsBusy();
+			statsPanel->accountButton->enable = !busy;
+			statsPanel->accountButton->caption =
+			  busy ? "..."
+			       : email.empty()
+			           ? _Tr("MainScreen", "log in or register and never lose your data!")
+			           : _Tr("MainScreen", "log out");
+			statsPanel->accountLabel->text = email;
+
+			// envia o que ainda não está na nuvem, no máximo a cada 30 s
+			const auto now = std::chrono::steady_clock::now();
+			if (account::IsConfigured() && !email.empty() && !busy && IsEnabled() &&
+			    now - lastSync >= std::chrono::seconds(30)) {
+				lastSync = now;
+				if (statsPanel->visible || client::PlayerStats::Load().HasUnsynced()) {
+					silentTask = true;
+					account::Sync();
+				}
+			}
+		}
 
 		MainScreenMainMenu::MainScreenMainMenu(MainScreenUI* ui)
 		    : UIElement(&ui->GetUIManager()), ui(ui), helper(&ui->GetHelper()) {
@@ -128,6 +307,13 @@ namespace spades {
 				demoPanel->SetBounds(AABB2(0.0F, 0.0F, sw, sh));
 				demoPanel->visible = false;
 
+
+				Handle<StatsPanel> statsPanelH =
+				  Handle<StatsPanel>::New(manager, contentsLeft, headerPos, contentsWidth);
+				statsPanel = statsPanelH.GetPointerOrNull();
+				statsPanel->SetBounds(AABB2(0.0F, 0.0F, sw, sh));
+				statsPanel->visible = false;
+				statsPanel->accountButton->activated = [this](UIElement&) { OnAccountPressed(); };
 
 				// --- Server panel contents ---
 				{
@@ -409,6 +595,7 @@ namespace spades {
 
 				AddChild(serverPanel);
 				AddChild(demoPanel);
+				AddChild(statsPanel);
 
 				// Tab strip
 				{
@@ -416,6 +603,7 @@ namespace spades {
 					tabStrip->SetBounds(AABB2(contentsLeft, tabStripPos, contentsWidth, 24.0F));
 					AddChild(tabStrip.GetPointerOrNull());
 					tabStrip->AddItem(_Tr("MainScreen", "Servers"), serverPanel);
+					tabStrip->AddItem(_Tr("MainScreen", "My Stats"), statsPanel);
 					tabStrip->AddItem(_Tr("MainScreen", "Demos"), demoPanel);
 					tabStrip->AddItem(_Tr("MainScreen", "Editor"), editorPanel);
 					tabStrip->changed = [this](UIElement& s) { OnTabChanged(s); };
@@ -510,12 +698,15 @@ namespace spades {
 			MainScreenMainMenuState state;
 			if (demoPanel->visible)
 				state.activeTabIndex = 1;
+			else if (statsPanel->visible)
+				state.activeTabIndex = 2;
 			return state;
 		}
 
 		void MainScreenMainMenu::SetState(const MainScreenMainMenuState& state) {
 			serverPanel->visible = state.activeTabIndex == 0;
 			demoPanel->visible = state.activeTabIndex == 1;
+			statsPanel->visible = state.activeTabIndex == 2;
 
 			// A restored tab is populated by the same path a clicked one is: the
 			// constructor only fills the server list.
@@ -815,6 +1006,8 @@ namespace spades {
 			if (IsEnabled() && key == "Enter") {
 				if (demoPanel->visible) {
 					PlaySelectedDemo();
+				} else if (statsPanel->visible) {
+					// nada para confirmar nesta aba
 				} else if (editorPanel->visible) {
 					editorPanel->SubmitDefault();
 				} else {
@@ -829,6 +1022,7 @@ namespace spades {
 
 		void MainScreenMainMenu::Render() {
 			CheckServerList();
+			UpdateAccount();
 			UIElement::Render();
 
 			// check for client error message.
