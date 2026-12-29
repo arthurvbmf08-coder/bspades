@@ -1,1 +1,1 @@
-P6 [TEAM A] Shotgun: coloque aqui os sons da arma.
+P4 [TEAM A] Shotgun: coloque aqui os sons da arma.

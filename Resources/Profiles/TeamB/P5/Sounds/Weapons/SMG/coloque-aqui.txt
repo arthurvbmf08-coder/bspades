@@ -1,1 +1,1 @@
-P5 [TEAM B] SMG: coloque aqui os sons da arma.
+P3 [TEAM A] SMG: coloque aqui os sons da arma.

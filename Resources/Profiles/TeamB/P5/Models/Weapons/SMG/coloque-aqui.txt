@@ -1,1 +1,1 @@
-P5 [TEAM B] SMG: coloque aqui os modelos da arma.
+P3 [TEAM A] SMG: coloque aqui os modelos da arma.
