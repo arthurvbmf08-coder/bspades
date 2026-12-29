@@ -66,6 +66,10 @@ namespace spades {
 			Vector3 lastFront;
 			Vector3 classicViewWeaponOrigin;
 
+			/** BSpades: inspeção da arma do jogador parado. */
+			float idleTime, inspectTime, inspectBlend;
+			void UpdateInspect(float dt, bool firstPerson);
+
 			/** This player's lamp as the camera sees it, this frame. */
 			FlashlightGlare flashlightGlare;
 

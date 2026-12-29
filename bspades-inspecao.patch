@@ -1,0 +1,377 @@
+diff --git a/Sources/Client/BSpadesInspect.h b/Sources/Client/BSpadesInspect.h
+new file mode 100644
+index 00000000..e46124af
+--- /dev/null
++++ b/Sources/Client/BSpadesInspect.h
+@@ -0,0 +1,136 @@
++// BSpades: animação de inspeção da arma (primeira pessoa, jogador parado).
++// Funciona por cima de qualquer skin: gira a arma inteira (EyeMatrix) e move
++// as peças "Magazine*" e "Pump" pelo renderizador das skins.
++#pragma once
++
++#include <algorithm>
++
++#include <Core/Math.h>
++
++namespace spades {
++	namespace client {
++		enum class InspectWeapon { Rifle, SMG, Shotgun };
++
++		struct InspectPose {
++			float time;
++			float pitch, yaw, roll; // radianos, no espaço da câmera
++			float x, y, z;          // x+ esquerda da tela, y+ frente, z+ baixo
++			float slide;            // quanto o carregador desceu do encaixe
++			float show;             // 0 = na arma, 1 = na frente da câmera
++			float pump;             // recuo do pump
++		};
++
++		namespace inspect {
++			// clang-format off
++			const InspectPose kSMG[] = {
++			//  t      pitch   yaw    roll    x      y      z    slide show pump
++				{0.0F,  0,      0,     0,     0,     0,     0,     0,    0, 0},
++				{0.7F, -0.15F, -1.00F, -0.35F, 0.09F, 0.02F,-0.05F, 0,   0, 0},
++				{1.8F, -0.22F, -1.10F, -0.55F, 0.10F, 0.02F,-0.06F, 0,   0, 0},
++				{2.6F, -0.10F,  0.70F,  0.55F, 0.12F, 0.03F,-0.04F, 0,   0, 0},
++				{3.5F, -0.18F,  0.80F,  0.75F, 0.13F, 0.03F,-0.05F, 0,   0, 0},
++				{4.2F, -0.20F, -0.30F,  0.50F,-0.01F, 0.04F, 0.01F, 0,   0, 0},
++				{4.5F, -0.24F, -0.30F,  0.55F,-0.01F, 0.04F, 0.01F, 0.11F,0, 0},
++				{5.1F, -0.20F, -0.30F,  0.50F,-0.04F, 0.04F, 0.03F, 0.11F,1, 0},
++				{6.3F, -0.20F, -0.30F,  0.50F,-0.04F, 0.04F, 0.03F, 0.11F,1, 0},
++				{6.9F, -0.24F, -0.30F,  0.55F,-0.01F, 0.04F, 0.01F, 0.11F,0, 0},
++				{7.15F,-0.30F, -0.30F,  0.50F,-0.01F, 0.04F,-0.01F, 0,   0, 0},
++				{8.0F,  0,      0,     0,     0,     0,     0,     0,    0, 0},
++			};
++			// o rifle é mais comprido: fica mais longe e gira um pouco menos
++			const InspectPose kRifle[] = {
++				{0.0F,  0,      0,     0,     0,     0,     0,     0,    0, 0},
++				{0.8F, -0.12F, -0.90F, -0.30F, 0.11F, 0.12F,-0.05F, 0,   0, 0},
++				{2.1F, -0.20F, -1.00F, -0.55F, 0.12F, 0.12F,-0.06F, 0,   0, 0},
++				{3.0F, -0.08F,  0.55F,  0.55F, 0.10F, 0.14F,-0.04F, 0,   0, 0},
++				{4.0F, -0.15F,  0.65F,  0.80F, 0.11F, 0.14F,-0.05F, 0,   0, 0},
++				{4.8F, -0.20F, -0.30F,  0.45F,-0.02F, 0.08F, 0.01F, 0,   0, 0},
++				{5.1F, -0.24F, -0.30F,  0.50F,-0.02F, 0.08F, 0.01F, 0.11F,0, 0},
++				{5.7F, -0.20F, -0.30F,  0.45F,-0.05F, 0.08F, 0.03F, 0.11F,1, 0},
++				{7.0F, -0.20F, -0.30F,  0.45F,-0.05F, 0.08F, 0.03F, 0.11F,1, 0},
++				{7.6F, -0.24F, -0.30F,  0.50F,-0.02F, 0.08F, 0.01F, 0.11F,0, 0},
++				{7.85F,-0.30F, -0.30F,  0.45F,-0.02F, 0.08F,-0.01F, 0,   0, 0},
++				{8.8F,  0,      0,     0,     0,     0,     0,     0,    0, 0},
++			};
++			// sem carregador: mostra os dois lados, o topo, e recua o pump
++			const InspectPose kShotgun[] = {
++				{0.0F,  0,      0,     0,     0,     0,     0,     0, 0, 0},
++				{0.8F, -0.15F, -0.95F, -0.35F, 0.10F, 0.08F,-0.05F, 0, 0, 0},
++				{2.0F, -0.22F, -1.05F, -0.60F, 0.11F, 0.08F,-0.06F, 0, 0, 0},
++				{2.9F, -0.10F,  0.65F,  0.60F, 0.11F, 0.09F,-0.04F, 0, 0, 0},
++				{3.8F, -0.18F,  0.75F,  0.80F, 0.12F, 0.09F,-0.05F, 0, 0, 0},
++				{4.6F,  0.05F, -0.45F, -1.00F, 0.08F, 0.08F, 0.00F, 0, 0, 0},
++				{5.0F,  0.05F, -0.45F, -1.05F, 0.08F, 0.08F, 0.00F, 0, 0, 0.07F},
++				{5.8F,  0.05F, -0.45F, -1.05F, 0.08F, 0.08F, 0.00F, 0, 0, 0.07F},
++				{6.1F,  0.05F, -0.45F, -1.00F, 0.08F, 0.08F, 0.00F, 0, 0, 0},
++				{7.0F,  0,      0,     0,     0,     0,     0,     0, 0, 0},
++			};
++			// clang-format on
++
++			template <size_t N>
++			InspectPose Sample(const InspectPose (&k)[N], float t) {
++				if (t <= 0.0F || t >= k[N - 1].time)
++					return k[0];
++				size_t i = 1;
++				while (t > k[i].time)
++					i++;
++				const InspectPose &a = k[i - 1], &b = k[i];
++				float s = (t - a.time) / (b.time - a.time);
++				s = s * s * (3.0F - 2.0F * s);
++				auto mix = [s](float u, float v) { return u + (v - u) * s; };
++				return {t,
++				        mix(a.pitch, b.pitch), mix(a.yaw, b.yaw), mix(a.roll, b.roll),
++				        mix(a.x, b.x), mix(a.y, b.y), mix(a.z, b.z),
++				        mix(a.slide, b.slide), mix(a.show, b.show), mix(a.pump, b.pump)};
++			}
++		} // namespace inspect
++
++		inline float InspectDuration(InspectWeapon w) {
++			switch (w) {
++				case InspectWeapon::SMG: return 8.0F;
++				case InspectWeapon::Shotgun: return 7.0F;
++				default: return 8.8F;
++			}
++		}
++
++		/** Pose no instante `t`; `blend` < 1 é a volta suave quando interrompida. */
++		inline InspectPose GetInspectPose(InspectWeapon w, float t, float blend) {
++			InspectPose p = w == InspectWeapon::SMG       ? inspect::Sample(inspect::kSMG, t)
++			                : w == InspectWeapon::Shotgun ? inspect::Sample(inspect::kShotgun, t)
++			                                              : inspect::Sample(inspect::kRifle, t);
++			for (float* v : {&p.pitch, &p.yaw, &p.roll, &p.x, &p.y, &p.z, &p.slide, &p.show,
++			                 &p.pump})
++				*v *= blend;
++			return p;
++		}
++
++		inline Matrix4 InspectRotation(const InspectPose& p) {
++			return Matrix4::Rotate(MakeVector3(0, 0, 1), p.yaw) *
++			       Matrix4::Rotate(MakeVector3(0, 1, 0), p.roll) *
++			       Matrix4::Rotate(MakeVector3(1, 0, 0), p.pitch);
++		}
++
++		/** Movimento da arma inteira, no espaço da câmera (mão direita). */
++		inline Matrix4 InspectWeaponMatrix(const InspectPose& p) {
++			const Vector3 pivot = MakeVector3(-0.13F, 0.5F, 0.2F);
++			return Matrix4::Translate(pivot + MakeVector3(p.x, p.y, p.z)) * InspectRotation(p) *
++			       Matrix4::Translate(-pivot);
++		}
++
++		/** Onde o carregador vai parar, dado o centro dele na arma já girada. */
++		inline Matrix4 InspectMagazineMatrix(const InspectPose& p, const Vector3& center) {
++			const Vector3 down = (InspectRotation(p) * MakeVector3(0, 0, 1)).GetXYZ();
++			const Vector3 slid = center + down * p.slide;
++			const Vector3 front = MakeVector3(0.02F, 0.40F, 0.07F); // diante da câmera
++			const Vector3 pos = slid + (front - slid) * p.show;
++
++			// desfaz o giro da arma e inclina o topo (as balas) para a câmera
++			const Matrix4 undo = Matrix4::Rotate(MakeVector3(1, 0, 0), -p.pitch * p.show) *
++			                     Matrix4::Rotate(MakeVector3(0, 1, 0), -p.roll * p.show) *
++			                     Matrix4::Rotate(MakeVector3(0, 0, 1), -p.yaw * p.show);
++			const Matrix4 tilt = Matrix4::Rotate(MakeVector3(1, 0, 0), -0.95F * p.show) *
++			                     Matrix4::Rotate(MakeVector3(0, 0, 1), 0.35F * p.show);
++			return Matrix4::Translate(pos) * tilt * undo * Matrix4::Translate(-center);
++		}
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index 04859085..7f610684 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -26,6 +26,7 @@
+ #include "CTFGameMode.h"
+ #include "Client.h"
+ #include "ClientPlayer.h"
++#include "BSpadesInspect.h"
+ #include "BSpadesSkins.h"
+ #include <Core/Bitmap.h>
+ #include <Core/VoxelModel.h>
+@@ -68,6 +69,7 @@ DEFINE_SPADES_SETTING(cg_viewWeaponX, "0");
+ DEFINE_SPADES_SETTING(cg_viewWeaponY, "0");
+ DEFINE_SPADES_SETTING(cg_viewWeaponZ, "0");
+ DEFINE_SPADES_SETTING(cg_viewWeaponSide, "1");
++DEFINE_SPADES_SETTING(cg_bsInspectDelay, "30"); // segundos parado; 0 desliga
+ DEFINE_SPADES_SETTING(cg_hideBody, "0");
+ DEFINE_SPADES_SETTING(cg_hideArms, "0");
+ DEFINE_SPADES_SETTING(cg_debugToolSkinAnchors, "0");
+@@ -81,6 +83,16 @@ SPADES_SETTING(cg_pngScope);
+ 
+ namespace spades {
+ 	namespace client {
++		namespace {
++			InspectWeapon ToInspectWeapon(WeaponType type) {
++				switch (type) {
++					case SMG_WEAPON: return InspectWeapon::SMG;
++					case SHOTGUN_WEAPON: return InspectWeapon::Shotgun;
++					default: return InspectWeapon::Rifle;
++				}
++			}
++		} // namespace
++
+ 
+ 		namespace {
+ 			/**
+@@ -112,6 +124,12 @@ namespace spades {
+ 
+ 			void OnProhibitedAction() {}
+ 
++			InspectPose inspectPose{};
++			Matrix4 inspectEye = Matrix4::Identity();
++			Vector3 inspectMagazine = MakeVector3(0, 0, 0);
++			float inspectMirror = 1.0F;
++			bool inspectMagazineSeen = false;
++			bool inspecting = false;
+ 			int blood = 0; // 1 = spade, 2 = gun
+ 			std::unordered_map<IModel*, std::string> weaponModels;
+ 			std::unordered_map<IModel*, Matrix4> modelTuning; // de Profiles/P<n>/adjust.txt
+@@ -242,6 +260,52 @@ namespace spades {
+ 
+ 			void SetBlood(int mask) { blood = mask; }
+ 
++			/** Liga a inspeção para o próximo desenho da arma em primeira pessoa. */
++			void SetInspect(const InspectPose* pose, const Matrix4& eye, float mirror) {
++				inspecting = pose != nullptr;
++				if (pose)
++					inspectPose = *pose;
++				inspectEye = eye;
++				inspectMirror = mirror;
++				inspectMagazineSeen = false;
++			}
++			/** Centro do carregador já movido (espaço do mundo), se a skin desenhou um. */
++			bool GetInspectMagazine(Vector3& out) const {
++				out = inspectMagazine;
++				return inspectMagazineSeen;
++			}
++
++			/** Move carregador e pump enquanto a arma é inspecionada. */
++			void ApplyInspect(IModel& model, Matrix4& matrix) {
++				if (!inspecting)
++					return;
++				const auto it = weaponModels.find(&model);
++				if (it == weaponModels.end())
++					return;
++				std::string name = it->second.substr(it->second.rfind('/') + 1);
++				for (char& c : name)
++					c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
++
++				// espaço da câmera da mão direita <-> mundo
++				const Matrix4 toWorld = inspectEye * Matrix4::Scale(inspectMirror, 1.0F, 1.0F);
++				const Matrix4 toView = toWorld.Inversed();
++
++				if (name.compare(0, 8, "magazine") == 0 &&
++				    (inspectPose.slide > 0.0F || inspectPose.show > 0.0F)) {
++					const AABB3 box = model.GetBoundingBox();
++					const Vector3 local = (box.min + box.max) * 0.5F;
++					const Vector3 center = (toView * (matrix * local).GetXYZ()).GetXYZ();
++					const Matrix4 move = InspectMagazineMatrix(inspectPose, center);
++					matrix = toWorld * move * toView * matrix;
++					inspectMagazine = (matrix * local).GetXYZ();
++					inspectMagazineSeen = true;
++				} else if (name.compare(0, 4, "pump") == 0 && inspectPose.pump > 0.0F) {
++					const Vector3 back = (InspectRotation(inspectPose) *
++					  MakeVector3(0, -inspectPose.pump, 0)).GetXYZ();
++					matrix = toWorld * Matrix4::Translate(back) * toView * matrix;
++				}
++			}
++
+ 			/** The stained version of a weapon model, if it should have one now. */
+ 			IModel& Bloodied(IModel& model) {
+ 				const auto it = weaponModels.find(&model);
+@@ -318,6 +382,9 @@ namespace spades {
+ 					return;
+ 				}
+ 
++				if (!capture)
++					ApplyInspect(model, p.matrix);
++
+ 				if (capture) {
+ 					const auto it = weaponModels.find(&model);
+ 					if (it != weaponModels.end() &&
+@@ -565,6 +632,7 @@ namespace spades {
+ 			viewWeaponOffset = MakeVector3(0, 0, 0);
+ 			lastFront = MakeVector3(0, 0, 0);
+ 			classicViewWeaponOrigin = MakeVector3(0, 0, 0);
++			idleTime = inspectTime = inspectBlend = 0.0F;
+ 
+ 			sandboxedRenderer = Handle<SandboxedRenderer>::New(client.GetRenderer());
+ 			skinAudio = Handle<BSpadesAudioDevice>::New(
+@@ -921,6 +989,8 @@ namespace spades {
+ 				}
+ 			}
+ 
++			UpdateInspect(dt, isLocalPlayer && !isThirdPerson);
++
+ 			// FIXME: should do for non-active skins?
+ 			asIScriptObject* curSkin = GetCurrentSkin(!isThirdPerson);
+ 			{
+@@ -929,6 +999,44 @@ namespace spades {
+ 			}
+ 		}
+ 
++		void ClientPlayer::UpdateInspect(float dt, bool firstPerson) {
++			const PlayerInput in = player.GetInput();
++			const WeaponInput wi = player.GetWeaponInput();
++			// mexer só a câmera não entra nesta lista, então continua contando como parado
++			const bool busy =
++			  !firstPerson || !player.IsAlive() || currentTool != Player::ToolWeapon ||
++			  player.GetTool() != Player::ToolWeapon || in.moveForward || in.moveBackward ||
++			  in.moveLeft || in.moveRight || in.jump || in.crouch || in.sprint ||
++			  wi.primary || wi.secondary || player.GetWeapon().IsReloading() ||
++			  player.GetVelocity().GetSquaredLength() > 0.0025F;
++
++			const InspectWeapon weapon = ToInspectWeapon(player.GetWeapon().GetWeaponType());
++			const float delay = (float)cg_bsInspectDelay;
++
++			if (busy || delay <= 0.0F) {
++				idleTime = 0.0F;
++				inspectBlend = std::max(0.0F, inspectBlend - dt * 6.0F);
++				return;
++			}
++
++			idleTime += dt;
++			// espera a volta de uma inspeção interrompida terminar antes de recomeçar
++			if (idleTime < delay)
++				inspectBlend = std::max(0.0F, inspectBlend - dt * 6.0F);
++			else if (inspectBlend <= 0.0F) {
++				inspectTime = 0.0F;
++				inspectBlend = 1.0F;
++			} else if (inspectBlend >= 1.0F) {
++				inspectTime += dt;
++				if (inspectTime >= InspectDuration(weapon)) {
++					inspectBlend = 0.0F;
++					idleTime = 0.0F; // conta mais 30 s para repetir
++				}
++			} else {
++				inspectBlend = std::max(0.0F, inspectBlend - dt * 6.0F);
++			}
++		}
++
+ 		Matrix4 ClientPlayer::GetEyeMatrix() {
+ 			Vector3 eye = player.GetEye();
+ 
+@@ -1410,6 +1518,23 @@ namespace spades {
+ 				interface.SetEyeMatrix(eyeMatrix);
+ 				interface.SetSwing(viewWeaponSway);
+ 			}
++
++			sandboxedRenderer->SetInspect(nullptr, eyeMatrix, 1.0F);
++
++			// BSpades: inspeção. Girar o EyeMatrix move a arma de qualquer skin.
++			const bool inspecting = currentTool == Player::ToolWeapon && inspectBlend > 0.0F;
++			const float side = leftHanded ? -1.0F : 1.0F;
++			InspectPose inspectPose{};
++			Matrix4 inspectMove = Matrix4::Identity();
++			if (inspecting) {
++				inspectPose = GetInspectPose(ToInspectWeapon(w.GetWeaponType()), inspectTime,
++				                             inspectBlend);
++				const Matrix4 flip = Matrix4::Scale(side, 1.0F, 1.0F);
++				inspectMove = flip * InspectWeaponMatrix(inspectPose) * flip;
++				ScriptIViewToolSkin interface(curSkin);
++				interface.SetEyeMatrix(eyeMatrix * inspectMove);
++				sandboxedRenderer->SetInspect(&inspectPose, eyeMatrix, side);
++			}
+ 			{
+ 				ScriptIToolSkin interface(curSkin);
+ 				sandboxedRenderer->BeginScene2DDefer();
+@@ -1421,6 +1546,20 @@ namespace spades {
+ 				leftHand = interface.GetLeftHandPosition();
+ 				rightHand = interface.GetRightHandPosition();
+ 			}
++			if (inspecting) {
++				leftHand = (inspectMove * leftHand).GetXYZ();
++				rightHand = (inspectMove * rightHand).GetXYZ();
++
++				// a mão esquerda acompanha o carregador, segurando por baixo
++				Vector3 magazine;
++				if (sandboxedRenderer->GetInspectMagazine(magazine)) {
++					Vector3 grip = (eyeMatrix.Inversed() * magazine).GetXYZ();
++					grip.z += 0.07F;
++					const float hold = std::min(1.0F, inspectPose.slide / 0.11F);
++					leftHand += (grip - leftHand) * hold;
++				}
++				sandboxedRenderer->SetInspect(nullptr, eyeMatrix, side);
++			}
+ 
+ 			Vector3 o = p.GetFront();
+ 
+diff --git a/Sources/Client/ClientPlayer.h b/Sources/Client/ClientPlayer.h
+index 15f22a6b..09122e13 100644
+--- a/Sources/Client/ClientPlayer.h
++++ b/Sources/Client/ClientPlayer.h
+@@ -66,6 +66,10 @@ namespace spades {
+ 			Vector3 lastFront;
+ 			Vector3 classicViewWeaponOrigin;
+ 
++			/** BSpades: inspeção da arma do jogador parado. */
++			float idleTime, inspectTime, inspectBlend;
++			void UpdateInspect(float dt, bool firstPerson);
++
+ 			/** This player's lamp as the camera sees it, this frame. */
+ 			FlashlightGlare flashlightGlare;
+ 
