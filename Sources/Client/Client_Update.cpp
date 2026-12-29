@@ -19,6 +19,7 @@
 
  */
 
+#include "BSpadesSkins.h"
 #include <cmath>
 
 #include "Client.h"
@@ -1225,7 +1226,12 @@ namespace spades {
 			Handle<IAudioChunk> bounce = audioDevice->RegisterSound("Sounds/Misc/BlockBounce.opus");
 
 			// derive the scale from the model's size so every model ends up the same size
-			const AABB3 bounds = model->GetBoundingBox();
+			// as mesmas peças vistas na primeira pessoa
+			const auto& parts = BSpadesWeaponParts(
+			  *renderer, *audioDevice, BSpadesWeaponProfile(weapon, p.GetTeamId()), weapon,
+			  ConvertColorRGB(p.GetColor()));
+			const AABB3 bounds =
+			  parts.empty() ? model->GetBoundingBox() : BSpadesPartsBounds(parts);
 			const Vector3 modelSize = bounds.max - bounds.min;
 			const float longestSide = modelSize.GetChebyshevLength();
 			if (longestSide <= 0.0F)
@@ -1250,6 +1256,8 @@ namespace spades {
 			float lifetime = BSpadesLifetime((float)cg_bsWeaponLifetime);
 			const auto params = GunDebris::Params::Prop(bounce, color, scale, lifetime);
 			auto ent = stmp::make_unique<GunDebris>(*this, model, mat, vel, params);
+			if (!parts.empty())
+				ent->SetParts(parts);
 			AddLocalEntity(std::move(ent));
 		}
 

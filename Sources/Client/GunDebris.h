@@ -20,6 +20,9 @@
 
 #pragma once
 
+#include <vector>
+
+#include "BSpadesSkins.h"
 #include "IAudioChunk.h"
 #include "ILocalEntity.h"
 #include "IModel.h"
@@ -69,6 +72,7 @@ namespace spades {
 			Client& client;
 			IRenderer& renderer;
 			Handle<IModel> model;
+			std::vector<BSpadesPart> parts; // vazio: só `model`
 			Params params;
 			AABB3 box; // bounding box of the model, cached
 			Matrix4 matrix;
@@ -93,6 +97,11 @@ namespace spades {
 			GunDebris(Client& client, Handle<IModel> model, const Matrix4& initial,
 					  const Vector3& velocity, const Params& params);
 			~GunDebris();
+			/** Desenha estas peças no lugar de `model` (já em unidades de mundo). */
+			void SetParts(const std::vector<BSpadesPart>& p) {
+				parts = p;
+				box = BSpadesPartsBounds(parts);
+			}
 			bool Update(float dt) override;
 			void Render3D() override;
 		};

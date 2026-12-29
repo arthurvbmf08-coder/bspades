@@ -21,6 +21,7 @@
 #pragma once
 
 #include <array>
+#include <unordered_map>
 
 #include "Flashlight.h"
 #include "FlashlightGlare.h"
@@ -37,6 +38,7 @@ namespace spades {
 		class IRenderer;
 		class IAudioDevice;
 		class SandboxedRenderer;
+		class BSpadesAudioDevice;
 
 		// TODO: Use `shared_ptr` instead of `RefCountedObject`
 		/** Representation of player which is used by
@@ -87,6 +89,17 @@ namespace spades {
 			asIScriptObject* GetCurrentSkin(bool viewSkin);
 
 			Handle<SandboxedRenderer> sandboxedRenderer;
+			Handle<BSpadesAudioDevice> skinAudio;
+
+			struct SkinAssets {
+				int profile, tool;
+			};
+			std::unordered_map<asIScriptObject*, SkinAssets> skinAssets;
+			int skinWeaponProfile = -1;
+			int skinBaseProfile = -1;
+			void CreateSkins();
+			void ReleaseSkins();
+			void BindAssets(asIScriptObject* skin);
 
 			/** Where this player's flashlight points. */
 			Vector3 GetFlashlightDirection();
@@ -140,8 +153,6 @@ namespace spades {
 			AmbienceInfo ComputeAmbience();
 
 			// TODO: Naming convention violation
-			asIScriptObject* initScriptFactory(ScriptFunction& creator,
-				IRenderer& renderer, IAudioDevice& audio);
 
 		protected:
 			~ClientPlayer();

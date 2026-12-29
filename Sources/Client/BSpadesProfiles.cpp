@@ -76,6 +76,12 @@ namespace spades {
 			       profile % kBSpadesProfiles != 0;
 		}
 
+		int BSpadesSelectedBase(int teamId) {
+			const int base = teamId == 0 ? (int)cg_bsBaseA : (int)cg_bsBaseB;
+			return BSpadesProfileId(teamId, BSpadesResolveProfile((int)cg_bsCustom != 0,
+			                                                      (int)cg_bsTheme, base, 0));
+		}
+
 		int BSpadesCharacterProfile(int weapon, int teamId) {
 			if ((teamId != 0 && teamId != 1) || weapon < 0 || weapon >= kBSpadesWeapons)
 				return -1;

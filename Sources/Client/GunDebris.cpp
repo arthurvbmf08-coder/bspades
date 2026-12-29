@@ -370,7 +370,16 @@ namespace spades {
 				* matrix
 				* Matrix4::Translate(center * (params.scale * (1.0F - shrink)))
 				* Matrix4::Scale(params.scale * shrink);
-			renderer.RenderModel(*model, param);
+			if (parts.empty()) {
+				renderer.RenderModel(*model, param);
+				return;
+			}
+			const Matrix4 whole = param.matrix;
+			for (const BSpadesPart& part : parts) {
+				param.matrix = whole * part.matrix;
+				param.customColor = part.color;
+				renderer.RenderModel(*part.model, param);
+			}
 		}
 	} // namespace client
 } // namespace spades

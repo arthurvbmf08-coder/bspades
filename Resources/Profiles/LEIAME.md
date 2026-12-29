@@ -134,3 +134,15 @@ Models/Weapons/SMG/WeaponNoMagazine.kv6 0.5 0 -3 1
 
 A escala multiplica o tamanho; x (lado), y (frente) e z (para baixo) movem o modelo, em
 voxels da arma padrão. Reinicie o jogo depois de editar.
+
+## Scripts, Gfx e Sounds por perfil
+
+- `Scripts/Skin/<Rifle|SMG|Shotgun|Spade>/View.as` e `ThirdPerson.as` de cada pasta são
+  carregados. Dentro deles use os caminhos normais (`Models/Weapons/...`, `Gfx/...`,
+  `Sounds/...`): o jogo procura primeiro na pasta do perfil.
+- Imagens podem ficar em `Gfx/`, `Gfx/<Arma>/` ou `Gfx/Skins/<Arma>/`.
+- Sons `.wav` ou `.opus`.
+- Perfil com `Sight1`/`Sight2` e sem script usa `Scripts/Skin/Classic/`.
+- A arma em 3ª pessoa e a arma caída são montadas com as peças da 1ª pessoa.
+- Partes preto puro (0,0,0) pegam a cor do time, menos em P5 a P8.
+

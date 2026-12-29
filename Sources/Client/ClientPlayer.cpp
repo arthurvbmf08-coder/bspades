@@ -26,6 +26,11 @@
 #include "CTFGameMode.h"
 #include "Client.h"
 #include "ClientPlayer.h"
+#include "BSpadesSkins.h"
+#include <Core/Bitmap.h>
+#include <Core/VoxelModel.h>
+#include <functional>
+#include <memory>
 #include "TeamModels.h"
 #include "BSpadesProfiles.h"
 #include "GameMap.h"
@@ -111,6 +116,29 @@ namespace spades {
 			std::unordered_map<IModel*, std::string> weaponModels;
 			std::unordered_map<IModel*, Matrix4> modelTuning; // de Profiles/P<n>/adjust.txt
 
+			// perfil cujas pastas atendem os Register*; -1 = caminhos sem alteração
+			int assetProfile = -1;
+			int assetTool = 0;
+			Vector3 tintColor = MakeVector3(0, 0, 0);
+			std::vector<BSpadesPart>* capture = nullptr;
+			bool suppressModels = false;
+			Handle<IModel> emptyModel;
+			Handle<IImage> emptyImage;
+			// desenhos 2D pedidos durante a cena 3D, repetidos depois em Draw2D
+			bool deferring = false;
+			std::vector<std::function<void()>> deferred;
+
+			template <class F> void Draw2DCall(stmp::optional<IImage&> img, F draw) {
+				if (!allowDepthHack) {
+					OnProhibitedAction();
+				} else if (!deferring) {
+					draw(img);
+				} else if (img) {
+					Handle<IImage> kept(*img);
+					deferred.push_back([kept, draw] { draw(stmp::optional<IImage&>(*kept)); });
+				}
+			}
+
 			bool CheckVisibility(const AABB3& box) {
 				if (!clipBox.Contains(box) ||
 					!std::isfinite(box.min.x) ||
@@ -130,6 +158,17 @@ namespace spades {
 
 		public:
 			SandboxedRenderer(Handle<IRenderer> base) : base(std::move(base)) {}
+
+			void BeginScene2DDefer() {
+				deferred.clear();
+				deferring = true;
+			}
+			void EndScene2DDefer() { deferring = false; }
+			void FlushDeferred2D() {
+				for (const auto& draw : deferred)
+					draw();
+				deferred.clear();
+			}
 
 			void SetClipBox(const AABB3& b) { clipBox = b; }
 			void SetAllowDepthHack(bool h) { allowDepthHack = h; }
@@ -154,12 +193,45 @@ namespace spades {
 			void Init() { OnProhibitedAction(); }
 			void Shutdown() { OnProhibitedAction(); }
 
+			void SetAssets(int profile, int tool) {
+				assetProfile = profile;
+				assetTool = tool;
+			}
+			void SetTint(const Vector3& color) { tintColor = color; }
+			void SetCapture(std::vector<BSpadesPart>* parts) { capture = parts; }
+			void SetSuppressModels(bool s) { suppressModels = s; }
+
+			/** Desenha uma peça já posicionada (sem repetir o ajuste de adjust.txt). */
+			void RenderPart(const BSpadesPart& part, const ModelRenderParam& p) {
+				weaponModels[part.model.GetPointerOrNull()] = part.path;
+				const auto bounds =
+				  (p.matrix * OBB3(part.model->GetBoundingBox())).GetBoundingAABB();
+				if (CheckVisibility(bounds))
+					base->RenderModel(Bloodied(*part.model), p);
+			}
+
 			Handle<IImage> RegisterImage(const char* filename) {
-				return base->RegisterImage(filename);
+				const std::string path = BSpadesResolveAsset(assetProfile, assetTool, filename);
+				if (!path.empty())
+					return base->RegisterImage(path.c_str());
+				if (!emptyImage) {
+					auto bitmap = Handle<Bitmap>::New(1, 1);
+					bitmap->SetPixel(0, 0, 0);
+					emptyImage = base->CreateImage(*bitmap);
+				}
+				return emptyImage;
 			}
 			Handle<IModel> RegisterModel(const char* filename) {
-				Handle<IModel> model = base->RegisterModel(filename);
-				const std::string path = filename;
+				const std::string path = BSpadesResolveAsset(assetProfile, assetTool, filename);
+				if (path.empty()) { // peça que a skin não tem: não desenha nada
+					if (!emptyModel) {
+						auto voxels = Handle<VoxelModel>::New(1, 1, 1);
+						voxels->SetSolid(0, 0, 0, 0);
+						emptyModel = base->CreateModel(*voxels);
+					}
+					return emptyModel;
+				}
+				Handle<IModel> model = base->RegisterModel(path.c_str());
 				if (model && path.find("Models/Weapons/") != std::string::npos)
 					weaponModels[model.GetPointerOrNull()] = path;
 				Matrix4 tuning;
@@ -197,6 +269,8 @@ namespace spades {
 			void StartScene(const SceneDefinition&) { OnProhibitedAction(); }
 
 			void AddLight(const client::DynamicLightParam& light) {
+				if (capture)
+					return;
 				AABB3 aabb{light.origin, light.origin};
 				if (light.type == DynamicLightTypeLinear)
 					aabb += light.point2;
@@ -207,6 +281,14 @@ namespace spades {
 
 			void RenderModel(IModel& model, const ModelRenderParam& _p) {
 				ModelRenderParam p = _p;
+
+				if (suppressModels || (emptyModel && &model == emptyModel.GetPointerOrNull()))
+					return;
+
+				// scripts antigos não passam a cor do time para as partes pretas
+				if (assetProfile >= 0 && BSpadesTintsBlack(assetProfile) &&
+				    p.customColor.x == 0.0F && p.customColor.y == 0.0F && p.customColor.z == 0.0F)
+					p.customColor = tintColor;
 
 				const auto tuned = modelTuning.find(&model);
 				if (tuned != modelTuning.end())
@@ -236,6 +318,16 @@ namespace spades {
 					return;
 				}
 
+				if (capture) {
+					const auto it = weaponModels.find(&model);
+					if (it != weaponModels.end() &&
+					    it->second.find("/Charms/") == std::string::npos &&
+					    it->second.find("/Hand") == std::string::npos)
+						capture->push_back(
+						  {Handle<IModel>(model), p.matrix, p.customColor, it->second});
+					return;
+				}
+
 				auto bounds = (p.matrix * OBB3(model.GetBoundingBox())).GetBoundingAABB();
 				if (CheckVisibility(bounds))
 					base->RenderModel(Bloodied(model), p);
@@ -253,11 +345,15 @@ namespace spades {
 			void AddDebugLine(Vector3 a, Vector3 b, Vector4 color) { OnProhibitedAction(); }
 
 			void AddSprite(IImage& image, Vector3 center, float radius, float rotation) {
+				if (capture)
+					return;
 				Vector3 rad(radius * 1.5F, radius * 1.5F, radius * 1.5F);
 				if (CheckVisibility(AABB3(center - rad, center + rad)))
 					base->AddSprite(image, center, radius, rotation);
 			}
 			void AddLongSprite(IImage& image, Vector3 p1, Vector3 p2, float radius) {
+				if (capture)
+					return;
 				Vector3 rad(radius * 1.5F, radius * 1.5F, radius * 1.5F);
 				AABB3 bounds1(p1 - rad, p1 + rad);
 				AABB3 bounds2(p2 - rad, p2 + rad);
@@ -266,10 +362,14 @@ namespace spades {
 					base->AddLongSprite(image, p1, p2, radius);
 			}
 			void AddGlare(IImage& image, const GlareParam& param) {
+				if (capture)
+					return;
 				if (CheckVisibility(AABB3(param.origin, param.origin)))
 					base->AddGlare(image, param);
 			}
 			void AddImagePlane(IImage& image, Vector3 origin, Vector3 axisU, Vector3 axisV) {
+				if (capture)
+					return;
 				AABB3 bounds(origin, origin);
 				bounds += origin + axisU;
 				bounds += origin + axisV;
@@ -290,10 +390,20 @@ namespace spades {
 			 * some methods treats this as an alpha premultiplied, while
 			 * others treats this as an alpha non-premultiplied.
 			 * @deprecated */
-			void SetColor(Vector4 col) { base->SetColor(col); }
+			void SetColor(Vector4 col) {
+				if (deferring)
+					deferred.push_back([this, col] { base->SetColor(col); });
+				else
+					base->SetColor(col);
+			}
 
 			/** Sets color for image drawing. Always alpha premultiplied. */
-			void SetColorAlphaPremultiplied(Vector4 col) { base->SetColorAlphaPremultiplied(col); }
+			void SetColorAlphaPremultiplied(Vector4 col) {
+				if (deferring)
+					deferred.push_back([this, col] { base->SetColorAlphaPremultiplied(col); });
+				else
+					base->SetColorAlphaPremultiplied(col);
+			}
 
 			void DrawFilledTriangle(const Vector2& v0, const Vector2& v1, const Vector2& v2) {
 				if (allowDepthHack)
@@ -317,39 +427,30 @@ namespace spades {
 					OnProhibitedAction();
 			}
 
-			void DrawImage(stmp::optional<IImage&> img, const Vector2& outTopLeft) {
-				if (allowDepthHack)
-					base->DrawImage(img, outTopLeft);
-				else
-					OnProhibitedAction();
+			void DrawImage(stmp::optional<IImage&> img, const Vector2& a) {
+				Draw2DCall(img, [this, a = a](stmp::optional<IImage&> i) {
+					base->DrawImage(i, a);
+				});
 			}
-			void DrawImage(stmp::optional<IImage&> img, const AABB2& outRect) {
-				if (allowDepthHack)
-					base->DrawImage(img, outRect);
-				else
-					OnProhibitedAction();
+			void DrawImage(stmp::optional<IImage&> img, const AABB2& a) {
+				Draw2DCall(img, [this, a = a](stmp::optional<IImage&> i) {
+					base->DrawImage(i, a);
+				});
 			}
-			void DrawImage(stmp::optional<IImage&> img,
-				const Vector2& outTopLeft, const AABB2& inRect) {
-				if (allowDepthHack)
-					base->DrawImage(img, outTopLeft, inRect);
-				else
-					OnProhibitedAction();
+			void DrawImage(stmp::optional<IImage&> img, const Vector2& a, const AABB2& r) {
+				Draw2DCall(img, [this, a = a, r = r](stmp::optional<IImage&> i) {
+					base->DrawImage(i, a, r);
+				});
 			}
-			void DrawImage(stmp::optional<IImage&> img,
-				const AABB2& outRect, const AABB2& inRect) {
-				if (allowDepthHack)
-					base->DrawImage(img, outRect, inRect);
-				else
-					OnProhibitedAction();
+			void DrawImage(stmp::optional<IImage&> img, const AABB2& a, const AABB2& r) {
+				Draw2DCall(img, [this, a = a, r = r](stmp::optional<IImage&> i) {
+					base->DrawImage(i, a, r);
+				});
 			}
-			void DrawImage(stmp::optional<IImage&> img, const Vector2& outTopLeft,
-						   const Vector2& outTopRight, const Vector2& outBottomLeft,
-						   const AABB2& inRect) {
-				if (allowDepthHack)
-					base->DrawImage(img, outTopLeft, outTopRight, outBottomLeft, inRect);
-				else
-					OnProhibitedAction();
+			void DrawImage(stmp::optional<IImage&> img, const Vector2& a, const Vector2& b, const Vector2& c, const AABB2& r) {
+				Draw2DCall(img, [this, a = a, b = b, c = c, r = r](stmp::optional<IImage&> i) {
+					base->DrawImage(i, a, b, c, r);
+				});
 			}
 
 			void DrawFlatGameMap(const AABB2& outRect, const AABB2& inRect) {
@@ -373,6 +474,45 @@ namespace spades {
 			float ScreenPixelRatio() { return base->ScreenPixelRatio(); }
 
 			bool IsRendererSW() const { return base->IsRendererSW(); }
+		};
+
+		/** Aplica a mesma busca de arquivos do perfil aos sons das skins. */
+		class BSpadesAudioDevice : public IAudioDevice {
+			Handle<IAudioDevice> base;
+			int assetProfile = -1;
+			int assetTool = 0;
+
+		protected:
+			~BSpadesAudioDevice() {}
+
+		public:
+			BSpadesAudioDevice(Handle<IAudioDevice> base) : base(std::move(base)) {}
+			void SetAssets(int profile, int tool) {
+				assetProfile = profile;
+				assetTool = tool;
+			}
+			IAudioChunk* RegisterSound(const char* name) override {
+				const std::string path = BSpadesResolveAsset(assetProfile, assetTool, name);
+				if (!path.empty()) {
+					try {
+						return base->RegisterSound(path.c_str());
+					} catch (const std::exception& ex) {
+						SPLog("Som ignorado '%s': %s", path.c_str(), ex.what());
+					}
+				}
+				return base->RegisterSound("Sounds/Misc/Silence.wav");
+			}
+			void SetGameMap(GameMap*) override {}
+			void Play(IAudioChunk* c, const Vector3& o, const AudioParam& p) override {
+				base->Play(c, o, p);
+			}
+			void PlayLocal(IAudioChunk* c, const Vector3& o, const AudioParam& p) override {
+				base->PlayLocal(c, o, p);
+			}
+			void PlayLocal(IAudioChunk* c, const AudioParam& p) override { base->PlayLocal(c, p); }
+			void SetPlayTag(int tag) override { base->SetPlayTag(tag); }
+			void StopTagged(int tag) override { base->StopTagged(tag); }
+			void Respatialize(const Vector3&, const Vector3&, const Vector3&) override {}
 		};
 
 		namespace {
@@ -426,65 +566,143 @@ namespace spades {
 			lastFront = MakeVector3(0, 0, 0);
 			classicViewWeaponOrigin = MakeVector3(0, 0, 0);
 
-			ScriptContextHandle ctx;
-			IAudioDevice& audio = client.GetAudioDevice();
-
 			sandboxedRenderer = Handle<SandboxedRenderer>::New(client.GetRenderer());
-			IRenderer& renderer = *sandboxedRenderer;
-
-			static ScriptFunction spadeFactory(
-			  "ISpadeSkin@ CreateThirdPersonSpadeSkin(Renderer@, AudioDevice@)");
-			spadeSkin = initScriptFactory(spadeFactory, renderer, audio);
-
-			static ScriptFunction spadeViewFactory(
-			  "ISpadeSkin@ CreateViewSpadeSkin(Renderer@, AudioDevice@)");
-			spadeViewSkin = initScriptFactory(spadeViewFactory, renderer, audio);
-
-			static ScriptFunction blockFactory(
-			  "IBlockSkin@ CreateThirdPersonBlockSkin(Renderer@, AudioDevice@)");
-			blockSkin = initScriptFactory(blockFactory, renderer, audio);
-
-			static ScriptFunction blockViewFactory(
-			  "IBlockSkin@ CreateViewBlockSkin(Renderer@, AudioDevice@)");
-			blockViewSkin = initScriptFactory(blockViewFactory, renderer, audio);
-
-			static ScriptFunction grenadeFactory(
-			  "IGrenadeSkin@ CreateThirdPersonGrenadeSkin(Renderer@, AudioDevice@)");
-			grenadeSkin = initScriptFactory(grenadeFactory, renderer, audio);
-
-			static ScriptFunction grenadeViewFactory(
-			  "IGrenadeSkin@ CreateViewGrenadeSkin(Renderer@, AudioDevice@)");
-			grenadeViewSkin = initScriptFactory(grenadeViewFactory, renderer, audio);
-
-			static ScriptFunction rifleFactory(
-			  "IWeaponSkin@ CreateThirdPersonRifleSkin(Renderer@, AudioDevice@)");
-			static ScriptFunction smgFactory(
-			  "IWeaponSkin@ CreateThirdPersonSMGSkin(Renderer@, AudioDevice@)");
-			static ScriptFunction shotgunFactory(
-			  "IWeaponSkin@ CreateThirdPersonShotgunSkin(Renderer@, AudioDevice@)");
-			static ScriptFunction rifleViewFactory(
-			  "IWeaponSkin@ CreateViewRifleSkin(Renderer@, AudioDevice@)");
-			static ScriptFunction smgViewFactory(
-			  "IWeaponSkin@ CreateViewSMGSkin(Renderer@, AudioDevice@)");
-			static ScriptFunction shotgunViewFactory(
-			  "IWeaponSkin@ CreateViewShotgunSkin(Renderer@, AudioDevice@)");
-			switch (p.GetWeaponType()) {
-				case RIFLE_WEAPON:
-					weaponSkin = initScriptFactory(rifleFactory, renderer, audio);
-					weaponViewSkin = initScriptFactory(rifleViewFactory, renderer, audio);
-					break;
-				case SMG_WEAPON:
-					weaponSkin = initScriptFactory(smgFactory, renderer, audio);
-					weaponViewSkin = initScriptFactory(smgViewFactory, renderer, audio);
-					break;
-				case SHOTGUN_WEAPON:
-					weaponSkin = initScriptFactory(shotgunFactory, renderer, audio);
-					weaponViewSkin = initScriptFactory(shotgunViewFactory, renderer, audio);
-					break;
-				default: SPAssert(false);
-			}
+			skinAudio = Handle<BSpadesAudioDevice>::New(
+			  Handle<IAudioDevice>(client.GetAudioDevice()));
+			CreateSkins();
 		}
-		ClientPlayer::~ClientPlayer() {
+
+		namespace {
+			const char* const kSkinInterface[] = {"IWeaponSkin", "IWeaponSkin", "IWeaponSkin",
+			                                      "ISpadeSkin",  "IBlockSkin",  "IGrenadeSkin"};
+
+			// A skin global do jogo (ou do pak de times) para a ferramenta.
+			asIScriptObject* CreateDefaultSkin(int tool, bool view, IRenderer& renderer,
+			                                   IAudioDevice& audio) {
+				static std::unordered_map<std::string, std::unique_ptr<ScriptFunction>> factories;
+				const std::string decl = std::string(kSkinInterface[tool]) + "@ Create" +
+				                         (view ? "View" : "ThirdPerson") + BSpadesToolName(tool) +
+				                         "Skin(Renderer@, AudioDevice@)";
+				auto& factory = factories[decl];
+				if (!factory)
+					factory.reset(new ScriptFunction(decl));
+				ScriptContextHandle ctx = factory->Prepare();
+				ctx->SetArgObject(0, reinterpret_cast<void*>(&renderer));
+				ctx->SetArgObject(1, reinterpret_cast<void*>(&audio));
+				ctx.ExecuteChecked();
+				auto* result = reinterpret_cast<asIScriptObject*>(ctx->GetReturnObject());
+				result->AddRef();
+				return result;
+			}
+		} // namespace
+
+		const std::vector<BSpadesPart>& BSpadesWeaponParts(IRenderer& renderer,
+		                                                   IAudioDevice& audio, int profile,
+		                                                   int weapon, Vector3 teamColor) {
+			struct Cache {
+				IRenderer* renderer = nullptr;
+				std::unordered_map<std::uint64_t, std::vector<BSpadesPart>> parts;
+			};
+			static Cache cache;
+			if (cache.renderer != &renderer) {
+				cache.parts.clear();
+				cache.renderer = &renderer;
+			}
+			const std::uint64_t key =
+			  (static_cast<std::uint64_t>(profile + 1) << 32) |
+			  (static_cast<std::uint64_t>(weapon) << 24) |
+			  (static_cast<std::uint64_t>(teamColor.x * 255.0F) << 16) |
+			  (static_cast<std::uint64_t>(teamColor.y * 255.0F) << 8) |
+			  static_cast<std::uint64_t>(teamColor.z * 255.0F);
+			const auto found = cache.parts.find(key);
+			if (found != cache.parts.end())
+				return found->second;
+			std::vector<BSpadesPart>& parts = cache.parts[key];
+
+			auto sandbox = Handle<SandboxedRenderer>::New(Handle<IRenderer>(renderer));
+			auto sounds = Handle<BSpadesAudioDevice>::New(Handle<IAudioDevice>(audio));
+			sandbox->SetClipBox(AABB3(-1000.0F, -1000.0F, -1000.0F, 2000.0F, 2000.0F, 2000.0F));
+			sandbox->SetAllowDepthHack(false); // nada de desenho 2D na captura
+			sandbox->SetTint(teamColor);
+			sandbox->SetAssets(profile, weapon);
+			sounds->SetAssets(profile, weapon);
+
+			asIScriptObject* skin =
+			  BSpadesCreateSkin(profile, weapon, true, *sandbox, *sounds);
+			if (!skin) {
+				sandbox->SetAssets(-1, weapon);
+				sounds->SetAssets(-1, weapon);
+				skin = CreateDefaultSkin(weapon, true, *sandbox, *sounds);
+			}
+			try {
+				SetSkinTeamId(skin, profile);
+				ScriptIToolSkin tool(skin);
+				tool.SetTeamColor(teamColor);
+				tool.SetRaiseState(1.0F);
+				tool.SetSprintState(0.0F);
+				tool.SetMuted(true);
+				ScriptIWeaponSkin gun(skin);
+				gun.SetReadyState(1.0F);
+				gun.SetAimDownSightState(0.0F);
+				gun.SetReloading(false);
+				gun.SetReloadProgress(2.0F);
+				gun.SetClipSize(10);
+				gun.SetAmmo(10);
+				ScriptIViewToolSkin view(skin);
+				view.SetEyeMatrix(Matrix4::Identity());
+				view.SetSwing(MakeVector3(0, 0, 0));
+				for (int i = 0; i < 60; i++)
+					tool.Update(0.05F);
+				sandbox->SetCapture(&parts);
+				tool.AddToScene();
+				sandbox->SetCapture(nullptr);
+				BSpadesNormalizeParts(renderer, weapon, parts);
+			} catch (const std::exception& ex) {
+				SPLog("Não foi possível montar a arma do perfil %d: %s", profile, ex.what());
+				parts.clear();
+			}
+			skin->Release();
+			return parts;
+		}
+
+		void ClientPlayer::CreateSkins() {
+			const int weapon = WeaponIndex(player.GetWeaponType());
+			skinWeaponProfile = BSpadesWeaponProfile(weapon, player.GetTeamId());
+			skinBaseProfile = BSpadesBaseProfile(player.GetTeamId());
+
+			auto create = [&](int tool, bool view) {
+				const int profile =
+				  tool < kBSpadesWeapons ? skinWeaponProfile : skinBaseProfile;
+				sandboxedRenderer->SetAssets(profile, tool);
+				skinAudio->SetAssets(profile, tool);
+				asIScriptObject* skin =
+				  BSpadesCreateSkin(profile, tool, view, *sandboxedRenderer, *skinAudio);
+				SkinAssets assets{profile, tool};
+				if (!skin) {
+					// as skins padrão de arma já escolhem os arquivos pelo TeamId
+					if (tool < kBSpadesWeapons)
+						assets.profile = -1;
+					if (tool < kBSpadesWeapons && !BSpadesIsSlot(profile) && view)
+						assets.profile = -1;
+					sandboxedRenderer->SetAssets(assets.profile, tool);
+					skinAudio->SetAssets(assets.profile, tool);
+					skin = CreateDefaultSkin(tool, view, *sandboxedRenderer, *skinAudio);
+				}
+				skinAssets[skin] = assets;
+				return skin;
+			};
+
+			spadeSkin = create(BSpadesSpade, false);
+			spadeViewSkin = create(BSpadesSpade, true);
+			blockSkin = create(BSpadesBlock, false);
+			blockViewSkin = create(BSpadesBlock, true);
+			grenadeSkin = create(BSpadesGrenade, false);
+			grenadeViewSkin = create(BSpadesGrenade, true);
+			weaponSkin = create(weapon, false);
+			weaponViewSkin = create(weapon, true);
+		}
+
+		void ClientPlayer::ReleaseSkins() {
 			spadeSkin->Release();
 			blockSkin->Release();
 			weaponSkin->Release();
@@ -494,18 +712,18 @@ namespace spades {
 			blockViewSkin->Release();
 			weaponViewSkin->Release();
 			grenadeViewSkin->Release();
+			skinAssets.clear();
 		}
 
-		asIScriptObject* ClientPlayer::initScriptFactory(ScriptFunction& creator,
-			IRenderer& renderer, IAudioDevice& audio) {
-			ScriptContextHandle ctx = creator.Prepare();
-			ctx->SetArgObject(0, reinterpret_cast<void*>(&renderer));
-			ctx->SetArgObject(1, reinterpret_cast<void*>(&audio));
-			ctx.ExecuteChecked();
-			asIScriptObject* res = reinterpret_cast<asIScriptObject*>(ctx->GetReturnObject());
-			res->AddRef();
-			return res;
+		void ClientPlayer::BindAssets(asIScriptObject* skin) {
+			const auto it = skinAssets.find(skin);
+			if (it == skinAssets.end())
+				return;
+			sandboxedRenderer->SetAssets(it->second.profile, it->second.tool);
+			skinAudio->SetAssets(it->second.profile, it->second.tool);
 		}
+
+		ClientPlayer::~ClientPlayer() { ReleaseSkins(); }
 
 		bool ClientPlayer::IsChangingTool() {
 			return (currentTool != player.GetTool()) || (toolRaiseState < 0.999F);
@@ -525,6 +743,12 @@ namespace spades {
 			{
 				const int profile = BSpadesWeaponProfile(WeaponIndex(player.GetWeaponType()),
 				                                         player.GetTeamId());
+				if (profile != skinWeaponProfile ||
+				    BSpadesBaseProfile(player.GetTeamId()) != skinBaseProfile) {
+					ReleaseSkins();
+					CreateSkins();
+					hasValidOriginMatrix = false;
+				}
 				SetSkinTeamId(weaponSkin, profile);
 				SetSkinTeamId(weaponViewSkin, profile);
 			}
@@ -767,20 +991,27 @@ namespace spades {
 					interface.SetAmmo(w.GetAmmo());
 					interface.SetClipSize(w.GetClipSize());
 					interface.SetReloading(w.IsReloading());
-					interface.SetReloadProgress(w.GetReloadProgress());
+					// antes da primeira recarga o valor fica em 1, e alguns scripts de
+					// perfil leem isso como o meio da animação
+					interface.SetReloadProgress(!w.IsReloading() && w.GetReloadProgress() >= 1.0F
+					                              ? std::max(w.GetReloadProgress(), 2.0F)
+					                              : w.GetReloadProgress());
 				} break;
 				default: SPInvalidEnum("currentTool", type);
 			}
 		}
 
 		asIScriptObject* ClientPlayer::GetCurrentSkin(bool viewSkin) {
+			asIScriptObject* skin = nullptr;
 			switch (currentTool) {
-				case Player::ToolSpade: return viewSkin ? spadeViewSkin : spadeSkin; break;
-				case Player::ToolBlock: return viewSkin ? blockViewSkin : blockSkin; break;
-				case Player::ToolWeapon: return viewSkin ? weaponViewSkin : weaponSkin; break;
-				case Player::ToolGrenade: return viewSkin ? grenadeViewSkin : grenadeSkin; break;
+				case Player::ToolSpade: skin = viewSkin ? spadeViewSkin : spadeSkin; break;
+				case Player::ToolBlock: skin = viewSkin ? blockViewSkin : blockSkin; break;
+				case Player::ToolWeapon: skin = viewSkin ? weaponViewSkin : weaponSkin; break;
+				case Player::ToolGrenade: skin = viewSkin ? grenadeViewSkin : grenadeSkin; break;
 				default: SPInvalidEnum("currentTool", currentTool);
 			}
+			BindAssets(skin);
+			return skin;
 		}
 
 		void ClientPlayer::SetCommonSkinParameter(asIScriptObject* skin) {
@@ -795,6 +1026,7 @@ namespace spades {
 			{
 				ScriptIToolSkin interface(skin);
 				interface.SetTeamColor(ConvertColorRGB(player.GetColor()));
+				sandboxedRenderer->SetTint(ConvertColorRGB(player.GetColor()));
 
 				// nas armas, a skin recebe o perfil escolhido em vez do time
 				int skinTeam = player.GetTeamId();
@@ -1180,7 +1412,9 @@ namespace spades {
 			}
 			{
 				ScriptIToolSkin interface(curSkin);
+				sandboxedRenderer->BeginScene2DDefer();
 				interface.AddToScene();
+				sandboxedRenderer->EndScene2DDefer();
 			}
 			{
 				ScriptIViewToolSkin interface(curSkin);
@@ -1546,9 +1780,36 @@ namespace spades {
 				ScriptIThirdPersonToolSkin interface(curSkin);
 				interface.SetOriginMatrix(arms);
 			}
+			const std::vector<BSpadesPart>* parts = nullptr;
+			if (currentTool == Player::ToolWeapon) {
+				const int weapon = WeaponIndex(p.GetWeaponType());
+				parts = &BSpadesWeaponParts(client.GetRenderer(), client.GetAudioDevice(),
+				                            skinWeaponProfile, weapon,
+				                            ConvertColorRGB(p.GetColor()));
+				BindAssets(curSkin);
+				if (parts->empty())
+					parts = nullptr;
+			}
 			{
+				// com as peças, o script de terceira pessoa só cuida do resto
+				sandboxedRenderer->SetSuppressModels(parts != nullptr);
 				ScriptIToolSkin interface(curSkin);
 				interface.AddToScene();
+				sandboxedRenderer->SetSuppressModels(false);
+			}
+			if (parts) {
+				const Vector3 center = BSpadesVanillaCenter(
+				  client.GetRenderer(), WeaponIndex(p.GetWeaponType()));
+				const Matrix4 held = arms * Matrix4::Translate(0.4F, -0.9F, 0.0F) *
+				                     Matrix4::Scale(-1.0F, -1.0F, 1.0F) *
+				                     Matrix4::Translate(center);
+				for (const BSpadesPart& part : *parts) {
+					ModelRenderParam partParam = param;
+					partParam.depthHack = false;
+					partParam.matrix = held * part.matrix;
+					partParam.customColor = part.color;
+					sandboxedRenderer->RenderPart(part, partParam);
+				}
 			}
 
 			hasValidOriginMatrix = true;
@@ -1642,6 +1903,7 @@ namespace spades {
 				{
 					ScriptIViewToolSkin interface(curSkin);
 					interface.Draw2D();
+					sandboxedRenderer->FlushDeferred2D();
 				}
 			}
 		}
@@ -1856,6 +2118,7 @@ namespace spades {
 
 			// FIXME: what if current tool isn't weapon?
 			asIScriptObject* skin = isThirdPerson ? weaponSkin : weaponViewSkin;
+			BindAssets(skin);
 
 			{
 				ScriptIWeaponSkin2 interface(skin);
@@ -1888,6 +2151,8 @@ namespace spades {
 			float distSqr = (p.GetOrigin() - viewOrigin).GetSquaredLength2D();
 			if (distSqr > FOG_DISTANCE_SQ)
 				return;
+
+			BindAssets(weaponViewSkin);
 
 			Handle<IModel> model;
 			Handle<IAudioChunk> snd = NULL;
@@ -1960,6 +2225,7 @@ namespace spades {
 
 			// FIXME: what if current tool isn't weapon?
 			asIScriptObject* skin = isThirdPerson ? weaponSkin : weaponViewSkin;
+			BindAssets(skin);
 
 			{
 				ScriptIWeaponSkin2 interface(skin);
@@ -1994,6 +2260,7 @@ namespace spades {
 			// FIXME: what if current tool isn't weapon?
 			asIScriptObject* skin =
 			  ShouldRenderInThirdPersonView() ? weaponSkin : weaponViewSkin;
+			BindAssets(skin);
 
 			// The skin is told first and may keep its reload sounds playing; a skin
 			// that does not know about aborts has them faded out.
@@ -2009,6 +2276,7 @@ namespace spades {
 		void ClientPlayer::ReloadedWeapon() {
 			// FIXME: what if current tool isn't weapon?
 			asIScriptObject* skin = ShouldRenderInThirdPersonView() ? weaponSkin : weaponViewSkin;
+			BindAssets(skin);
 
 			{
 				ScriptIWeaponSkin interface(skin);

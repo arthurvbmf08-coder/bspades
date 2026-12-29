@@ -11,6 +11,9 @@ namespace spades {
 		// Armas na ordem das configs e das pastas.
 		enum BSpadesWeapon { BSpadesRifle = 0, BSpadesSMG, BSpadesShotgun, kBSpadesWeapons };
 
+		/** ID do perfil base do time (tema ou base personalizada). */
+		int BSpadesSelectedBase(int teamId);
+
 		/**
 		 * ID do perfil (ver BSpadesProfileId) dos modelos de personagem de quem usa
 		 * `weapon` no time `teamId`. -1 se o time ou a arma não tiverem perfil.
