@@ -215,6 +215,9 @@ namespace spades {
 			int otherTeamId = 1 - teamId;
 			std::string teamName = world->GetTeamName(otherTeamId);
 
+			if (p.IsLocalPlayer() && !IsDemoMode())
+				PlayerStats::Add("intels");
+
 			{
 				msg = _Tr("Client", "{0} captured {1}'s Intel", p.GetName(), teamName);
 				NetLog("%s", msg.c_str());
@@ -470,6 +473,10 @@ namespace spades {
 			}
 
 			stmp::optional<Player&> localplayer = world->GetLocalPlayer();
+			// espectador não ganha nem perde
+			if (localplayer && !IsDemoMode() &&
+			    (localplayer->GetTeamId() == 0 || localplayer->GetTeamId() == 1))
+				PlayerStats::Add(teamId == localplayer->GetTeamId() ? "wins" : "losses");
 			if (localplayer) {
 				Handle<IAudioChunk> c = (teamId == localplayer->GetTeamId())
 					? audioDevice->RegisterSound("Sounds/Feedback/Win.opus")
