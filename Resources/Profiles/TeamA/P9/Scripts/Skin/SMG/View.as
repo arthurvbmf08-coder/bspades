@@ -173,6 +173,13 @@
 		}
 
 		void Draw2D() {
+			if(AimDownSightState > 0.6 && AimDownSightStateSmooth > 0.95f) {
+				// pino fino: a ponta fica no centro da tela
+				float h = renderer.ScreenHeight;
+				renderer.ColorP = Vector4(0.02f, 0.02f, 0.02f, 1.f);
+				renderer.DrawImage(renderer.RegisterImage("Gfx/White.tga"),
+					AABB2((renderer.ScreenWidth - h * 0.003f) * 0.5f, h * 0.5f, h * 0.003f, h * 0.022f));
+			}
 			if(AimDownSightState > 0.6)
 				return;
 			BasicViewWeapon::Draw2D();

@@ -15,6 +15,7 @@ namespace spades {
 
 		private float gunScale;
 		private float globalScale;
+		private bool hipAim;
 
 		ClassicViewRifleSkin(Renderer@ r, AudioDevice@ dev) {
 			super(r);
@@ -34,7 +35,9 @@ namespace spades {
 
 			@scopeImage = renderer.RegisterImage("Gfx/Rifle.png");
 
-			hasIronSight = true;
+			hipAim = BSpadesClassicHipAim();
+			hasIronSight = !hipAim;
+			keepTargetWhileAiming = hipAim;
 			ironSightPoint = Vector3(0.0F, 16.0F, BSpadesClassicSightHeight()) * globalScale;
 		}
 
@@ -60,13 +63,18 @@ namespace spades {
 		}
 
 		void AddToScene() {
-			if (cg_pngScope.BoolValue and AimDownSightStateSmooth > 0.99F) {
+			if (!hipAim and cg_pngScope.BoolValue and AimDownSightStateSmooth > 0.99F) {
 				LeftHandPosition = Vector3(0.0F, 0.0F, 0.0F);
 				RightHandPosition = Vector3(0.0F, 0.0F, 0.0F);
 				return;
 			}
 
 			Matrix4 mat = AlignToSight(GetViewWeaponMatrix()) * CreateScaleMatrix(globalScale);
+			if (hipAim) {
+				// continua como na cintura, um pouco mais baixa
+				float aim = AimDownSightStateSmooth;
+				mat = CreateTranslateMatrix(Vector3(-0.09F * aim, 0.0F, 0.1F * aim)) * mat;
+			}
 			Vector3 leftHand = mat * Vector3(1.0F, 6.0F, 1.0F);
 			Vector3 rightHand = mat * Vector3(0.0F, -8.0F, 2.0F);
 
@@ -74,14 +82,16 @@ namespace spades {
 			param.depthHack = true;
 			Matrix4 weapMatrix = eyeMatrix * mat;
 
-			param.matrix = weapMatrix * CreateScaleMatrix(gunScale);
+			param.matrix = weapMatrix * CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
 			renderer.AddModel(gunModel, param);
 
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0125F, -8.0F, -4.5F) * CreateScaleMatrix(0.025F);
-			renderer.AddModel(sightModel1, param);
+			if (!hipAim or AimDownSightStateSmooth < 0.5F)
+				renderer.AddModel(sightModel1, param);
 
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.025F, 16.0F, -4.6F) * CreateScaleMatrix(0.05F);
-			renderer.AddModel(sightModel2, param);
+			if (!hipAim or AimDownSightStateSmooth < 0.5F)
+				renderer.AddModel(sightModel2, param);
 
 			// carregador: sai e volta durante a recarga
 			float drop = 0.0F;
@@ -94,7 +104,7 @@ namespace spades {
 				leftHand = Mix(leftHand, mat * Vector3(0.0F, 3.0F, 5.0F + drop * 15.0F), Min(drop * 3.0F, 1.0F));
 			}
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0F, 0.0F, drop * 20.0F)
-				* CreateScaleMatrix(gunScale);
+				* CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
 			renderer.AddModel(magazineModel, param);
 
 			LeftHandPosition = leftHand;

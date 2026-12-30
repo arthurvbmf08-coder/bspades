@@ -230,11 +230,13 @@ namespace spades {
 				float gunScale = 1.0F; // modelos com o dobro da resolução
 				float scale = 1.0F;    // limita armas grandes demais
 				float sightHeight = -4.6F;
+				bool hipAim = false; // mirar = só zoom, sem alinhar mira
 			} classicMetrics;
 
 			float ClassicGunScale() { return classicMetrics.gunScale; }
 			float ClassicScale() { return classicMetrics.scale; }
 			float ClassicSightHeight() { return classicMetrics.sightHeight; }
+			bool ClassicHipAim() { return classicMetrics.hipAim; }
 
 			// Nome do membro declarado na linha (só declarações de campo), ou vazio.
 			std::string FieldName(const std::string& line) {
@@ -439,6 +441,15 @@ namespace spades {
 			classicMetrics.sightHeight =
 			  sights ? (weapon == BSpadesSMG ? -4.9F : weapon == BSpadesRifle ? -4.6F : -4.4F)
 			         : bodyBox.min.z * classicMetrics.gunScale - 0.2F;
+
+			// shotgun baixa: desce as miras para não ficarem flutuando
+			const float top = bodyBox.min.z * classicMetrics.gunScale;
+			if (weapon == BSpadesShotgun && sights && top - 0.45F > classicMetrics.sightHeight)
+				classicMetrics.sightHeight = top - 0.45F;
+
+			// armas grandes demais para mira de ferro: P6 inteiro, rifle e SMG do P4
+			const int number = profile % kBSpadesProfiles + 1;
+			classicMetrics.hipAim = number == 6 || (number == 4 && weapon != BSpadesShotgun);
 		}
 
 		asIScriptObject* BSpadesCreateSkin(int profile, int tool, bool view, IRenderer& renderer,
@@ -580,6 +591,8 @@ namespace spades {
 				manager->CheckError(eng->RegisterGlobalFunction(
 				  "float BSpadesClassicSightHeight()", asFUNCTION(ClassicSightHeight),
 				  asCALL_CDECL));
+				manager->CheckError(eng->RegisterGlobalFunction(
+				  "bool BSpadesClassicHipAim()", asFUNCTION(ClassicHipAim), asCALL_CDECL));
 			}
 		};
 		static BSpadesClassicRegistrar bspadesClassicRegistrar;

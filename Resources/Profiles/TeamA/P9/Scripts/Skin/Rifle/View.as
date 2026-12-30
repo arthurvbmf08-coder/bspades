@@ -44,8 +44,6 @@
 				("Models/Weapons/Rifle/Magazine.kv6");
 			@scopeModel = renderer.RegisterModel
 				("Models/Weapons/Rifle/Scope.kv6");
-			@reflexImage = renderer.RegisterImage
-				("Gfx/RifleSight.png");
 				
 			@fireSounds = dev.RegisterSound
 				("Sounds/Weapons/Rifle/Fire.wav");
@@ -104,8 +102,14 @@
 		}
 		
 		void Draw2D() {
-			if(AimDownSightState > 0.6)
+			if(AimDownSightState > 0.6) {
+				float size = renderer.ScreenHeight * 0.012f;
+				renderer.ColorP = Vector4(1.f, 0.1f, 0.1f, 1.f);
+				renderer.DrawImage(renderer.RegisterImage("Gfx/White.tga"),
+					AABB2((renderer.ScreenWidth - size * 0.35f) * 0.5f,
+						(renderer.ScreenHeight - size * 0.35f) * 0.5f, size * 0.35f, size * 0.35f));
 				return;
+			}
 			BasicViewWeapon::Draw2D();
 		}
 		
@@ -142,11 +146,6 @@
 			param.matrix = sightMat;
 			renderer.AddModel(scopeModel, param);
 			
-			// draw reflex image
-			float reflexOpacity = (AimDownSightState > 0.8f) ? AimDownSightState * 5.f - 4.f : 0.f;
-			Vector3 reflexPos = eyeMatrix * Vector3(0.f, 0.2f, 0.f);
-			renderer.Color = Vector4(reflexOpacity, reflexOpacity, reflexOpacity, 0.f); // premultiplied alpha
-			renderer.AddLongSprite(reflexImage, reflexPos, reflexPos, 0.004f);
 			
 			// magazine/reload action
 			mat *= CreateTranslateMatrix(0.f, 1.f, 1.f);

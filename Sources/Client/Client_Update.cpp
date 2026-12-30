@@ -1227,9 +1227,16 @@ namespace spades {
 
 			// derive the scale from the model's size so every model ends up the same size
 			// as mesmas peças vistas na primeira pessoa
-			const auto& parts = BSpadesWeaponParts(
+			auto parts = BSpadesWeaponParts(
 			  *renderer, *audioDevice, BSpadesWeaponProfile(weapon, p.GetTeamId()), weapon,
 			  ConvertColorRGB(p.GetColor()));
+			// o carregador lateral da SMG do P5 atrapalha no chão
+			parts.erase(std::remove_if(parts.begin(), parts.end(),
+			                           [](const BSpadesPart& part) {
+				                           return part.path.find("/P5/Models/Weapons/SMG/Magazine") !=
+				                                  std::string::npos;
+			                           }),
+			            parts.end());
 			const AABB3 bounds =
 			  parts.empty() ? model->GetBoundingBox() : BSpadesPartsBounds(parts);
 			const Vector3 modelSize = bounds.max - bounds.min;

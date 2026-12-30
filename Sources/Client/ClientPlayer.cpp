@@ -458,18 +458,18 @@ namespace spades {
 			 * others treats this as an alpha non-premultiplied.
 			 * @deprecated */
 			void SetColor(Vector4 col) {
+				// vale já (sprites 3D) e é repetida junto com o desenho 2D adiado
+				base->SetColor(col);
 				if (deferring)
 					deferred.push_back([this, col] { base->SetColor(col); });
-				else
-					base->SetColor(col);
 			}
 
 			/** Sets color for image drawing. Always alpha premultiplied. */
 			void SetColorAlphaPremultiplied(Vector4 col) {
+				// vale já (sprites 3D) e é repetida junto com o desenho 2D adiado
+				base->SetColorAlphaPremultiplied(col);
 				if (deferring)
 					deferred.push_back([this, col] { base->SetColorAlphaPremultiplied(col); });
-				else
-					base->SetColorAlphaPremultiplied(col);
 			}
 
 			void DrawFilledTriangle(const Vector2& v0, const Vector2& v1, const Vector2& v2) {

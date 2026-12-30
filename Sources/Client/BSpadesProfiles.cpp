@@ -36,9 +36,17 @@ namespace spades {
 			bool SlotHasWeapon(int profile, int weapon) {
 				const std::string dir =
 				  BSpadesSlotDir(profile) + "Models/Weapons/" + kWeaponNames[weapon] + "/";
-				return TeamFileExists(dir + "Weapon.kv6") ||
-				       TeamFileExists(dir + "WeaponNoMagazine.kv6") ||
-				       TeamFileExists(dir + "WeaponNoPump.kv6");
+				for (const char* file : {"Weapon.kv6", "WeaponNoMagazine.kv6", "WeaponNoMag.kv6",
+				                         "WeaponNoPump.kv6", "WeaponFP.kv6"}) {
+					if (TeamFileExists(dir + file))
+						return true;
+				}
+				// arma desenhada só com imagens (a shotgun do P9): script sem modelos
+				const std::string script =
+				  BSpadesSlotDir(profile) + "Scripts/Skin/" + kWeaponNames[weapon] + "/View.as";
+				return TeamFileExists(script) &&
+				       FileManager::ReadAllBytes(script.c_str()).find("Models/Weapons/") ==
+				         std::string::npos;
 			}
 
 			bool SlotIsEmpty(int profile) {
@@ -123,6 +131,9 @@ namespace spades {
 					if (TeamFileExists(path))
 						return path;
 				}
+				// sem modelo próprio: em terceira pessoa continua a arma P1 do time
+				return BSpadesWeaponModel(
+				  weapon, BSpadesProfileId(profile < kBSpadesProfiles ? 0 : 1, 1));
 			} else if (profile >= 0) { // P1: o padrão do time
 				const std::string path = dir + (profile < kBSpadesProfiles ? "TeamA/" : "TeamB/") + "Weapon.kv6";
 				const std::string file = BSpadesDefaultFile(path);

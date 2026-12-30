@@ -363,6 +363,7 @@ namespace spades {
 		protected Vector3 reflexSightPoint = Vector3(0.0F, 0.0F, 0.0F);
 		protected bool hasIronSight = false;
 		protected bool hasReflexSight = false;
+		protected bool keepTargetWhileAiming = false;
 
 		// Whether the reflex sight is the one aimed with: the player asks for
 		// it, and the weapon has one.
@@ -606,7 +607,7 @@ namespace spades {
 			Vector4 color = Vector4(1, 1, 1, 1);
 
 			// draw scope
-			if (AimDownSightStateSmooth > 0.99F) {
+			if (AimDownSightStateSmooth > 0.99F and not keepTargetWhileAiming) {
 				if (scopeType > 0) {
 					IntVector3 col;
 					col.x = cg_scopeColorR.IntValue;

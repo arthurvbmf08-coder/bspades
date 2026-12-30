@@ -126,15 +126,15 @@
 		}
 		
 		void AddToScene() {
-			Matrix4 mat = CreateScaleMatrix(0.010f);
+			Matrix4 mat = CreateScaleMatrix(0.0078f);
 			mat = GetViewWeaponMatrix() * mat;
 			
 			bool reloading = IsReloading;
 			float reload = ReloadProgress;
 			Vector3 leftHand, rightHand;
 			
-			leftHand = mat * Vector3(1.f, 6.f, 1.f);
-			rightHand = mat * Vector3(-5.f, -40.f, -20.f);
+			leftHand = mat * Vector3(1.f, 20.f, 16.f);
+			rightHand = mat * Vector3(0.f, -70.f, 22.f);
 			
 			Vector3 leftHand2 = mat * Vector3(5.f, -10.f, 4.f);
 			Vector3 leftHand3 = mat * Vector3(1.f, 6.f, -4.f);

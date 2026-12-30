@@ -109,7 +109,7 @@
 				("Models/Weapons/Shotgun/Sight2.kv6");
 				
 			@reddot = renderer.RegisterImage
-				("Gfx/DotSight.png"); 
+				("Gfx/White.tga"); 
 
 				
 			@fireSound = dev.RegisterSound
@@ -212,9 +212,9 @@
 				else {*/
 				// draw reddot image
 				float reddotOpacity = (AimDownSightState > 0.8f) ? AimDownSightState * 5.f - 4.f : 0.f;
-				renderer.ColorP = Vector4(reddotOpacity, reddotOpacity, reddotOpacity, 0.0f); // premultiplied alpha
+				renderer.ColorP = Vector4(reddotOpacity, reddotOpacity * 0.1f, reddotOpacity * 0.1f, reddotOpacity); // premultiplied alpha
 				
-				float sightSize = 0.019f;
+				float sightSize = 0.006f;
 				
 				// scale sight according to the fov value
 				float fov = cg_fov.FloatValue;
@@ -306,7 +306,6 @@
 		void AddToScene() 
 		{
 			Matrix4 mat = CreateScaleMatrix(0.020f)  * CreateTranslateMatrix(0.0, 5.0, 0.0);
-			renderer.DrawImage(reddot, Vector2((renderer.ScreenWidth - reddot.Width) * 1.0f, (renderer.ScreenHeight - reddot.Height) * 1.0f));
 			mat = GetViewWeaponMatrix() * mat;
 			
 			bool reloading = IsReloading;
