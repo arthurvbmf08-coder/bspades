@@ -1,0 +1,1168 @@
+diff --git a/Resources/Profiles/TeamA/P7/Scripts/Skin/Rifle/View.as b/Resources/Profiles/TeamA/P7/Scripts/Skin/Rifle/View.as
+index 16cf2274..bb10067a 100644
+--- a/Resources/Profiles/TeamA/P7/Scripts/Skin/Rifle/View.as
++++ b/Resources/Profiles/TeamA/P7/Scripts/Skin/Rifle/View.as
+@@ -120,15 +120,15 @@
+ 		}
+ 		
+ 		void AddToScene() {
+-			Matrix4 mat = CreateScaleMatrix(0.012f); // 0.033f
++			Matrix4 mat = CreateScaleMatrix(0.0092f); // 0.033f
+ 			mat = GetViewWeaponMatrix() * mat;
+ 			
+ 			bool reloading = IsReloading;
+ 			float reload = ReloadProgress;
+ 			Vector3 leftHand, rightHand;
+ 			
+-			leftHand = mat * Vector3(1.f, 6.f, 1.f);
+-			rightHand = mat * Vector3(0.f, -8.f, 2.f);
++			leftHand = mat * Vector3(1.f, 30.f, 22.f);
++			rightHand = mat * Vector3(0.f, -52.f, 22.f);
+ 			
+ 			Vector3 leftHand2 = mat * Vector3(5.f, -10.f, 4.f);
+ 			Vector3 leftHand3 = mat * Vector3(1.f, 6.f, -4.f);
+diff --git a/Resources/Profiles/TeamA/P7/Scripts/Skin/SMG/View.as b/Resources/Profiles/TeamA/P7/Scripts/Skin/SMG/View.as
+index b9eed8ab..7af220d2 100644
+--- a/Resources/Profiles/TeamA/P7/Scripts/Skin/SMG/View.as
++++ b/Resources/Profiles/TeamA/P7/Scripts/Skin/SMG/View.as
+@@ -126,15 +126,15 @@
+ 		}
+ 		
+ 		void AddToScene() {
+-			Matrix4 mat = CreateScaleMatrix(0.020f);
++			Matrix4 mat = CreateScaleMatrix(0.015f);
+ 			mat = GetViewWeaponMatrix() * mat;
+ 			
+ 			bool reloading = IsReloading;
+ 			float reload = ReloadProgress;
+ 			Vector3 leftHand, rightHand;
+ 			
+-			leftHand = mat * Vector3(1.f, 6.f, 1.f);
+-			rightHand = mat * Vector3(0.f, -8.f, 2.f);
++			leftHand = mat * Vector3(1.f, 30.f, 16.f);
++			rightHand = mat * Vector3(0.f, -28.f, 24.f);
+ 			
+ 			Vector3 leftHand2 = mat * Vector3(5.f, -10.f, 4.f);
+ 			Vector3 leftHand3 = mat * Vector3(1.f, 6.f, -4.f);
+diff --git a/Resources/Profiles/TeamA/P7/Scripts/Skin/Shotgun/View.as b/Resources/Profiles/TeamA/P7/Scripts/Skin/Shotgun/View.as
+index 6807568b..6b6c73fe 100644
+--- a/Resources/Profiles/TeamA/P7/Scripts/Skin/Shotgun/View.as
++++ b/Resources/Profiles/TeamA/P7/Scripts/Skin/Shotgun/View.as
+@@ -126,15 +126,15 @@
+ 		}
+ 		
+ 		void AddToScene() {
+-			Matrix4 mat = CreateScaleMatrix(0.010f);
++			Matrix4 mat = CreateScaleMatrix(0.0078f);
+ 			mat = GetViewWeaponMatrix() * mat;
+ 			
+ 			bool reloading = IsReloading;
+ 			float reload = ReloadProgress;
+ 			Vector3 leftHand, rightHand;
+ 			
+-			leftHand = mat * Vector3(1.f, 6.f, 1.f);
+-			rightHand = mat * Vector3(-5.f, -40.f, -20.f);
++			leftHand = mat * Vector3(1.f, 20.f, 16.f);
++			rightHand = mat * Vector3(0.f, -70.f, 22.f);
+ 			
+ 			Vector3 leftHand2 = mat * Vector3(5.f, -10.f, 4.f);
+ 			Vector3 leftHand3 = mat * Vector3(1.f, 6.f, -4.f);
+diff --git a/Resources/Profiles/TeamA/P9/Scripts/Skin/Rifle/View.as b/Resources/Profiles/TeamA/P9/Scripts/Skin/Rifle/View.as
+index b4e8b44e..d5573db6 100644
+--- a/Resources/Profiles/TeamA/P9/Scripts/Skin/Rifle/View.as
++++ b/Resources/Profiles/TeamA/P9/Scripts/Skin/Rifle/View.as
+@@ -44,8 +44,6 @@
+ 				("Models/Weapons/Rifle/Magazine.kv6");
+ 			@scopeModel = renderer.RegisterModel
+ 				("Models/Weapons/Rifle/Scope.kv6");
+-			@reflexImage = renderer.RegisterImage
+-				("Gfx/RifleSight.png");
+ 				
+ 			@fireSounds = dev.RegisterSound
+ 				("Sounds/Weapons/Rifle/Fire.wav");
+@@ -104,8 +102,14 @@
+ 		}
+ 		
+ 		void Draw2D() {
+-			if(AimDownSightState > 0.6)
++			if(AimDownSightState > 0.6) {
++				float size = renderer.ScreenHeight * 0.012f;
++				renderer.ColorP = Vector4(1.f, 0.1f, 0.1f, 1.f);
++				renderer.DrawImage(renderer.RegisterImage("Gfx/White.tga"),
++					AABB2((renderer.ScreenWidth - size * 0.35f) * 0.5f,
++						(renderer.ScreenHeight - size * 0.35f) * 0.5f, size * 0.35f, size * 0.35f));
+ 				return;
++			}
+ 			BasicViewWeapon::Draw2D();
+ 		}
+ 		
+@@ -142,11 +146,6 @@
+ 			param.matrix = sightMat;
+ 			renderer.AddModel(scopeModel, param);
+ 			
+-			// draw reflex image
+-			float reflexOpacity = (AimDownSightState > 0.8f) ? AimDownSightState * 5.f - 4.f : 0.f;
+-			Vector3 reflexPos = eyeMatrix * Vector3(0.f, 0.2f, 0.f);
+-			renderer.Color = Vector4(reflexOpacity, reflexOpacity, reflexOpacity, 0.f); // premultiplied alpha
+-			renderer.AddLongSprite(reflexImage, reflexPos, reflexPos, 0.004f);
+ 			
+ 			// magazine/reload action
+ 			mat *= CreateTranslateMatrix(0.f, 1.f, 1.f);
+diff --git a/Resources/Profiles/TeamA/P9/Scripts/Skin/SMG/View.as b/Resources/Profiles/TeamA/P9/Scripts/Skin/SMG/View.as
+index 67ed668f..1f1ff968 100644
+--- a/Resources/Profiles/TeamA/P9/Scripts/Skin/SMG/View.as
++++ b/Resources/Profiles/TeamA/P9/Scripts/Skin/SMG/View.as
+@@ -173,6 +173,13 @@
+ 		}
+ 
+ 		void Draw2D() {
++			if(AimDownSightState > 0.6 && AimDownSightStateSmooth > 0.95f) {
++				// pino fino: a ponta fica no centro da tela
++				float h = renderer.ScreenHeight;
++				renderer.ColorP = Vector4(0.02f, 0.02f, 0.02f, 1.f);
++				renderer.DrawImage(renderer.RegisterImage("Gfx/White.tga"),
++					AABB2((renderer.ScreenWidth - h * 0.003f) * 0.5f, h * 0.5f, h * 0.003f, h * 0.022f));
++			}
+ 			if(AimDownSightState > 0.6)
+ 				return;
+ 			BasicViewWeapon::Draw2D();
+diff --git a/Resources/Profiles/TeamB/P1/Scripts/Skin/Shotgun/View.as b/Resources/Profiles/TeamB/P1/Scripts/Skin/Shotgun/View.as
+index 22514977..7b35d427 100644
+--- a/Resources/Profiles/TeamB/P1/Scripts/Skin/Shotgun/View.as
++++ b/Resources/Profiles/TeamB/P1/Scripts/Skin/Shotgun/View.as
+@@ -109,7 +109,7 @@
+ 				("Models/Weapons/Shotgun/Sight2.kv6");
+ 				
+ 			@reddot = renderer.RegisterImage
+-				("Gfx/DotSight.png"); 
++				("Gfx/White.tga"); 
+ 
+ 				
+ 			@fireSound = dev.RegisterSound
+@@ -212,9 +212,9 @@
+ 				else {*/
+ 				// draw reddot image
+ 				float reddotOpacity = (AimDownSightState > 0.8f) ? AimDownSightState * 5.f - 4.f : 0.f;
+-				renderer.ColorP = Vector4(reddotOpacity, reddotOpacity, reddotOpacity, 0.0f); // premultiplied alpha
++				renderer.ColorP = Vector4(reddotOpacity, reddotOpacity * 0.1f, reddotOpacity * 0.1f, reddotOpacity); // premultiplied alpha
+ 				
+-				float sightSize = 0.019f;
++				float sightSize = 0.006f;
+ 				
+ 				// scale sight according to the fov value
+ 				float fov = cg_fov.FloatValue;
+@@ -306,7 +306,6 @@
+ 		void AddToScene() 
+ 		{
+ 			Matrix4 mat = CreateScaleMatrix(0.020f)  * CreateTranslateMatrix(0.0, 5.0, 0.0);
+-			renderer.DrawImage(reddot, Vector2((renderer.ScreenWidth - reddot.Width) * 1.0f, (renderer.ScreenHeight - reddot.Height) * 1.0f));
+ 			mat = GetViewWeaponMatrix() * mat;
+ 			
+ 			bool reloading = IsReloading;
+diff --git a/Resources/Profiles/TeamB/P3/Scripts/Skin/SMG/View.as b/Resources/Profiles/TeamB/P3/Scripts/Skin/SMG/View.as
+new file mode 100644
+index 00000000..0727db73
+--- /dev/null
++++ b/Resources/Profiles/TeamB/P3/Scripts/Skin/SMG/View.as
+@@ -0,0 +1,511 @@
++/*
++ Copyright (c) 2013 OpenSpades Developers
++ Modified by Paratrooper 2015
++ 
++ This file is part of OpenSpades.
++ 
++ OpenSpades is free software: you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation, either version 3 of the License, or
++ ( at your option ) any later version.
++ 
++ OpenSpades is distributed in the hope that it will be useful,
++ but WITHOUT ANY WARRANTY; without even the implied warranty of
++ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ GNU General Public License for more details.
++ 
++ You should have received a copy of the GNU General Public License
++ along with OpenSpades.  If not, see <http:// www.gnu.org/licenses/>.
++ 
++ */
++ 
++namespace spades {
++	class ViewSMGSkin: 
++				
++	IToolSkin, IViewToolSkin, IWeaponSkin,
++	BasicViewWeapon {
++		private AudioDevice@ audioDevice;
++		private Model@ gunModel;
++		private Model@ chargingHandleModel;
++		private Model@ magazineEmptyModel;
++		private Model@ magazineLoadedModel;
++		private Model@ sightsFrontModel;
++		private Model@ sightsPinModel;
++		private Model@ sightsReflexModel;
++
++		private AudioChunk@[] fireSounds( 4 );
++		private AudioChunk@ fireFarSound;
++		private AudioChunk@ fireStereoSound;
++		private AudioChunk@ reloadSound;
++		
++		private Image@ reflexRound;
++		private Image@[] muzzleFlashes( 20 );
++
++		// some important numbers
++		private float globalScale = 0.008f;											// scale of the weapon matrix
++		private Vector3 weaponPivot = Vector3( 4.5f, 40.f, 17.f );					// pivot of the weapon if viewed from slab6
++		private Vector3 sightOffset = Vector3( 4.5f, 98.f, -5.5f ) - weaponPivot;	// the position of the front sight with respect to the pivot of the gun
++		private float shootRand1 = GetRandom(); 									// random number every time the gun is fired, used for the random rotation in the Y-axis due to recoil
++		private float shootRand2 = GetRandom(); 									// random number every time the gun is fired, used for the random Y-axis translation due to recoil
++		private int flashTextureRand = GetRandom( muzzleFlashes.length );			// random number corresponding to the index of the muzzle flash's texture
++		private float flashRadiusRand = 0.4f + GetRandom() * 0.1f;					// 
++		private float flashRotationRand = GetRandom();
++
++		ViewSMGSkin( Renderer@ r, AudioDevice@ dev ) {
++			super( r );
++			@audioDevice = dev;
++			@gunModel = renderer.RegisterModel
++				( "Models/Weapons/SMG/WeaponNoMagazine.kv6" );
++			@chargingHandleModel = renderer.RegisterModel
++				( "Models/Weapons/SMG/ChargingHandle.kv6" );
++			@magazineEmptyModel = renderer.RegisterModel
++				( "Models/Weapons/SMG/MagazineEmpty.kv6" );
++			@magazineLoadedModel = renderer.RegisterModel
++				( "Models/Weapons/SMG/MagazineLoaded.kv6" );
++			@sightsFrontModel = renderer.RegisterModel
++				( "Models/Weapons/SMG/SightsFront.kv6" );
++			@sightsPinModel = renderer.RegisterModel
++				( "Models/Weapons/SMG/SightsPin.kv6" );
++			@sightsReflexModel = renderer.RegisterModel
++				( "Models/Weapons/SMG/SightsReflex.kv6" );
++				
++			@fireSounds[0] = dev.RegisterSound
++				( "Sounds/Weapons/SMG/FireLocal1.wav" );
++			@fireSounds[1] = dev.RegisterSound
++				( "Sounds/Weapons/SMG/FireLocal2.wav" );
++			@fireSounds[2] = dev.RegisterSound
++				( "Sounds/Weapons/SMG/FireLocal3.wav" );
++			@fireSounds[3] = dev.RegisterSound
++				( "Sounds/Weapons/SMG/FireLocal4.wav" );
++			@fireFarSound = dev.RegisterSound
++				( "Sounds/Weapons/SMG/FireFar.wav" );
++			@fireStereoSound = dev.RegisterSound
++				( "Sounds/Weapons/SMG/FireStereo.wav" );
++			@reloadSound = dev.RegisterSound
++				( "Sounds/Weapons/SMG/ReloadLocal.wav" );
++			
++			@reflexRound = renderer.RegisterImage
++				( "Gfx/ReflexRound.png" );
++			
++			for ( uint i = 0; i < 20; i++ ) {
++				string dir = "Gfx/Flash/Weapons/SMG/";
++				dir += i / 100; 			// hundreds
++				dir += i % 100 / 10;		// tens
++				dir += i % 10;				// units
++				dir += ".png";
++				@muzzleFlashes[i] = renderer.RegisterImage( dir );
++			}
++		}
++		
++		void Update( float dt ) {
++			// dTime = dt;
++			BasicViewWeapon::Update( dt );
++		}
++		
++		void WeaponFired() {
++			BasicViewWeapon::WeaponFired();
++
++			shootRand1 = Mix( shootRand1, GetRandom(), 0.6f );
++			shootRand2 = GetRandom();
++
++			flashTextureRand = GetRandom( muzzleFlashes.length );
++			flashRadiusRand = GetRandom();
++			flashRotationRand = GetRandom();
++			
++			if ( !IsMuted ) {
++				Vector3 origin = Vector3( 0.4f, -0.3f, 0.5f );
++				AudioParam param;
++				param.volume = 8.f;
++				audioDevice.PlayLocal( fireSounds[GetRandom( fireSounds.length )], origin, param );
++				
++				param.volume = 4.f;
++				audioDevice.PlayLocal( fireFarSound, origin, param );
++				param.volume = 1.f;
++				audioDevice.PlayLocal( fireStereoSound, origin, param );
++			}	
++		}
++		
++		void ReloadingWeapon() {
++			if ( !IsMuted ) {
++				Vector3 origin = Vector3( 0.4f, -0.3f, 0.5f );
++				AudioParam param;
++				param.volume = 0.2f;
++				audioDevice.PlayLocal( reloadSound, origin, param );
++			}
++		}
++		
++		float GetZPos() {
++			float zOffset = 0.2f;
++			return zOffset + AimDownSightStateSmooth * ( -sightOffset.z * globalScale - zOffset );
++		}
++		
++		float rad( float deg ) {
++			return PiF * deg/180.f;
++		}
++		
++		Matrix4 SimpleRotate( Vector3 rot ) {
++			Matrix4 rotMatrix = CreateRotateMatrix( Vector3( 1.f, 0.f, 0.f ), rot.x );
++			rotMatrix *= CreateRotateMatrix( Vector3( 0.f, 1.f, 0.f ), rot.y );
++			rotMatrix *= CreateRotateMatrix( Vector3( 0.f, 0.f, 1.f ), rot.z );
++			return rotMatrix;
++		}
++		
++		Matrix4 GetShootRecoilMatrix() {
++			Matrix4 mat;
++			float per = GetLocalFireVibration(); // jumps to 1 immediately after firing, down to 0 after cooling down
++			float peak = 0.8; // peak of the recoil anim
++			per /= ( per > peak ) ? ( 1 - peak ) : ( peak );
++				
++			per = sin( per * PiF * 0.5f ); // ditto, but with some sin easing
++			mat *= SimpleRotate( Vector3( 0.f, rad( ( shootRand1 - 0.5f ) * 2.f * 3.f ) , 0.f ) * per );
++			mat *= CreateTranslateMatrix( Vector3( 0.f, -1 - shootRand2/2, 0.f ) * 0.01 * per );
++			Vector3 tilt = Vector3( rad( -1.f ), 0.f, 0.f );
++			
++			mat *= SimpleRotate( tilt * per );
++			return mat;
++		}
++		
++		Matrix4 GetMovementSwingMatrix() {
++			Matrix4 mat;
++			mat *= SimpleRotate( Vector3( rad( 10.f ), 0.f, 0.f ) * swing.z/( 0.05f ));
++			mat *= CreateTranslateMatrix( Vector3( swing.x, swing.y/2, 0 ));
++			//mat *= SimpleRotate( Vector3( 0.f, rad( 10.f ) * swing.x/( 0.05f ), 0.f ));
++			return mat;
++		}
++		
++		Matrix4 GetViewWeaponMatrixWithRotation( Matrix4 rot ) {
++			Matrix4 mat;
++			mat *= GetShootRecoilMatrix();
++			mat *= GetMovementSwingMatrix();
++			if ( sprintState > 0.f ) {
++				float per = sprintState;
++				per *= per;
++				mat *= SimpleRotate( Vector3( 0.f, 0.f, rad( -30.f )) * per );
++				mat *= SimpleRotate( Vector3( rad( 10.f ), 0.f, 0.f ) * per );
++			}
++			
++			if ( raiseState < 1.f ) {
++				float putdown = 1.f - raiseState;
++				putdown = putdown * putdown;
++				mat *= SimpleRotate( Vector3( 0.f, 0.f, rad( -30.f )) * putdown );
++				mat *= SimpleRotate( Vector3( rad( 80.f ), 0.f, 0.f ) * putdown ); 
++			}
++			
++			Vector3 trans = Vector3( 0.f, 0.f, 0.f );
++			trans += Vector3( -0.1f * ( 1 - AimDownSightStateSmooth ) , 0.2f, GetZPos() );
++			trans = Mix( trans, trans + Vector3( 0.f, -0.1f, 0.f ), AimDownSightStateSmooth );
++			mat *= CreateTranslateMatrix( trans );
++			mat *= rot;
++			
++			return mat;
++		}
++
++		Matrix4 AdjustToAlignSight( Matrix4 mat, Vector3 sightPos, float fade ) {
++			Vector3 p = mat * sightPos;
++			mat = CreateRotateMatrix( Vector3( 0.f, 0.f, 1.f ), atan( p.x / p.y ) * fade ) * mat;
++			mat = CreateRotateMatrix( Vector3( -1.f, 0.f, 0.f ), atan( p.z / p.y ) * fade ) * mat;
++			return mat;
++		}
++		
++		void Draw2D() {
++			if ( AimDownSightStateSmooth > 0.8 )
++				return;
++			BasicViewWeapon::Draw2D();
++		}
++		
++		Vector3 V3QuickMix( Vector3 v0, Vector3 v1, float current, float start, float end ) {
++			return Mix( v0, v1, SmoothStep( ( current-start ) / ( end-start ) ) );
++		}
++		void AddToScene() {
++			bool reloading = IsReloading;
++			float reload = ReloadProgress;
++			reload *= 2.5f;
++			float aiming = AimDownSightStateSmooth;
++			if ( reloading ) {
++				aiming *= ( ( reload < 0.5f ) ? ( 1 - ( reload / 0.5f ) ) :
++				( reload >= 0.5f && reload < 2.f ) ? ( 0 ) :
++				( ( reload - 2.f ) / 0.5f ) ); 
++			}
++			
++			aiming *= aiming;
++			
++			Vector3 weaponRot = Vector3( 0.f, 0.f, 0.f );
++			
++			Vector3[] rotTimeline = {weaponRot, // protip: jostle the y-axis and z-axis realistically a bit every frame you get to make it look realistic
++				Vector3( rad( -8.f ) , rad( 10.f ), 0.f ), // lhand goes to mag
++				Vector3( rad( -24.f ) , rad( 20.f ), 0.f ), // lhand pulls mag out of the well and goes down
++				Vector3( rad( -16.f ), rad( 20.f ), 0.f ), // lhand stays down for a bit
++				Vector3( rad( -8.f ), rad( 18.f ), 0.f ), // lhand rises up with new mag to the well
++				Vector3( rad( -16.f ), rad( 18.f ), 0.f ), // lhand pulls down slightly
++				Vector3( rad( -12.f ), rad( 18.f ), 0.f ), // lhand sharply taps mag in place
++				Vector3( rad( -16.f ), rad( 14.f ), 0.f ), // lhand keeps hand on mag
++				Vector3( rad( -20.f ), rad( 10.f ), 0.f ), // lhand moves to chaging handle
++				Vector3( rad( -24.f ), rad( 6.f ), 0.f ), // lhand keeps hand at charging handle for a bit
++				Vector3( rad( -28.f ), rad( 8.f ), 0.f ), // lhand pulls charging handle back 
++				Vector3( rad( -28.f ), rad( 6.f ), 0.f ), // lhand keeps charging handle back 
++				Vector3( rad( -12.f ), rad( 4.f ), 0.f ), // lhand guides charging hande back in place
++			weaponRot}; // return to normal
++			
++			if ( reloading ) {
++				if ( reload < 0.1f )
++					weaponRot = V3QuickMix( rotTimeline[0], rotTimeline[1], reload, 0.f, 0.1f );
++				else if ( reload < 0.4 )
++					weaponRot = V3QuickMix( rotTimeline[1], rotTimeline[2], reload, 0.1f, 0.4f );
++				else if ( reload < 0.7 )
++					weaponRot = V3QuickMix( rotTimeline[2], rotTimeline[3], reload, 0.4f, 0.7f );
++				else if ( reload < 1.0 )
++					weaponRot = V3QuickMix( rotTimeline[3], rotTimeline[4], reload, 0.7f, 1.0f );
++				else if ( reload < 1.2 )
++					weaponRot = V3QuickMix( rotTimeline[4], rotTimeline[5], reload, 1.0f, 1.2f );
++				else if ( reload < 1.25 )
++					weaponRot = V3QuickMix( rotTimeline[5], rotTimeline[6], reload, 1.2f, 1.25f );
++				else if ( reload < 1.4 )
++					weaponRot = V3QuickMix( rotTimeline[6], rotTimeline[7], reload, 1.25f, 1.4f );
++				else if ( reload < 1.7 )
++					weaponRot = V3QuickMix( rotTimeline[7], rotTimeline[8], reload, 1.4f, 1.7f );
++				else if ( reload < 1.8 )
++					weaponRot = V3QuickMix( rotTimeline[8], rotTimeline[9], reload, 1.7f, 1.8f );
++				else if ( reload < 2.0 )
++					weaponRot = V3QuickMix( rotTimeline[9], rotTimeline[10], reload, 1.8f, 2.0f );
++				else if ( reload < 2.1 )
++					weaponRot = V3QuickMix( rotTimeline[10], rotTimeline[11], reload, 2.0f, 2.1f );
++				else if ( reload < 2.3 )
++					weaponRot = V3QuickMix( rotTimeline[11], rotTimeline[12], reload, 2.1f, 2.3f );
++				else if ( reload < 2.5 )
++					weaponRot = V3QuickMix( rotTimeline[12], rotTimeline[13], reload, 2.3f, 2.5f );
++				else // if ( reload >= 2.5 )
++					weaponRot = rotTimeline[0];
++			}
++
++			Matrix4 rot = SimpleRotate( weaponRot );
++			Matrix4 mat = CreateScaleMatrix( globalScale );
++			mat = GetViewWeaponMatrixWithRotation( rot ) * mat;
++			mat = AdjustToAlignSight( mat, sightOffset, aiming );
++
++			Vector3 leftHand, rightHand;
++			leftHand = mat * ( Vector3( 7.f, 94.f, 24.f ) - weaponPivot );
++			rightHand = mat * ( Vector3( 4., 34.f, 26.f ) - weaponPivot );
++
++			Vector3[] lhTimeline = {leftHand,
++				mat * ( Vector3( 7.5f, 86.f, 57.f ) - weaponPivot ), // lhand goes to mag
++				mat * ( Vector3( 7.5f, 60.f, 140.f ) - weaponPivot ), // lhand pulls mag out of the well and goes down
++				mat * ( Vector3( 7.5f, 60.f, 140.f ) - weaponPivot ), // lhand stays down for a bit
++				mat * ( Vector3( 7.5f, 86.f, 57.f ) - weaponPivot ), // lhand rises up with new mag to the well
++				mat * ( Vector3( 5.5f, 82.f, 79.f ) - weaponPivot ), // lhand pulls down slightly
++				mat * ( Vector3( 5.5f, 82.f, 61.f ) - weaponPivot ), // lhand sharply taps mag in place
++				mat * ( Vector3( 5.5f, 82.f, 61.f ) - weaponPivot ), // lhand keeps hand on mag
++				mat * ( Vector3( 18.f, 74.f, 12.f ) - weaponPivot ), // lhand moves to chaging handle
++				mat * ( Vector3( 18.f, 74.f, 12.f ) - weaponPivot ), // lhand keeps hand at charging handle for a bit
++				mat * ( Vector3( 18.f, 60.f, 12.f ) - weaponPivot ), // lhand pulls charging handle back 
++				mat * ( Vector3( 18.f, 60.f, 12.f ) - weaponPivot ), // lhand keeps charging handle back 
++				mat * ( Vector3( 18.f, 74.f, 12.f ) - weaponPivot ), // lhand guides charging hande back in place
++			leftHand}; // return to normal
++			
++			if ( reloading ) {
++				if ( reload < 0.1f )
++					leftHand = V3QuickMix( lhTimeline[0], lhTimeline[1], reload, 0.f, 0.1f );
++				else if ( reload < 0.4 )
++					leftHand = V3QuickMix( lhTimeline[1], lhTimeline[2], reload, 0.1f, 0.4f );
++				else if ( reload < 0.7 )
++					leftHand = V3QuickMix( lhTimeline[2], lhTimeline[3], reload, 0.4f, 0.7f );
++				else if ( reload < 1.0 )
++					leftHand = V3QuickMix( lhTimeline[3], lhTimeline[4], reload, 0.7f, 1.0f );
++				else if ( reload < 1.2 )
++					leftHand = V3QuickMix( lhTimeline[4], lhTimeline[5], reload, 1.0f, 1.2f );
++				else if ( reload < 1.25 )
++					leftHand = V3QuickMix( lhTimeline[5], lhTimeline[6], reload, 1.2f, 1.25f );
++				else if ( reload < 1.4 )
++					leftHand = V3QuickMix( lhTimeline[6], lhTimeline[7], reload, 1.25f, 1.4f );
++				else if ( reload < 1.7 )
++					leftHand = V3QuickMix( lhTimeline[7], lhTimeline[8], reload, 1.4f, 1.7f );
++				else if ( reload < 1.8 )
++					leftHand = V3QuickMix( lhTimeline[8], lhTimeline[9], reload, 1.7f, 1.8f );
++				else if ( reload < 2.0 )
++					leftHand = V3QuickMix( lhTimeline[9], lhTimeline[10], reload, 1.8f, 2.0f );
++				else if ( reload < 2.1 )
++					leftHand = V3QuickMix( lhTimeline[10], lhTimeline[11], reload, 2.0f, 2.1f );
++				else if ( reload < 2.3 )
++					leftHand = V3QuickMix( lhTimeline[11], lhTimeline[12], reload, 2.1f, 2.3f );
++				else if ( reload < 2.5 )
++					leftHand = V3QuickMix( lhTimeline[12], lhTimeline[13], reload, 2.3f, 2.5f );
++				else // if ( reload >= 2.5 )
++					leftHand = lhTimeline[0];
++			}
++									
++			// Model Rendering
++			// draw weapon body
++			ModelRenderParam param;
++			Matrix4 weapMatrix = eyeMatrix * mat;
++			param.matrix = weapMatrix;
++			param.depthHack = true;
++			renderer.AddModel( gunModel, param );
++			
++			// draw sights
++			// front + barrel
++			Matrix4 alignMat = weapMatrix;
++			alignMat *= CreateTranslateMatrix( Vector3( 4.5f, 105.f, -4.0f ) - weaponPivot );
++			alignMat *= CreateScaleMatrix( 0.25f );
++			param.matrix = alignMat;
++			renderer.AddModel( sightsFrontModel, param ); 
++			
++			// pin
++			alignMat *= CreateScaleMatrix( 0.25f );
++			param.matrix = alignMat;
++			renderer.AddModel( sightsPinModel, param );
++	
++			// reflex
++			alignMat = weapMatrix;
++			alignMat *= CreateTranslateMatrix( Vector3( 4.5f, 44.f, -5.0f ) - weaponPivot );
++			alignMat *= CreateScaleMatrix( 0.125f );
++			param.matrix = alignMat;
++			renderer.AddModel( sightsReflexModel, param ); 
++			
++			// draw charging handle
++			alignMat = weapMatrix;
++			float charging = 0.f;
++			float ready = ReadyState;
++			
++			// charging sequence
++			if ( !reloading ) {
++				if ( ready >= 0.8f ) {
++					charging = 0.f;
++				}
++				else if ( ready < 0.3f ) {
++					charging = ready * 1.f/0.3f;
++					charging = ( ready/0.3f ) * ( ready/0.3f - 2 ) * -1.f; // quad out
++				}
++				else {// if ( ready < 0.8f )
++					charging = 1.f - ( ready - 0.3f ) * 1.f/0.5f; // linear 
++				}
++			}
++			else {
++				if ( reload < 1.8f ) {
++					charging = 0.f;
++				}
++				else if ( reload < 2.0f ) {
++					charging = ( reload - 1.8f ) / ( 2.0f - 1.8f );
++				}
++				else if ( reload < 2.1f ) {
++					charging = 1.f;
++				}
++				else if ( reload < 2.3f ) {
++					charging = 1.f - ( ( reload - 2.1f ) / ( 2.3f - 2.1f ));
++				}
++				else 
++				{
++					charging = 0.f;
++				}
++			}
++			
++			alignMat *= CreateTranslateMatrix( Vector3( 6.5f, 62.5f, 5.5f ) - weaponPivot );
++			alignMat *= CreateTranslateMatrix( 0.f, -11.9f * charging, -0.0f );
++			alignMat *= CreateScaleMatrix( 0.25f );
++			param.matrix = alignMat;
++			renderer.AddModel( chargingHandleModel, param ); // charging handle
++			
++			// magazine
++			alignMat = weapMatrix;
++			alignMat *= CreateTranslateMatrix( Vector3( 4.5f, 59.f, 14.5f ) - weaponPivot );
++			
++			// magazine sequence
++			float magy = 0.f;	
++			float magz = 0.f;	
++			if ( reloading ) {
++				if ( reload < 0.1f ) {
++					magz = 0.f;
++					magz = magy;
++				}
++				else if ( reload < 0.4f ) {
++					magy = ( reload - 0.1f ) / ( 0.4f - 0.1f );
++					magz = magy;
++				}
++				else if ( reload < 0.7f ) {
++					magy = 1.f;
++					magz = magy;
++				}
++				else if ( reload < 1.f ) {
++					magy = 1.f - ( ( reload - 0.7f ) / ( 1.0f - 0.7f ));
++					magz = 1.f - ( ( reload - 0.7f ) / ( 1.0f - 0.7f ) * 47.f/50.f );
++				}
++				else if ( reload < 1.2f ) {
++					magy = 0.f;
++					magz = 1.f - 47.f/50.f;
++				}
++				else if ( reload < 1.25 ) {
++					magy = 0;
++					magz = 1.f - ( 47.f/50.f + ( reload - 1.2f ) / ( 1.25f - 1.2f ) * 3.f/50.f );
++				}
++				else {
++					magy = 0.f;
++					magz = 0.f;
++				}
++			}
++
++			alignMat *= CreateTranslateMatrix( Vector3( 0.f, -44.f * magy, 50.f * magz ));
++			alignMat *= CreateScaleMatrix( 0.48f ); // just a bit below 0.5 because it overlaps with the gun model otherwise
++			param.matrix = alignMat;
++			if ( reloading ) {
++				if ( reload < 0.7f )
++					renderer.AddModel( magazineEmptyModel, param );
++				else if ( reload < 1.f )
++					renderer.AddModel( magazineLoadedModel, param );
++				else
++					renderer.AddModel( magazineEmptyModel, param );
++			}
++			else
++				renderer.AddModel( magazineEmptyModel, param );
++			
++			// hands
++			LeftHandPosition = leftHand;
++			RightHandPosition = rightHand;
++			
++			double distance_from_camera = ( weapMatrix * sightOffset - eyeMatrix.GetOrigin() ).Length;
++			
++			if ( aiming >= 0.8f ) {
++				renderer.ColorP = Vector4( 1.f, 0.f, 0.f, 0.f );
++				renderer.AddSprite( reflexRound, weapMatrix * sightOffset, 0.1f, 0.f );	
++				renderer.ColorP = Vector4( 1.f, 1.f, 1.f, 0.f );
++				renderer.AddSprite( reflexRound, weapMatrix * sightOffset, 0.1f, 0.f );	
++			}
++			
++			if ( ready < 0.04 * 9 ) { // muzzle flash appears for 0.04 seconds ( at least 2 frames @ 30 fps or 3 frames @ 60 fps to solve screen tearing
++				renderer.ColorP = Vector4( 1.f, 0.7f, 0.4f, 0.f );
++				float flashOffset = 120.f;
++				ConfigItem r_softSprites("r_softParticles");
++				if ( r_softSprites.IntValue > 0 )
++					flashOffset = 200.f;
++				renderer.AddSprite( muzzleFlashes[flashTextureRand], weapMatrix * ( Vector3( 4.5f, flashOffset, 5.5f ) - weaponPivot ), 0.4f + flashRadiusRand * 0.1f, flashRotationRand * PiF * 2);
++			}
++		}
++	}
++	
++	IWeaponSkin@ CreateViewSMGSkin( Renderer@ r, AudioDevice@ dev ) {
++		return ViewSMGSkin( r, dev );
++	}
++}
++/*
++array<float> reloadTimeline = {0.f,
++			0.1f, // lhand goes to mag
++			0.4f, // lhand pulls mag out of the well and goes down
++			0.7f, // lhand stays down for a bit
++			1.0f, // lhand rises up with new mag to the well
++			1.2f, // lhand pulls down slightly
++			1.25f, // lhand sharply taps mag in place
++			1.4f, // lhand keeps hand on mag
++			1.7f, // lhand moves to chaging handle
++			1.8f, // lhand keeps hand at charging handle for a bit
++			2.0f, // lhand pulls charging handle back 
++			2.1f, // lhand keeps charging handle back 
++			2.3f, // lhand guides charging hande back in place
++			2.5f}; // return to normal
++*/
++
++/* if ( reloading ) {
++	for ( uint i = 1; i < reloadTimeline.length; i++ ) {
++		if ( reload < reloadTimeline[i] ) {
++			float per = ( reload - reloadTimeline[i - 1] ) / ( reloadTimeline[i] - reloadTimeline[i - 1] );
++			weaponRot = Mix( rotTimeline[i - 1], rotTimeline[i], SmoothStep( per ));
++			break;
++		}
++	}
++} */
+\ No newline at end of file
+diff --git a/Resources/Profiles/TeamB/P7/Scripts/Skin/Rifle/View.as b/Resources/Profiles/TeamB/P7/Scripts/Skin/Rifle/View.as
+index 16cf2274..bb10067a 100644
+--- a/Resources/Profiles/TeamB/P7/Scripts/Skin/Rifle/View.as
++++ b/Resources/Profiles/TeamB/P7/Scripts/Skin/Rifle/View.as
+@@ -120,15 +120,15 @@
+ 		}
+ 		
+ 		void AddToScene() {
+-			Matrix4 mat = CreateScaleMatrix(0.012f); // 0.033f
++			Matrix4 mat = CreateScaleMatrix(0.0092f); // 0.033f
+ 			mat = GetViewWeaponMatrix() * mat;
+ 			
+ 			bool reloading = IsReloading;
+ 			float reload = ReloadProgress;
+ 			Vector3 leftHand, rightHand;
+ 			
+-			leftHand = mat * Vector3(1.f, 6.f, 1.f);
+-			rightHand = mat * Vector3(0.f, -8.f, 2.f);
++			leftHand = mat * Vector3(1.f, 30.f, 22.f);
++			rightHand = mat * Vector3(0.f, -52.f, 22.f);
+ 			
+ 			Vector3 leftHand2 = mat * Vector3(5.f, -10.f, 4.f);
+ 			Vector3 leftHand3 = mat * Vector3(1.f, 6.f, -4.f);
+diff --git a/Resources/Profiles/TeamB/P7/Scripts/Skin/SMG/View.as b/Resources/Profiles/TeamB/P7/Scripts/Skin/SMG/View.as
+index b9eed8ab..7af220d2 100644
+--- a/Resources/Profiles/TeamB/P7/Scripts/Skin/SMG/View.as
++++ b/Resources/Profiles/TeamB/P7/Scripts/Skin/SMG/View.as
+@@ -126,15 +126,15 @@
+ 		}
+ 		
+ 		void AddToScene() {
+-			Matrix4 mat = CreateScaleMatrix(0.020f);
++			Matrix4 mat = CreateScaleMatrix(0.015f);
+ 			mat = GetViewWeaponMatrix() * mat;
+ 			
+ 			bool reloading = IsReloading;
+ 			float reload = ReloadProgress;
+ 			Vector3 leftHand, rightHand;
+ 			
+-			leftHand = mat * Vector3(1.f, 6.f, 1.f);
+-			rightHand = mat * Vector3(0.f, -8.f, 2.f);
++			leftHand = mat * Vector3(1.f, 30.f, 16.f);
++			rightHand = mat * Vector3(0.f, -28.f, 24.f);
+ 			
+ 			Vector3 leftHand2 = mat * Vector3(5.f, -10.f, 4.f);
+ 			Vector3 leftHand3 = mat * Vector3(1.f, 6.f, -4.f);
+diff --git a/Resources/Profiles/TeamB/P7/Scripts/Skin/Shotgun/View.as b/Resources/Profiles/TeamB/P7/Scripts/Skin/Shotgun/View.as
+index 6807568b..6b6c73fe 100644
+--- a/Resources/Profiles/TeamB/P7/Scripts/Skin/Shotgun/View.as
++++ b/Resources/Profiles/TeamB/P7/Scripts/Skin/Shotgun/View.as
+@@ -126,15 +126,15 @@
+ 		}
+ 		
+ 		void AddToScene() {
+-			Matrix4 mat = CreateScaleMatrix(0.010f);
++			Matrix4 mat = CreateScaleMatrix(0.0078f);
+ 			mat = GetViewWeaponMatrix() * mat;
+ 			
+ 			bool reloading = IsReloading;
+ 			float reload = ReloadProgress;
+ 			Vector3 leftHand, rightHand;
+ 			
+-			leftHand = mat * Vector3(1.f, 6.f, 1.f);
+-			rightHand = mat * Vector3(-5.f, -40.f, -20.f);
++			leftHand = mat * Vector3(1.f, 20.f, 16.f);
++			rightHand = mat * Vector3(0.f, -70.f, 22.f);
+ 			
+ 			Vector3 leftHand2 = mat * Vector3(5.f, -10.f, 4.f);
+ 			Vector3 leftHand3 = mat * Vector3(1.f, 6.f, -4.f);
+diff --git a/Resources/Profiles/TeamB/P9/Scripts/Skin/Rifle/View.as b/Resources/Profiles/TeamB/P9/Scripts/Skin/Rifle/View.as
+index b4e8b44e..64a6c3f2 100644
+--- a/Resources/Profiles/TeamB/P9/Scripts/Skin/Rifle/View.as
++++ b/Resources/Profiles/TeamB/P9/Scripts/Skin/Rifle/View.as
+@@ -44,8 +44,6 @@
+ 				("Models/Weapons/Rifle/Magazine.kv6");
+ 			@scopeModel = renderer.RegisterModel
+ 				("Models/Weapons/Rifle/Scope.kv6");
+-			@reflexImage = renderer.RegisterImage
+-				("Gfx/RifleSight.png");
+ 				
+ 			@fireSounds = dev.RegisterSound
+ 				("Sounds/Weapons/Rifle/Fire.wav");
+@@ -104,8 +102,7 @@
+ 		}
+ 		
+ 		void Draw2D() {
+-			if(AimDownSightState > 0.6)
+-				return;
++			keepTargetWhileAiming = true;
+ 			BasicViewWeapon::Draw2D();
+ 		}
+ 		
+@@ -142,11 +139,6 @@
+ 			param.matrix = sightMat;
+ 			renderer.AddModel(scopeModel, param);
+ 			
+-			// draw reflex image
+-			float reflexOpacity = (AimDownSightState > 0.8f) ? AimDownSightState * 5.f - 4.f : 0.f;
+-			Vector3 reflexPos = eyeMatrix * Vector3(0.f, 0.2f, 0.f);
+-			renderer.Color = Vector4(reflexOpacity, reflexOpacity, reflexOpacity, 0.f); // premultiplied alpha
+-			renderer.AddLongSprite(reflexImage, reflexPos, reflexPos, 0.004f);
+ 			
+ 			// magazine/reload action
+ 			mat *= CreateTranslateMatrix(0.f, 1.f, 1.f);
+diff --git a/Resources/Profiles/TeamB/P9/Scripts/Skin/SMG/View.as b/Resources/Profiles/TeamB/P9/Scripts/Skin/SMG/View.as
+index 67ed668f..1f1ff968 100644
+--- a/Resources/Profiles/TeamB/P9/Scripts/Skin/SMG/View.as
++++ b/Resources/Profiles/TeamB/P9/Scripts/Skin/SMG/View.as
+@@ -173,6 +173,13 @@
+ 		}
+ 
+ 		void Draw2D() {
++			if(AimDownSightState > 0.6 && AimDownSightStateSmooth > 0.95f) {
++				// pino fino: a ponta fica no centro da tela
++				float h = renderer.ScreenHeight;
++				renderer.ColorP = Vector4(0.02f, 0.02f, 0.02f, 1.f);
++				renderer.DrawImage(renderer.RegisterImage("Gfx/White.tga"),
++					AABB2((renderer.ScreenWidth - h * 0.003f) * 0.5f, h * 0.5f, h * 0.003f, h * 0.022f));
++			}
+ 			if(AimDownSightState > 0.6)
+ 				return;
+ 			BasicViewWeapon::Draw2D();
+diff --git a/Resources/Scripts/Skin/BasicViewWeapon.as b/Resources/Scripts/Skin/BasicViewWeapon.as
+index f29abc8f..519c2d2f 100644
+--- a/Resources/Scripts/Skin/BasicViewWeapon.as
++++ b/Resources/Scripts/Skin/BasicViewWeapon.as
+@@ -363,6 +363,7 @@ namespace spades {
+ 		protected Vector3 reflexSightPoint = Vector3(0.0F, 0.0F, 0.0F);
+ 		protected bool hasIronSight = false;
+ 		protected bool hasReflexSight = false;
++		protected bool keepTargetWhileAiming = false;
+ 
+ 		// Whether the reflex sight is the one aimed with: the player asks for
+ 		// it, and the weapon has one.
+@@ -606,7 +607,7 @@ namespace spades {
+ 			Vector4 color = Vector4(1, 1, 1, 1);
+ 
+ 			// draw scope
+-			if (AimDownSightStateSmooth > 0.99F) {
++			if (AimDownSightStateSmooth > 0.99F and not keepTargetWhileAiming) {
+ 				if (scopeType > 0) {
+ 					IntVector3 col;
+ 					col.x = cg_scopeColorR.IntValue;
+diff --git a/Resources/Scripts/Skin/Classic/Rifle.as b/Resources/Scripts/Skin/Classic/Rifle.as
+index 117b77b8..fae7f0e0 100644
+--- a/Resources/Scripts/Skin/Classic/Rifle.as
++++ b/Resources/Scripts/Skin/Classic/Rifle.as
+@@ -15,6 +15,7 @@ namespace spades {
+ 
+ 		private float gunScale;
+ 		private float globalScale;
++		private bool hipAim;
+ 
+ 		ClassicViewRifleSkin(Renderer@ r, AudioDevice@ dev) {
+ 			super(r);
+@@ -34,7 +35,9 @@ namespace spades {
+ 
+ 			@scopeImage = renderer.RegisterImage("Gfx/Rifle.png");
+ 
+-			hasIronSight = true;
++			hipAim = BSpadesClassicHipAim();
++			hasIronSight = !hipAim;
++			keepTargetWhileAiming = hipAim;
+ 			ironSightPoint = Vector3(0.0F, 16.0F, BSpadesClassicSightHeight()) * globalScale;
+ 		}
+ 
+@@ -60,13 +63,18 @@ namespace spades {
+ 		}
+ 
+ 		void AddToScene() {
+-			if (cg_pngScope.BoolValue and AimDownSightStateSmooth > 0.99F) {
++			if (!hipAim and cg_pngScope.BoolValue and AimDownSightStateSmooth > 0.99F) {
+ 				LeftHandPosition = Vector3(0.0F, 0.0F, 0.0F);
+ 				RightHandPosition = Vector3(0.0F, 0.0F, 0.0F);
+ 				return;
+ 			}
+ 
+ 			Matrix4 mat = AlignToSight(GetViewWeaponMatrix()) * CreateScaleMatrix(globalScale);
++			if (hipAim) {
++				// continua como na cintura, um pouco mais baixa
++				float aim = AimDownSightStateSmooth;
++				mat = CreateTranslateMatrix(Vector3(-0.09F * aim, 0.0F, 0.1F * aim)) * mat;
++			}
+ 			Vector3 leftHand = mat * Vector3(1.0F, 6.0F, 1.0F);
+ 			Vector3 rightHand = mat * Vector3(0.0F, -8.0F, 2.0F);
+ 
+@@ -74,14 +82,16 @@ namespace spades {
+ 			param.depthHack = true;
+ 			Matrix4 weapMatrix = eyeMatrix * mat;
+ 
+-			param.matrix = weapMatrix * CreateScaleMatrix(gunScale);
++			param.matrix = weapMatrix * CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+ 			renderer.AddModel(gunModel, param);
+ 
+ 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0125F, -8.0F, -4.5F) * CreateScaleMatrix(0.025F);
+-			renderer.AddModel(sightModel1, param);
++			if (!hipAim or AimDownSightStateSmooth < 0.5F)
++				renderer.AddModel(sightModel1, param);
+ 
+ 			param.matrix = weapMatrix * CreateTranslateMatrix(0.025F, 16.0F, -4.6F) * CreateScaleMatrix(0.05F);
+-			renderer.AddModel(sightModel2, param);
++			if (!hipAim or AimDownSightStateSmooth < 0.5F)
++				renderer.AddModel(sightModel2, param);
+ 
+ 			// carregador: sai e volta durante a recarga
+ 			float drop = 0.0F;
+@@ -94,7 +104,7 @@ namespace spades {
+ 				leftHand = Mix(leftHand, mat * Vector3(0.0F, 3.0F, 5.0F + drop * 15.0F), Min(drop * 3.0F, 1.0F));
+ 			}
+ 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0F, 0.0F, drop * 20.0F)
+-				* CreateScaleMatrix(gunScale);
++				* CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+ 			renderer.AddModel(magazineModel, param);
+ 
+ 			LeftHandPosition = leftHand;
+diff --git a/Resources/Scripts/Skin/Classic/SMG.as b/Resources/Scripts/Skin/Classic/SMG.as
+index 7c498f02..eee70e08 100644
+--- a/Resources/Scripts/Skin/Classic/SMG.as
++++ b/Resources/Scripts/Skin/Classic/SMG.as
+@@ -16,6 +16,7 @@ namespace spades {
+ 
+ 		private float gunScale;
+ 		private float globalScale;
++		private bool hipAim;
+ 
+ 		ClassicViewSMGSkin(Renderer@ r, AudioDevice@ dev) {
+ 			super(r);
+@@ -36,7 +37,9 @@ namespace spades {
+ 
+ 			@scopeImage = renderer.RegisterImage("Gfx/SMG.png");
+ 
+-			hasIronSight = true;
++			hipAim = BSpadesClassicHipAim();
++			hasIronSight = !hipAim;
++			keepTargetWhileAiming = hipAim;
+ 			ironSightPoint = Vector3(0.0F, 5.0F, BSpadesClassicSightHeight()) * globalScale;
+ 		}
+ 
+@@ -62,13 +65,18 @@ namespace spades {
+ 		}
+ 
+ 		void AddToScene() {
+-			if (cg_pngScope.BoolValue and AimDownSightStateSmooth > 0.99F) {
++			if (!hipAim and cg_pngScope.BoolValue and AimDownSightStateSmooth > 0.99F) {
+ 				LeftHandPosition = Vector3(0.0F, 0.0F, 0.0F);
+ 				RightHandPosition = Vector3(0.0F, 0.0F, 0.0F);
+ 				return;
+ 			}
+ 
+ 			Matrix4 mat = AlignToSight(GetViewWeaponMatrix()) * CreateScaleMatrix(globalScale);
++			if (hipAim) {
++				// continua como na cintura, um pouco mais baixa
++				float aim = AimDownSightStateSmooth;
++				mat = CreateTranslateMatrix(Vector3(-0.09F * aim, 0.0F, 0.1F * aim)) * mat;
++			}
+ 			Vector3 leftHand = mat * Vector3(1.0F, 6.0F, 1.0F);
+ 			Vector3 rightHand = mat * Vector3(0.0F, -8.0F, 2.0F);
+ 
+@@ -76,17 +84,20 @@ namespace spades {
+ 			param.depthHack = true;
+ 			Matrix4 weapMatrix = eyeMatrix * mat;
+ 
+-			param.matrix = weapMatrix * CreateScaleMatrix(gunScale);
++			param.matrix = weapMatrix * CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+ 			renderer.AddModel(gunModel, param);
+ 
+ 			param.matrix = weapMatrix * CreateTranslateMatrix(0.05F, 5.0F, -4.85F) * CreateScaleMatrix(0.1F);
+-			renderer.AddModel(sightModel1, param);
++			if (!hipAim or AimDownSightStateSmooth < 0.5F)
++				renderer.AddModel(sightModel1, param);
+ 
+ 			param.matrix = weapMatrix * CreateTranslateMatrix(0.025F, 5.0F, -4.875F) * CreateScaleMatrix(0.05F);
+-			renderer.AddModel(sightModel2, param);
++			if (!hipAim or AimDownSightStateSmooth < 0.5F)
++				renderer.AddModel(sightModel2, param);
+ 
+ 			param.matrix = weapMatrix * CreateTranslateMatrix(0.04F, -9.0F, -4.9F) * CreateScaleMatrix(0.08F);
+-			renderer.AddModel(sightModel3, param);
++			if (AimDownSightStateSmooth < 0.5F)
++				renderer.AddModel(sightModel3, param);
+ 
+ 			// carregador: sai e volta durante a recarga
+ 			float drop = 0.0F;
+@@ -99,7 +110,7 @@ namespace spades {
+ 				leftHand = Mix(leftHand, mat * Vector3(0.0F, 3.0F, 5.0F + drop * 15.0F), Min(drop * 3.0F, 1.0F));
+ 			}
+ 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0F, 0.0F, drop * 20.0F)
+-				* CreateScaleMatrix(gunScale);
++				* CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+ 			renderer.AddModel(magazineModel, param);
+ 
+ 			LeftHandPosition = leftHand;
+diff --git a/Resources/Scripts/Skin/Classic/Shotgun.as b/Resources/Scripts/Skin/Classic/Shotgun.as
+index 66154379..8d66d0e2 100644
+--- a/Resources/Scripts/Skin/Classic/Shotgun.as
++++ b/Resources/Scripts/Skin/Classic/Shotgun.as
+@@ -16,6 +16,7 @@ namespace spades {
+ 
+ 		private float gunScale;
+ 		private float globalScale;
++		private bool hipAim;
+ 
+ 		ClassicViewShotgunSkin(Renderer@ r, AudioDevice@ dev) {
+ 			super(r);
+@@ -36,7 +37,9 @@ namespace spades {
+ 
+ 			@scopeImage = renderer.RegisterImage("Gfx/Shotgun.png");
+ 
+-			hasIronSight = true;
++			hipAim = BSpadesClassicHipAim();
++			hasIronSight = !hipAim;
++			keepTargetWhileAiming = hipAim;
+ 			ironSightPoint = Vector3(0.0F, 8.5F, BSpadesClassicSightHeight()) * globalScale;
+ 		}
+ 
+@@ -70,13 +73,18 @@ namespace spades {
+ 		}
+ 
+ 		void AddToScene() {
+-			if (cg_pngScope.BoolValue and AimDownSightStateSmooth > 0.99F) {
++			if (!hipAim and cg_pngScope.BoolValue and AimDownSightStateSmooth > 0.99F) {
+ 				LeftHandPosition = Vector3(0.0F, 0.0F, 0.0F);
+ 				RightHandPosition = Vector3(0.0F, 0.0F, 0.0F);
+ 				return;
+ 			}
+ 
+ 			Matrix4 mat = AlignToSight(GetViewWeaponMatrix()) * CreateScaleMatrix(globalScale);
++			if (hipAim) {
++				// continua como na cintura, um pouco mais baixa
++				float aim = AimDownSightStateSmooth;
++				mat = CreateTranslateMatrix(Vector3(-0.09F * aim, 0.0F, 0.1F * aim)) * mat;
++			}
+ 			Vector3 leftHand = mat * Vector3(1.0F, 6.0F, 1.0F);
+ 			Vector3 rightHand = mat * Vector3(0.0F, -8.0F, 2.0F);
+ 
+@@ -84,20 +92,22 @@ namespace spades {
+ 			param.depthHack = true;
+ 			Matrix4 weapMatrix = eyeMatrix * mat;
+ 
+-			param.matrix = weapMatrix * CreateScaleMatrix(gunScale);
++			param.matrix = weapMatrix * CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+ 			renderer.AddModel(gunModel, param);
+ 
+ 			param.matrix = weapMatrix * CreateTranslateMatrix(0.025F, -9.0F, -4.4F) * CreateScaleMatrix(0.05F);
+-			renderer.AddModel(sightModel1, param);
++			if (!hipAim or AimDownSightStateSmooth < 0.5F)
++				renderer.AddModel(sightModel1, param);
+ 
+ 			param.matrix = weapMatrix * CreateTranslateMatrix(0.025F, 8.5F, -4.4F) * CreateScaleMatrix(0.05F);
+-			renderer.AddModel(sightModel2, param);
++			if (!hipAim or AimDownSightStateSmooth < 0.5F)
++				renderer.AddModel(sightModel2, param);
+ 
+ 			// bombeamento depois do tiro e durante a recarga
+ 			float pump = readyState < 1.0F ? sin(Min(readyState * 1.6F, 1.0F) * PiF) : 0.0F;
+ 			leftHand = mat * Vector3(1.0F, 6.0F - pump * 4.0F, 1.0F);
+ 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0F, pump * -3.0F, 0.0F)
+-				* CreateScaleMatrix(gunScale);
++				* CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+ 			renderer.AddModel(pumpModel, param);
+ 
+ 			LeftHandPosition = leftHand;
+diff --git a/Sources/Client/BSpadesProfiles.cpp b/Sources/Client/BSpadesProfiles.cpp
+index e785ca5c..70416b2f 100644
+--- a/Sources/Client/BSpadesProfiles.cpp
++++ b/Sources/Client/BSpadesProfiles.cpp
+@@ -36,9 +36,17 @@ namespace spades {
+ 			bool SlotHasWeapon(int profile, int weapon) {
+ 				const std::string dir =
+ 				  BSpadesSlotDir(profile) + "Models/Weapons/" + kWeaponNames[weapon] + "/";
+-				return TeamFileExists(dir + "Weapon.kv6") ||
+-				       TeamFileExists(dir + "WeaponNoMagazine.kv6") ||
+-				       TeamFileExists(dir + "WeaponNoPump.kv6");
++				for (const char* file : {"Weapon.kv6", "WeaponNoMagazine.kv6", "WeaponNoMag.kv6",
++				                         "WeaponNoPump.kv6", "WeaponFP.kv6"}) {
++					if (TeamFileExists(dir + file))
++						return true;
++				}
++				// arma desenhada só com imagens (a shotgun do P9): script sem modelos
++				const std::string script =
++				  BSpadesSlotDir(profile) + "Scripts/Skin/" + kWeaponNames[weapon] + "/View.as";
++				return TeamFileExists(script) &&
++				       FileManager::ReadAllBytes(script.c_str()).find("Models/Weapons/") ==
++				         std::string::npos;
+ 			}
+ 
+ 			bool SlotIsEmpty(int profile) {
+@@ -123,6 +131,9 @@ namespace spades {
+ 					if (TeamFileExists(path))
+ 						return path;
+ 				}
++				// sem modelo próprio: em terceira pessoa continua a arma P1 do time
++				return BSpadesWeaponModel(
++				  weapon, BSpadesProfileId(profile < kBSpadesProfiles ? 0 : 1, 1));
+ 			} else if (profile >= 0) { // P1: o padrão do time
+ 				const std::string path = dir + (profile < kBSpadesProfiles ? "TeamA/" : "TeamB/") + "Weapon.kv6";
+ 				const std::string file = BSpadesDefaultFile(path);
+diff --git a/Sources/Client/BSpadesSkins.cpp b/Sources/Client/BSpadesSkins.cpp
+index 82490ae3..11d6934f 100644
+--- a/Sources/Client/BSpadesSkins.cpp
++++ b/Sources/Client/BSpadesSkins.cpp
+@@ -230,11 +230,13 @@ namespace spades {
+ 				float gunScale = 1.0F; // modelos com o dobro da resolução
+ 				float scale = 1.0F;    // limita armas grandes demais
+ 				float sightHeight = -4.6F;
++				bool hipAim = false; // mirar = só zoom, sem alinhar mira
+ 			} classicMetrics;
+ 
+ 			float ClassicGunScale() { return classicMetrics.gunScale; }
+ 			float ClassicScale() { return classicMetrics.scale; }
+ 			float ClassicSightHeight() { return classicMetrics.sightHeight; }
++			bool ClassicHipAim() { return classicMetrics.hipAim; }
+ 
+ 			// Nome do membro declarado na linha (só declarações de campo), ou vazio.
+ 			std::string FieldName(const std::string& line) {
+@@ -439,6 +441,15 @@ namespace spades {
+ 			classicMetrics.sightHeight =
+ 			  sights ? (weapon == BSpadesSMG ? -4.9F : weapon == BSpadesRifle ? -4.6F : -4.4F)
+ 			         : bodyBox.min.z * classicMetrics.gunScale - 0.2F;
++
++			// shotgun baixa: desce as miras para não ficarem flutuando
++			const float top = bodyBox.min.z * classicMetrics.gunScale;
++			if (weapon == BSpadesShotgun && sights && top - 0.45F > classicMetrics.sightHeight)
++				classicMetrics.sightHeight = top - 0.45F;
++
++			// armas grandes demais para mira de ferro: P6 inteiro, rifle e SMG do P4
++			const int number = profile % kBSpadesProfiles + 1;
++			classicMetrics.hipAim = number == 6 || (number == 4 && weapon != BSpadesShotgun);
+ 		}
+ 
+ 		asIScriptObject* BSpadesCreateSkin(int profile, int tool, bool view, IRenderer& renderer,
+@@ -580,6 +591,8 @@ namespace spades {
+ 				manager->CheckError(eng->RegisterGlobalFunction(
+ 				  "float BSpadesClassicSightHeight()", asFUNCTION(ClassicSightHeight),
+ 				  asCALL_CDECL));
++				manager->CheckError(eng->RegisterGlobalFunction(
++				  "bool BSpadesClassicHipAim()", asFUNCTION(ClassicHipAim), asCALL_CDECL));
+ 			}
+ 		};
+ 		static BSpadesClassicRegistrar bspadesClassicRegistrar;
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index c5d738fc..6cc1bbd1 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -458,18 +458,18 @@ namespace spades {
+ 			 * others treats this as an alpha non-premultiplied.
+ 			 * @deprecated */
+ 			void SetColor(Vector4 col) {
++				// vale já (sprites 3D) e é repetida junto com o desenho 2D adiado
++				base->SetColor(col);
+ 				if (deferring)
+ 					deferred.push_back([this, col] { base->SetColor(col); });
+-				else
+-					base->SetColor(col);
+ 			}
+ 
+ 			/** Sets color for image drawing. Always alpha premultiplied. */
+ 			void SetColorAlphaPremultiplied(Vector4 col) {
++				// vale já (sprites 3D) e é repetida junto com o desenho 2D adiado
++				base->SetColorAlphaPremultiplied(col);
+ 				if (deferring)
+ 					deferred.push_back([this, col] { base->SetColorAlphaPremultiplied(col); });
+-				else
+-					base->SetColorAlphaPremultiplied(col);
+ 			}
+ 
+ 			void DrawFilledTriangle(const Vector2& v0, const Vector2& v1, const Vector2& v2) {
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index 3b9550c7..86adfa80 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -1227,9 +1227,16 @@ namespace spades {
+ 
+ 			// derive the scale from the model's size so every model ends up the same size
+ 			// as mesmas peças vistas na primeira pessoa
+-			const auto& parts = BSpadesWeaponParts(
++			auto parts = BSpadesWeaponParts(
+ 			  *renderer, *audioDevice, BSpadesWeaponProfile(weapon, p.GetTeamId()), weapon,
+ 			  ConvertColorRGB(p.GetColor()));
++			// o carregador lateral da SMG do P5 atrapalha no chão
++			parts.erase(std::remove_if(parts.begin(), parts.end(),
++			                           [](const BSpadesPart& part) {
++				                           return part.path.find("/P5/Models/Weapons/SMG/Magazine") !=
++				                                  std::string::npos;
++			                           }),
++			            parts.end());
+ 			const AABB3 bounds =
+ 			  parts.empty() ? model->GetBoundingBox() : BSpadesPartsBounds(parts);
+ 			const Vector3 modelSize = bounds.max - bounds.min;
