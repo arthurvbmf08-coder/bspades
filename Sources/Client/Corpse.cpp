@@ -602,6 +602,22 @@ namespace spades {
 			missingParts |= parts;
 		}
 
+		void Corpse::SetWounds(std::vector<Wound> w, int lost) {
+			// in the order of `Wound::Part`
+			const int bits[] = {PartHead, PartTorso, PartArmRight, PartArmLeft,
+				PartLegRight, PartLegLeft};
+			for (Wound& wound : w) {
+				if ((wound.hole == Wound::RifleHole || wound.hole == Wound::ShotgunHole)
+					&& (lost & bits[wound.part]))
+					wound.hole = Wound::Mark;
+				// the arms of a living player are a single model: find the spot again
+				if (wound.hole != Wound::Mark
+					&& (wound.part == Wound::ArmRight || wound.part == Wound::ArmLeft))
+					wound.placed = false;
+			}
+			wounds = std::move(w);
+		}
+
 		const Corpse::Gib* Corpse::FindGib(BodyPart part) const {
 			for (const Gib& g : gibs) {
 				if (g.part == part)
@@ -797,6 +813,11 @@ namespace spades {
 
 			// Head
 			const Gib* headGib = FindGib(PartHead);
+			if ((missingParts & PartHead) && !headGib) {
+				// the head was blown apart: only the neck is left
+				const Vector3 hips = (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F;
+				gore::DrawStump(renderer, center, (center - hips).Normalize());
+			}
 			if (!(missingParts & PartHead) || headGib) {
 				if (!isChristmasOn)
 					model = renderer.RegisterModel((TeamModelFile(modelPath, "Head.kv6", teamId)).c_str());
@@ -903,6 +924,19 @@ namespace spades {
 						+ nodes[Torso3].pos + nodes[Torso4].pos) * 0.25F;
 			}
 			return nodes[Torso1].pos;
+		}
+
+		Vector3 Corpse::GetPartPosition(BodyPart part) const {
+			NodeType tip;
+			switch (part) {
+				case PartHead: return nodes[Head].pos;
+				case PartArmRight: tip = Arm1; break;
+				case PartArmLeft: tip = Arm2; break;
+				case PartLegRight: tip = Leg1; break;
+				case PartLegLeft: tip = Leg2; break;
+				default: return GetStumpPosition(part);
+			}
+			return (GetStumpPosition(part) + nodes[tip].pos) * 0.5F;
 		}
 
 		Vector3 Corpse::GetCenter() {

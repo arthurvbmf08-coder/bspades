@@ -18,7 +18,7 @@ namespace spades {
 		class IRenderer;
 		struct ModelRenderParam;
 
-		/** A bullet mark, painted onto the voxels of a body part model. */
+		/** A bullet mark or hole on the voxels of a body part model. */
 		struct Wound {
 			enum Part { Head, Torso, ArmRight, ArmLeft, LegRight, LegLeft };
 			Part part;
@@ -26,6 +26,15 @@ namespace spades {
 			Vector3 dir;    // direction of the shot, world space
 			bool placed;
 			Vector3 frac;   // position of the marked voxel in the model's bounds, 0..1
+			Vector3 localDir; // direction of the shot in the model's voxels, set when placed
+
+			enum Hole { Mark, SmgHole, RifleHole, ShotgunHole };
+			Hole hole;
+			bool through;  // an SMG shot that goes out the other side
+			bool friendly; // from a teammate: only shows if that teammate kills
+			int shooter;
+			int gun;       // weapon type of the shooter
+			float time;
 		};
 
 		namespace gore {

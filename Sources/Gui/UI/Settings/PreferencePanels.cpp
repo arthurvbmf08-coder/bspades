@@ -51,11 +51,11 @@ namespace spades {
 				"Dismemberment from explosions only.",
 				"Dismemberment from explosions and headshots.",
 				"Explosions; sometimes an arm or the head.",
-				"Occasional: rifle, shotgun and explosions, 1 limb.",
-				"Frequent: shotgun up to 2, rifle 1, SMG after 3 hits on the limb.",
-				"All weapons: shotgun up to 3, rifle always, SMG after 2 hits.",
-				"All weapons up to 2 limbs; shotgun 3 or more.",
-				"Any weapon up to 3; shotgun blows bodies apart.",
+				"Holes and gibs. Burst: shotgun 60%, rifle 30%, SMG 10%.",
+				"Frequent: shotgun up to 2, rifle 1. Burst: 70/40/20%.",
+				"Shotgun up to 3, rifle always. Burst: 77/50/23%.",
+				"All weapons up to 2 limbs; shotgun 3 or more. Burst: 84/60/25%.",
+				"Up to 3 limbs; shotgun blows bodies apart. Burst: 92/70/28%.",
 				"Every death explodes."};
 		} // namespace
 
@@ -87,6 +87,7 @@ namespace spades {
 			addTime(_Tr("BSpades", "Dropped weapons"), "cg_bsWeaponLifetime");
 			l.AddHelp(_Tr("BSpades", "The weapon timer only starts once it stops on the ground."));
 			addTime(_Tr("BSpades", "Blood pools"), "cg_bsPoolLifetime");
+			addTime(_Tr("BSpades", "Gibs"), "cg_bsGibLifetime");
 
 			l.AddHeading(_Tr("BSpades", "Gore"));
 			Formatter gore;

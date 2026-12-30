@@ -24,6 +24,7 @@
 
 #include "Corpse.h"
 #include "IModel.h"
+#include "MeatChunks.h"
 
 namespace spades {
 	namespace client {
@@ -48,6 +49,7 @@ namespace spades {
 			Client& client;
 			Handle<IModel> poolModel;
 			std::list<Stump> stumps;
+			MeatChunks meat;
 
 			void Spurt(const Stump&, const Vector3& bodyCenter);
 			void TryMakePool(Stump&, float maxDrop);
@@ -56,7 +58,13 @@ namespace spades {
 			StumpEffects(Client&);
 			~StumpEffects();
 
-			void Clear() { stumps.clear(); }
+			void Clear() {
+				stumps.clear();
+				meat.Clear();
+			}
+
+			/** A body part blown apart at `pos`: a burst of blood and chunks of meat. */
+			void Burst(const Vector3& pos, Corpse::BodyPart part);
 
 			/** Start bleeding from the given `Corpse::BodyPart` bits. */
 			void Add(const Corpse&, int parts);

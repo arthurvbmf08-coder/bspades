@@ -32,6 +32,7 @@
 SPADES_SETTING(cg_bsGoreLevel);
 SPADES_SETTING(cg_particles);
 DEFINE_SPADES_SETTING(cg_bsPoolLifetime, "120");
+DEFINE_SPADES_SETTING(cg_bsGibLifetime, "120");
 
 namespace spades {
 	namespace client {
@@ -78,7 +79,8 @@ namespace spades {
 
 		StumpEffects::StumpEffects(Client& client)
 			: client{client},
-			  poolModel{client.GetRenderer().CreateModel(*MakePoolModel())} {
+			  poolModel{client.GetRenderer().CreateModel(*MakePoolModel())},
+			  meat{client, poolModel, kPoolResolution} {
 			gore::Init(client.GetRenderer());
 		}
 
@@ -128,6 +130,38 @@ namespace spades {
 			}
 		}
 
+		void StumpEffects::Burst(const Vector3& pos, Corpse::BodyPart part) {
+			const bool leg = part == Corpse::PartLegRight || part == Corpse::PartLegLeft;
+			meat.Spawn(pos, (leg ? 6 : 4) + SampleRandomInt(0, 2));
+
+			if (!cg_particles)
+				return;
+
+			Handle<IImage> img = client.GetRenderer().RegisterWhiteImage();
+			// drops thrown in every direction
+			for (int i = 0; i < 48; i++) {
+				auto ent = stmp::make_unique<ParticleSpriteEntity>(
+					client, img, MakeVector4(0.35F, 0.0F, 0.0F, 1.0F));
+				Vector3 vel = RandomVector() * (4.0F + 7.0F * SampleRandomFloat());
+				vel.z -= 3.0F;
+				ent->SetTrajectory(pos, vel);
+				ent->SetRadius(0.06F + 0.14F * SampleRandomFloat());
+				ent->SetLifeTime(1.5F, 0.0F, 0.3F);
+				ent->SetBlockHitAction(BlockHitAction::Delete);
+				client.AddLocalEntity(std::move(ent));
+			}
+			// a short red mist where the limb was
+			for (int i = 0; i < 10; i++) {
+				auto ent = stmp::make_unique<ParticleSpriteEntity>(
+					client, img, MakeVector4(0.4F, 0.01F, 0.0F, 0.6F));
+				ent->SetTrajectory(pos, RandomVector() * 2.5F, 3.0F, 0.15F);
+				ent->SetRotation(SampleRandomFloat() * kTwoPi);
+				ent->SetRadius(0.3F, 0.8F);
+				ent->SetLifeTime(0.45F, 0.0F, 0.3F);
+				client.AddLocalEntity(std::move(ent));
+			}
+		}
+
 		void StumpEffects::TryMakePool(Stump& s, float maxDrop) {
 			GameMap& map = *client.GetWorld()->GetMap();
 
@@ -151,11 +185,12 @@ namespace spades {
 
 		void StumpEffects::Update(float dt, const std::list<std::unique_ptr<Corpse>>& corpses) {
 			if ((int)cg_bsGoreLevel < 1 || !client.GetWorld() || !client.GetWorld()->GetMap()) {
-				stumps.clear();
+				Clear();
 				return;
 			}
 			GameMap& map = *client.GetWorld()->GetMap();
 			const float poolLifeTime = BSpadesLifetime((float)cg_bsPoolLifetime);
+			meat.Update(dt, BSpadesLifetime((float)cg_bsGibLifetime));
 
 			for (auto it = stumps.begin(); it != stumps.end();) {
 				Stump& s = *it;
@@ -201,6 +236,8 @@ namespace spades {
 		}
 
 		void StumpEffects::Draw() {
+			meat.Draw(BSpadesLifetime((float)cg_bsGibLifetime));
+
 			ModelRenderParam param;
 			param.customColor = MakeVector3(0.45F, 0.03F, 0.01F);
 			param.castShadow = false;

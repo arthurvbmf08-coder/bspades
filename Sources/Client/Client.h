@@ -22,6 +22,7 @@
 #pragma once
 
 #include "BSpadesGore.h"
+#include "Corpse.h"
 #include "BloodSplash.h"
 #include "PlayerStats.h"
 
@@ -529,6 +530,8 @@ namespace spades {
 			
 			/** Throws the victim's current weapon away as a local entity. */
 			void SpawnGunProp(Player& victim);
+			/** A limb of `corpse` bursts into chunks of meat. */
+			void BurstLimb(Corpse& corpse, Corpse::BodyPart part, bool byLocalPlayer);
 
 			// drawings
 			Handle<FontManager> fontManager;
@@ -565,6 +568,9 @@ namespace spades {
 			}
 			/** Bullet marks on living players. */
 			std::unordered_map<int, std::vector<Wound>> wounds;
+			/** The victim's wounds, with the holes of the shot that killed him. */
+			std::vector<Wound> DeathWounds(Player& killer, Player& victim, KillType kt,
+			                               const Corpse& corpse);
 			/** Bloody tools by player: 1 = spade, 2 = gun. */
 			std::unordered_map<int, int> toolBlood;
 			int GetToolBlood(int playerId) const {

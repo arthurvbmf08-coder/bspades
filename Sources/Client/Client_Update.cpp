@@ -62,7 +62,7 @@ DEFINE_SPADES_SETTING(cg_ragdoll, "1");
 DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
 // Kills closer than this, in blocks, splash blood on the gun.
 DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
-static constexpr std::size_t kMaxWoundsPerPlayer = 24;
+static constexpr std::size_t kMaxWoundsPerPlayer = 48;
 SPADES_SETTING(cg_bsGoreLevel);
 DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
 DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
@@ -1628,15 +1628,26 @@ namespace spades {
 					&& time - friendly->second.time < 1.0F)
 					apply(friendly->second);
 
-				const int parts = bsgore::Dismember(gore, cause, kt == KillTypeHeadshot, body,
-					[] { return SampleRandomFloat(); });
-				corp->Dismember(parts);
+				const auto random = [] { return SampleRandomFloat(); };
+				// a arma de um tiro fatal; vale mesmo quando o corpo "explode"
+				bsgore::Cause gun = bsgore::Cause::Other;
+				if (killerId != victimId && (kt == KillTypeWeapon || kt == KillTypeHeadshot)) {
+					gun = weaponType == SMG_WEAPON ? bsgore::Cause::Smg
+						: weaponType == SHOTGUN_WEAPON ? bsgore::Cause::Shotgun
+						: bsgore::Cause::Rifle;
+				}
+				const bsgore::Outcome outcome = bsgore::Resolve(gore, cause, gun,
+					kt == KillTypeGrenade, kt == KillTypeHeadshot, body, random);
+				for (int bit = Corpse::PartHead; bit <= Corpse::PartLegLeft; bit <<= 1) {
+					if (outcome.burst & bit)
+						BurstLimb(*corp, static_cast<Corpse::BodyPart>(bit), killer.IsLocalPlayer());
+				}
+				corp->Dismember(outcome.severed);
 				// every body leaves a pool, even in one piece
-				stumpEffects->Add(*corp, parts | Corpse::PartTorso);
+				stumpEffects->Add(*corp, outcome.severed | outcome.burst | Corpse::PartTorso);
 
-				const auto marks = wounds.find(victimId);
-				if (marks != wounds.end())
-					corp->SetWounds(marks->second);
+				corp->SetWounds(DeathWounds(killer, victim, kt, *corp),
+				                outcome.severed | outcome.burst);
 
 				if (victim.IsLocalPlayer())
 					lastLocalCorpse = corp.get();
@@ -1700,6 +1711,85 @@ namespace spades {
 			}
 		} // namespace
 
+		std::vector<Wound> Client::DeathWounds(Player& killer, Player& victim, KillType kt,
+		                                       const Corpse& corpse) {
+			std::vector<Wound> list;
+			const auto it = wounds.find(victim.GetId());
+			if (it != wounds.end())
+				list = it->second;
+
+			const bool gunKill = killer.GetId() != victim.GetId()
+				&& (kt == KillTypeWeapon || kt == KillTypeHeadshot);
+			const int gun = gunKill ? killer.GetWeaponType() : -1;
+
+			// the last shot of that weapon that was seen here
+			float last = -1.0F;
+			for (const Wound& w : list) {
+				if (gunKill && w.shooter == killer.GetId() && w.gun == gun)
+					last = std::max(last, w.time);
+			}
+			const bool seen = last >= 0.0F && time - last < 2.0F;
+
+			bool used[6] = {};
+			bool shotgunTorso = false;
+			const bool holes = bsgore::HasHoles(cg_bsGoreLevel);
+			for (Wound& w : list) {
+				if (!seen || w.shooter != killer.GetId() || w.gun != gun || last - w.time > 0.15F)
+					continue;
+				w.friendly = false; // o companheiro matou: os tiros dele aparecem
+				if (!holes || used[w.part])
+					continue; // um buraco grande por membro já basta
+				if (gun == RIFLE_WEAPON)
+					w.hole = Wound::RifleHole;
+				else if (gun == SHOTGUN_WEAPON)
+					w.hole = Wound::ShotgunHole;
+				else
+					continue;
+				used[w.part] = true;
+				shotgunTorso = shotgunTorso || (w.part == Wound::Torso && gun == SHOTGUN_WEAPON);
+			}
+
+			// nenhum tiro visto neste cliente: a escopeta ainda abre o tórax
+			if (holes && !seen && gun == SHOTGUN_WEAPON && !shotgunTorso) {
+				Wound w{};
+				w.part = Wound::Torso;
+				w.hole = Wound::ShotgunHole;
+				w.hitPos = corpse.GetStumpPosition(Corpse::PartTorso);
+				w.dir = (w.hitPos - killer.GetEye()).Normalize();
+				w.shooter = killer.GetId();
+				w.gun = gun;
+				w.time = time;
+				list.push_back(w);
+			}
+
+			list.erase(std::remove_if(list.begin(), list.end(),
+			                          [](const Wound& w) { return w.friendly; }),
+			           list.end());
+			return list;
+		}
+
+		void Client::BurstLimb(Corpse& corpse, Corpse::BodyPart part, bool byLocalPlayer) {
+			const Vector3 pos = corpse.GetPartPosition(part);
+			corpse.Destroy(part);
+			stumpEffects->Burst(pos, part);
+
+			// sangue nas paredes e no chão em volta
+			const float start = SampleRandomFloat() * kTwoPi;
+			for (int i = 0; i < 6; i++) {
+				const float a = start + kTwoPi * i / 6;
+				bloodMarks->Spatter(pos, MakeVector3(cosf(a) * 9.0F, sinf(a) * 9.0F, -5.0F),
+				                    byLocalPlayer);
+			}
+
+			if (!IsMuted()) {
+				Handle<IAudioChunk> c = audioDevice->RegisterSound("Sounds/Weapons/Impacts/Flesh1.opus");
+				AudioParam param;
+				param.volume = 8.0F;
+				param.pitch = 0.6F + 0.15F * SampleRandomFloat();
+				audioDevice->Play(c.GetPointerOrNull(), pos, param);
+			}
+		}
+
 		void Client::RecordHit(Player& victim, HitType type, Vector3 hitPos, Player& by) {
 			auto& map = by.IsTeammate(victim) ? teammateHits : enemyHits;
 			BodyHits& hits = map[victim.GetId()];
@@ -1728,7 +1818,7 @@ namespace spades {
 				default: break; // torso
 			}
 
-			if (!isMelee && !by.IsTeammate(victim)) {
+			if (!isMelee) {
 				Wound w{};
 				w.part = Wound::Torso;
 				if (type == HitTypeHead)
@@ -1739,6 +1829,15 @@ namespace spades {
 					w.part = positiveSide ? Wound::LegRight : Wound::LegLeft;
 				w.hitPos = hitPos;
 				w.dir = (hitPos - by.GetEye()).Normalize();
+				w.friendly = by.IsTeammate(victim);
+				w.shooter = by.GetId();
+				w.gun = by.GetWeaponType();
+				w.time = time;
+				// a SMG fura na hora, até no jogador vivo
+				if (w.gun == SMG_WEAPON && bsgore::HasHoles(cg_bsGoreLevel)) {
+					w.hole = Wound::SmgHole;
+					w.through = SampleRandomFloat() < 0.25F;
+				}
 
 				auto& list = wounds[victim.GetId()];
 				if (list.size() >= kMaxWoundsPerPlayer)

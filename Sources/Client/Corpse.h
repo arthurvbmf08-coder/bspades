@@ -158,9 +158,17 @@ namespace spades {
 
 			/** Stop drawing the given `BodyPart` bits. */
 			void Dismember(int parts);
+			/** Like `Dismember`, but the parts are destroyed: nothing is flung away. */
+			void Destroy(int parts) { missingParts |= parts; }
+			/** The middle of the given limb or head, before it is cut off. */
+			Vector3 GetPartPosition(BodyPart) const;
 
 			float GetAge() const { return age; }
-			void SetWounds(std::vector<Wound> w) { wounds = std::move(w); }
+			/**
+			 * The wounds of the player. Holes of the rifle and the shotgun are left out of
+			 * the parts in `lost` (`BodyPart` bits).
+			 */
+			void SetWounds(std::vector<Wound> w, int lost);
 
 			/** Shoves the body out of the way of a living player standing at `eye`. */
 			void PushByPlayer(const Vector3& eye, const Vector3& velocity);

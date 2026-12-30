@@ -13,7 +13,9 @@
 #include <Core/Settings.h>
 #include <Core/VoxelModel.h>
 
+#include "BSpadesGore.h"
 #include "Gore.h"
+#include "GoreCarve.h"
 #include "IRenderer.h"
 
 SPADES_SETTING(cg_bsGoreLevel);
@@ -73,6 +75,7 @@ namespace spades {
 					if (best >= 0 && !w.placed) {
 						for (int i = 0; i < 3; i++)
 							w.frac[i] = bestPos[i] / size[i];
+						w.localDir = dir;
 						w.placed = true;
 					}
 					return best;
@@ -127,37 +130,53 @@ namespace spades {
 
 				if ((int)cg_bsGoreLevel >= 1 && wounds) {
 					try {
-						std::vector<int> voxels;
+						const bool holes = bsgore::HasHoles(cg_bsGoreLevel);
+						std::vector<Carving> carvings;
 						for (Wound& w : *wounds) {
-							if (!(partMask & (1 << w.part)))
+							if (!(partMask & (1 << w.part)) || w.friendly)
 								continue;
 							Handle<VoxelModel>& clean = cleanModels[path];
 							if (!clean)
 								clean = LoadModel(path);
 							const int index = PlaceWound(w, *clean, param.matrix, model.GetBoundingBox());
-							if (index >= 0)
-								voxels.push_back(index);
+							if (index < 0)
+								continue;
+
+							Carving c;
+							c.hole = holes ? w.hole : Wound::Mark;
+							c.part = w.part;
+							c.z = index % clean->GetDepth();
+							const int xy = index / clean->GetDepth();
+							c.x = xy % clean->GetWidth();
+							c.y = xy / clean->GetWidth();
+							c.through = holes && w.through;
+							// the shot, snapped to the closest axis of the model
+							const Vector3 d = w.localDir;
+							c.axis = fabsf(d.x) > fabsf(d.y) ? (fabsf(d.x) > fabsf(d.z) ? 0 : 2)
+							                                 : (fabsf(d.y) > fabsf(d.z) ? 1 : 2);
+							c.sign = d[c.axis] < 0.0F ? -1 : 1;
+							carvings.push_back(c);
 						}
 
-						if (!voxels.empty()) {
-							std::sort(voxels.begin(), voxels.end());
-							voxels.erase(std::unique(voxels.begin(), voxels.end()), voxels.end());
+						if (!carvings.empty()) {
+							// marks first, then small to big holes, so the big ones win
+							std::stable_sort(carvings.begin(), carvings.end(),
+								[](const Carving& a, const Carving& b) { return a.hole < b.hole; });
 
 							std::string key = path;
-							for (int v : voxels)
-								key += ":" + std::to_string(v);
+							for (const Carving& c : carvings) {
+								key += ":" + std::to_string(c.x) + "," + std::to_string(c.y) + ","
+									+ std::to_string(c.z) + "," + std::to_string(c.hole);
+								if (c.hole != Wound::Mark)
+									key += "," + std::to_string(c.axis * c.sign) + (c.through ? "t" : "");
+							}
 
-							if (woundedModels.size() > 256)
+							if (woundedModels.size() > 512)
 								woundedModels.clear();
 							Handle<IModel>& painted = woundedModels[key];
 							if (!painted) {
 								Handle<VoxelModel> m = LoadModel(path);
-								for (int v : voxels) {
-									const int z = v % m->GetDepth();
-									const int xy = v / m->GetDepth();
-									uint32_t& color = m->GetColor(xy % m->GetWidth(), xy / m->GetWidth(), z);
-									color = (color & 0xff000000U) | 0x00000448U; // dried dark red
-								}
+								Carve(*m, carvings);
 								painted = r.CreateModel(*m);
 							}
 							drawn = painted.GetPointerOrNull();
