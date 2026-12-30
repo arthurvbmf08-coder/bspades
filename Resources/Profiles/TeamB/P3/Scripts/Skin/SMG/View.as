@@ -44,7 +44,7 @@ namespace spades {
 		// some important numbers
 		private float globalScale = 0.008f;											// scale of the weapon matrix
 		private Vector3 weaponPivot = Vector3( 4.5f, 40.f, 17.f );					// pivot of the weapon if viewed from slab6
-		private Vector3 sightOffset = Vector3( 4.5f, 98.f, -5.5f ) - weaponPivot;	// the position of the front sight with respect to the pivot of the gun
+		private Vector3 sightOffset = Vector3( 4.5f, 98.f, -4.6f ) - weaponPivot;	// the position of the front sight with respect to the pivot of the gun
 		private float shootRand1 = GetRandom(); 									// random number every time the gun is fired, used for the random rotation in the Y-axis due to recoil
 		private float shootRand2 = GetRandom(); 									// random number every time the gun is fired, used for the random Y-axis translation due to recoil
 		private int flashTextureRand = GetRandom( muzzleFlashes.length );			// random number corresponding to the index of the muzzle flash's texture
@@ -208,6 +208,13 @@ namespace spades {
 		}
 		
 		void Draw2D() {
+			if ( AimDownSightStateSmooth > 0.95f ) {
+				// pino fino: a ponta fica no centro da tela
+				float h = renderer.ScreenHeight;
+				renderer.ColorP = Vector4( 0.02f, 0.02f, 0.02f, 1.f );
+				renderer.DrawImage( renderer.RegisterImage( "Gfx/White.tga" ),
+					AABB2( ( renderer.ScreenWidth - h * 0.003f ) * 0.5f, h * 0.5f, h * 0.003f, h * 0.032f ) );
+			}
 			if ( AimDownSightStateSmooth > 0.8 )
 				return;
 			BasicViewWeapon::Draw2D();
@@ -353,13 +360,6 @@ namespace spades {
 			param.matrix = alignMat;
 			renderer.AddModel( sightsPinModel, param );
 	
-			// reflex
-			alignMat = weapMatrix;
-			alignMat *= CreateTranslateMatrix( Vector3( 4.5f, 44.f, -5.0f ) - weaponPivot );
-			alignMat *= CreateScaleMatrix( 0.125f );
-			param.matrix = alignMat;
-			renderer.AddModel( sightsReflexModel, param ); 
-			
 			// draw charging handle
 			alignMat = weapMatrix;
 			float charging = 0.f;
@@ -460,13 +460,6 @@ namespace spades {
 			RightHandPosition = rightHand;
 			
 			double distance_from_camera = ( weapMatrix * sightOffset - eyeMatrix.GetOrigin() ).Length;
-			
-			if ( aiming >= 0.8f ) {
-				renderer.ColorP = Vector4( 1.f, 0.f, 0.f, 0.f );
-				renderer.AddSprite( reflexRound, weapMatrix * sightOffset, 0.1f, 0.f );	
-				renderer.ColorP = Vector4( 1.f, 1.f, 1.f, 0.f );
-				renderer.AddSprite( reflexRound, weapMatrix * sightOffset, 0.1f, 0.f );	
-			}
 			
 			if ( ready < 0.04 * 9 ) { // muzzle flash appears for 0.04 seconds ( at least 2 frames @ 30 fps or 3 frames @ 60 fps to solve screen tearing
 				renderer.ColorP = Vector4( 1.f, 0.7f, 0.4f, 0.f );

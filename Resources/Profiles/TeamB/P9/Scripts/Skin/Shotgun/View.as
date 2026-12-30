@@ -142,6 +142,43 @@
 			return 0.2f - AimDownSightStateSmooth * 0.0535f;
 		}
 
+		// quadro atual da animação, desenhado em 2D (sem borrão de partícula 3D)
+		Image@ CurrentFrame() {
+			if(IsReloading){
+				float reload = ReloadProgress * 0.5f;
+				if(reload < 0.1f) return Reload0;
+				if(reload < 0.2f) return Reload1;
+				if(reload < 0.3f) return Reload2;
+				if(reload < 0.4f) return Reload3;
+				return Reload4;
+			}
+			if(readyState < 0.1) return Shoot1;
+			if(readyState < 0.2) return Shoot2;
+			if(readyState < 0.3) return Shoot3;
+			if(readyState < 0.4) return Shoot4;
+			if(readyState < 0.5) return Shoot5;
+			if(readyState < 0.6) return Shoot6;
+			if(readyState < 0.7) return Shoot7;
+			if(SprintState > 0.01f) return sprint;
+			return idle;
+		}
+
+		void DrawWeaponFrame() {
+			Image@ img = CurrentFrame();
+			float sw = renderer.ScreenWidth;
+			float sh = renderer.ScreenHeight;
+			// tamanho na tela de um pixel do quadro original (3840x2160)
+			float kx = sh * 0.0028f;
+			float ky = sh * 0.0046f;
+			float cx = sw * 0.5f + swing.x * sh;
+			float cy = sh - 44.f * ky + (1.f - raiseState) * sh * 0.5f + abs(swing.z) * sh;
+			renderer.ColorP = Vector4(1.f, 1.f, 1.f, 1.f);
+			// os arquivos estão de ponta-cabeça
+			renderer.DrawImage(img,
+				AABB2(cx - 384.f * kx, cy - 216.f * ky, 768.f * kx, 432.f * ky),
+				AABB2(0.f, img.Height, img.Width, -img.Height));
+		}
+
 		void Draw2D() {
 			if(AimDownSightState > 0.6){
 				string str = "Gfx/Scope/default.png";
@@ -162,6 +199,8 @@
 				width, height));
 				return;
 			}else{
+				if(AimDownSightState == 0)
+					DrawWeaponFrame();
 				BasicViewWeapon::Draw2D();
 			}
 		}
@@ -208,45 +247,6 @@
 					cockFade = Min(cockFade, 1.f);
 				}
 			}
-			renderer.ColorP = Vector4(1,1,1,1);
-			if(AimDownSightState == 0){
-				if(readyState < 0.1){
-					renderer.AddSprite(Shoot1, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-				}else if(readyState < 0.2){
-					renderer.AddSprite(Shoot2, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-				}else if(readyState < 0.3){
-					renderer.AddSprite(Shoot3, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-				}else if(readyState < 0.4){
-					renderer.AddSprite(Shoot4, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-				}else if(readyState < 0.5){
-					renderer.AddSprite(Shoot5, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-				}else if(readyState < 0.6){
-					renderer.AddSprite(Shoot6, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-				}else if(readyState < 0.7){
-					renderer.AddSprite(Shoot7, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-				}else if(readyState > 0.7 && !IsReloading && SprintState < 0.01){
-					renderer.AddSprite(idle, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-				}
-				
-				if(IsReloading){
-					if(reload < 0.1f){
-					renderer.AddSprite(Reload0, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-					}else if(reload < 0.2f){
-						renderer.AddSprite(Reload1, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-					}else if(reload < 0.3f){
-						renderer.AddSprite(Reload2, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-					} else if(reload < 0.4f){
-						renderer.AddSprite(Reload3, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-					} else if(reload < 0.5f){
-						renderer.AddSprite(Reload4, weapMatrix * Vector3(4.f, -11.f, -4.f), 1.1f, 0.f);
-					}  
-				}
-			
-				if(SprintState > 0){
-					renderer.AddSprite(sprint, weapMatrix * Vector3(3.f, -11.f, -3.6), 0.55f, 0.f);
-				}
-			}
-
 			LeftHandPosition = mat * Vector3(0.f, -884.f, 2.f);
 			RightHandPosition = mat * Vector3(0.f, -884.f, 2.f);
 		}

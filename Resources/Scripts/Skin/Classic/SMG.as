@@ -64,6 +64,17 @@ namespace spades {
 			}
 		}
 
+		void Draw2D() {
+			// pino fino para as miras em anel: a ponta fica no centro da tela
+			if (BSpadesClassicPin() and AimDownSightStateSmooth > 0.95F) {
+				float h = renderer.ScreenHeight;
+				renderer.ColorP = Vector4(0.02F, 0.02F, 0.02F, 1.0F);
+				renderer.DrawImage(renderer.RegisterImage("Gfx/White.tga"),
+					AABB2((renderer.ScreenWidth - h * 0.003F) * 0.5F, h * 0.5F, h * 0.003F, h * 0.028F));
+			}
+			BasicViewWeapon::Draw2D();
+		}
+
 		void AddToScene() {
 			if (!hipAim and cg_pngScope.BoolValue and AimDownSightStateSmooth > 0.99F) {
 				LeftHandPosition = Vector3(0.0F, 0.0F, 0.0F);
@@ -84,7 +95,7 @@ namespace spades {
 			param.depthHack = true;
 			Matrix4 weapMatrix = eyeMatrix * mat;
 
-			param.matrix = weapMatrix * CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+			param.matrix = weapMatrix * CreateScaleMatrix(gunScale);
 			renderer.AddModel(gunModel, param);
 
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.05F, 5.0F, -4.85F) * CreateScaleMatrix(0.1F);
@@ -110,7 +121,7 @@ namespace spades {
 				leftHand = Mix(leftHand, mat * Vector3(0.0F, 3.0F, 5.0F + drop * 15.0F), Min(drop * 3.0F, 1.0F));
 			}
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0F, 0.0F, drop * 20.0F)
-				* CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+				* CreateScaleMatrix(gunScale);
 			renderer.AddModel(magazineModel, param);
 
 			LeftHandPosition = leftHand;

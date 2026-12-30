@@ -82,7 +82,7 @@ namespace spades {
 			param.depthHack = true;
 			Matrix4 weapMatrix = eyeMatrix * mat;
 
-			param.matrix = weapMatrix * CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+			param.matrix = weapMatrix * CreateScaleMatrix(gunScale);
 			renderer.AddModel(gunModel, param);
 
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0125F, -8.0F, -4.5F) * CreateScaleMatrix(0.025F);
@@ -104,7 +104,7 @@ namespace spades {
 				leftHand = Mix(leftHand, mat * Vector3(0.0F, 3.0F, 5.0F + drop * 15.0F), Min(drop * 3.0F, 1.0F));
 			}
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0F, 0.0F, drop * 20.0F)
-				* CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+				* CreateScaleMatrix(gunScale);
 			renderer.AddModel(magazineModel, param);
 
 			LeftHandPosition = leftHand;

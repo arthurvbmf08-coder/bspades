@@ -92,22 +92,22 @@ namespace spades {
 			param.depthHack = true;
 			Matrix4 weapMatrix = eyeMatrix * mat;
 
-			param.matrix = weapMatrix * CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+			param.matrix = weapMatrix * CreateScaleMatrix(gunScale);
 			renderer.AddModel(gunModel, param);
 
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.025F, -9.0F, -4.4F) * CreateScaleMatrix(0.05F);
-			if (!hipAim or AimDownSightStateSmooth < 0.5F)
+			if (!hipAim)
 				renderer.AddModel(sightModel1, param);
 
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.025F, 8.5F, -4.4F) * CreateScaleMatrix(0.05F);
-			if (!hipAim or AimDownSightStateSmooth < 0.5F)
+			if (!hipAim)
 				renderer.AddModel(sightModel2, param);
 
 			// bombeamento depois do tiro e durante a recarga
 			float pump = readyState < 1.0F ? sin(Min(readyState * 1.6F, 1.0F) * PiF) : 0.0F;
 			leftHand = mat * Vector3(1.0F, 6.0F - pump * 4.0F, 1.0F);
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0F, pump * -3.0F, 0.0F)
-				* CreateScaleMatrix(gunScale) * CreateTranslateMatrix(-0.5F, 0.0F, 0.0F);
+				* CreateScaleMatrix(gunScale);
 			renderer.AddModel(pumpModel, param);
 
 			LeftHandPosition = leftHand;

@@ -231,12 +231,14 @@ namespace spades {
 				float scale = 1.0F;    // limita armas grandes demais
 				float sightHeight = -4.6F;
 				bool hipAim = false; // mirar = só zoom, sem alinhar mira
+				bool pin = false;    // pino desenhado dentro da mira em anel
 			} classicMetrics;
 
 			float ClassicGunScale() { return classicMetrics.gunScale; }
 			float ClassicScale() { return classicMetrics.scale; }
 			float ClassicSightHeight() { return classicMetrics.sightHeight; }
 			bool ClassicHipAim() { return classicMetrics.hipAim; }
+			bool ClassicPin() { return classicMetrics.pin; }
 
 			// Nome do membro declarado na linha (só declarações de campo), ou vazio.
 			std::string FieldName(const std::string& line) {
@@ -352,6 +354,10 @@ namespace spades {
 			if (profile < 0 || path.compare(0, 9, "Profiles/") == 0)
 				return path;
 
+			// textura interna do motor (não existe em disco)
+			if (path == "Gfx/White.tga")
+				return path;
+
 			const std::string::size_type slash = path.rfind('/');
 			const std::string::size_type dot = path.rfind('.');
 			if (slash == std::string::npos || dot == std::string::npos || dot < slash)
@@ -447,9 +453,10 @@ namespace spades {
 			if (weapon == BSpadesShotgun && sights && top - 0.45F > classicMetrics.sightHeight)
 				classicMetrics.sightHeight = top - 0.45F;
 
-			// armas grandes demais para mira de ferro: P6 inteiro, rifle e SMG do P4
+			// sem mira de ferro: P6 (grande demais) e P4 (peças soltas)
 			const int number = profile % kBSpadesProfiles + 1;
-			classicMetrics.hipAim = number == 6 || (number == 4 && weapon != BSpadesShotgun);
+			classicMetrics.hipAim = number == 6 || number == 4;
+			classicMetrics.pin = number == 5 && weapon == BSpadesSMG;
 		}
 
 		asIScriptObject* BSpadesCreateSkin(int profile, int tool, bool view, IRenderer& renderer,
@@ -593,6 +600,8 @@ namespace spades {
 				  asCALL_CDECL));
 				manager->CheckError(eng->RegisterGlobalFunction(
 				  "bool BSpadesClassicHipAim()", asFUNCTION(ClassicHipAim), asCALL_CDECL));
+				manager->CheckError(eng->RegisterGlobalFunction(
+				  "bool BSpadesClassicPin()", asFUNCTION(ClassicPin), asCALL_CDECL));
 			}
 		};
 		static BSpadesClassicRegistrar bspadesClassicRegistrar;
