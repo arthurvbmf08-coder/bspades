@@ -1873,6 +1873,10 @@ namespace spades {
 				marksIt == client.wounds.end() ? nullptr : &marksIt->second;
 
 			const int bloodLevel = client.GetDirt(p.GetId()).BodyLevel();
+			if (marks) {
+				for (Wound& wound : *marks)
+					wound.Follow(p.GetOrigin());
+			}
 
 			// Legs
 			{
@@ -1909,20 +1913,10 @@ namespace spades {
 				model = renderer.RegisterModel((TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId())).c_str());
 
 				param.matrix = arms * scaler;
-				// os braços usam o padrão das mãos; com furos, o do corpo
-				const bool wounded = marks && std::any_of(marks->begin(), marks->end(), [](const Wound& w) {
-					return !w.friendly && (w.part == Wound::ArmRight || w.part == Wound::ArmLeft);
-				});
-				Handle<IModel> stained;
-				if (bloodLevel > 0 && !wounded && (int)cg_bsGoreLevel >= 2)
-					stained = gore::GetBloodyModel(renderer,
-						TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId()), gore::BloodArea::Hand, bloodLevel);
-				if (stained)
-					renderer.RenderModel(*stained, param);
-				else
-					gore::RenderWounded(renderer, *model, param,
-						TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId()), marks,
-						(1 << Wound::ArmRight) | (1 << Wound::ArmLeft), bloodLevel);
+				gore::RenderWounded(renderer, *model, param,
+					TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId()), marks,
+					(1 << Wound::ArmRight) | (1 << Wound::ArmLeft), bloodLevel,
+					gore::BloodArea::Hand);
 			}
 
 			// Head

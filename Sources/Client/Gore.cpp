@@ -168,7 +168,7 @@ namespace spades {
 
 			void RenderWounded(IRenderer& r, IModel& model, const ModelRenderParam& param,
 			                   const std::string& path, std::vector<Wound>* wounds, int partMask,
-			                   int bloodLevel) {
+			                   int bloodLevel, BloodArea area) {
 				IModel* drawn = &model;
 				if ((int)cg_bsGoreLevel < 2)
 					bloodLevel = 0;
@@ -196,6 +196,7 @@ namespace spades {
 							c.x = xy % clean->GetWidth();
 							c.y = xy / clean->GetWidth();
 							c.through = holes && w.through;
+							c.living = w.living;
 							// the shot, snapped to the closest axis of the model
 							const Vector3 d = w.localDir;
 							c.axis = fabsf(d.x) > fabsf(d.y) ? (fabsf(d.x) > fabsf(d.z) ? 0 : 2)
@@ -209,12 +210,13 @@ namespace spades {
 							std::stable_sort(carvings.begin(), carvings.end(),
 								[](const Carving& a, const Carving& b) { return a.hole < b.hole; });
 
-							std::string key = path + "|" + std::to_string(bloodLevel);
+							std::string key = path + "|" + std::to_string(static_cast<int>(area)) + "|"
+								+ std::to_string(bloodLevel);
 							for (const Carving& c : carvings) {
 								key += ":" + std::to_string(c.x) + "," + std::to_string(c.y) + ","
 									+ std::to_string(c.z) + "," + std::to_string(c.hole);
 								if (c.hole != Wound::Mark)
-									key += "," + std::to_string(c.axis * c.sign) + (c.through ? "t" : "");
+									key += "," + std::to_string(c.axis * c.sign) + (c.through ? "t" : "") + (c.living ? "L" : "");
 							}
 
 							if (woundedModels.size() > 512)
@@ -223,7 +225,7 @@ namespace spades {
 							if (!painted) {
 								Handle<VoxelModel> m = LoadModel(path);
 								if (bloodLevel > 0)
-									Stain(*m, BloodArea::Body, bloodLevel);
+									Stain(*m, area, bloodLevel);
 								Carve(*m, carvings);
 								painted = r.CreateModel(*m);
 							}
@@ -236,7 +238,7 @@ namespace spades {
 				}
 
 				if (!carved && bloodLevel > 0) {
-					Handle<IModel> stained = GetBloodyModel(r, path, BloodArea::Body, bloodLevel);
+					Handle<IModel> stained = GetBloodyModel(r, path, area, bloodLevel);
 					if (stained)
 						drawn = stained.GetPointerOrNull(); // the cache keeps it alive
 				}

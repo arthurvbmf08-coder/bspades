@@ -25,6 +25,7 @@ namespace spades {
 				int x, y, z;
 				int axis, sign; // direction of the shot
 				bool through;
+				bool living;
 			};
 
 			namespace carve {
@@ -102,8 +103,149 @@ namespace spades {
 					}
 				}
 
+				/** The voxels a shot on a living player cannot break. */
+				using Bones = std::vector<char>;
+
+				inline std::size_t Index(const VoxelModel& m, const int* p) {
+					return (static_cast<std::size_t>(p[0]) * m.GetHeight() + p[1]) * m.GetDepth() + p[2];
+				}
+				inline bool IsBone(const VoxelModel& m, const Bones* bones, const int* p) {
+					return bones && (*bones)[Index(m, p)];
+				}
+
+				/** Skull in the head, ribs and spine in the torso, one bone along each limb. */
+				inline Bones FindBones(const VoxelModel& m, Wound::Part part) {
+					const int size[3] = {m.GetWidth(), m.GetHeight(), m.GetDepth()};
+					Bones bones(static_cast<std::size_t>(size[0]) * size[1] * size[2], 0);
+					int p[3];
+
+					if (part == Wound::Head || part == Wound::Torso) {
+						for (p[0] = 0; p[0] < size[0]; p[0]++)
+						for (p[1] = 0; p[1] < size[1]; p[1]++)
+						for (p[2] = 0; p[2] < size[2]; p[2]++) {
+							if (part == Wound::Head) {
+								bones[Index(m, p)] = Skull(p, size) == SkullBone;
+								continue;
+							}
+							// costelas logo abaixo da pele, na frente e atrás; a espinha atrás
+							const bool rib = (p[1] == 1 || p[1] == size[1] - 2) && p[2] % 2 == 0
+								&& p[2] < size[2] * 2 / 3 && p[0] > 0 && p[0] < size[0] - 1;
+							const bool spine = p[0] == size[0] / 2 && p[1] == 1;
+							bones[Index(m, p)] = rib || spine;
+						}
+						return bones;
+					}
+
+					// o modelo com os dois braços juntos é largo e aponta para a frente (+y)
+					const bool pair = (part == Wound::ArmRight || part == Wound::ArmLeft) && size[0] >= 8;
+					int axis = 2;
+					for (int i = 0; i < 2; i++) {
+						if (size[i] > size[axis])
+							axis = i;
+					}
+					if (pair)
+						axis = 1;
+					const int u = (axis + 1) % 3, v = (axis + 2) % 3;
+
+					// em cada fatia, o osso é o voxel mais perto do centro
+					for (int slice = 0; slice < size[axis]; slice++)
+					for (int half = 0; half < (pair ? 2 : 1); half++) {
+						const auto visit = [&](auto f) {
+							p[axis] = slice;
+							for (p[u] = 0; p[u] < size[u]; p[u]++)
+							for (p[v] = 0; p[v] < size[v]; p[v]++) {
+								if (pair && (p[0] >= size[0] / 2) != (half == 1))
+									continue;
+								if (m.IsSolid(p[0], p[1], p[2]))
+									f();
+							}
+						};
+						float sumU = 0.0F, sumV = 0.0F;
+						int count = 0;
+						visit([&] {
+							sumU += p[u];
+							sumV += p[v];
+							count++;
+						});
+						if (count < 3)
+							continue; // fino demais para ter osso
+						float best = 1.0E9F;
+						std::size_t bone = 0;
+						visit([&] {
+							const float du = p[u] - sumU / count, dv = p[v] - sumV / count;
+							if (du * du + dv * dv < best) {
+								best = du * du + dv * dv;
+								bone = Index(m, p);
+							}
+						});
+						bones[bone] = 1;
+					}
+					return bones;
+				}
+
+				/** Where the surface is, going into the model along `axis` from outside. */
+				inline int Surface(const VoxelModel& m, const int* at, int axis, int sign, int size) {
+					int p[3] = {at[0], at[1], at[2]};
+					for (int i = sign > 0 ? 0 : size - 1; i >= 0 && i < size; i += sign) {
+						p[axis] = i;
+						if (m.IsSolid(p[0], p[1], p[2]))
+							return i;
+					}
+					return -1;
+				}
+
+				/** Digs `depth` voxels from the surface, always leaving the last one. */
+				inline void Dig(VoxelModel& m, const int* at, int axis, int sign, int size, int depth,
+				                bool bloodOnly, const Bones* bones) {
+					const int dims[3] = {m.GetWidth(), m.GetHeight(), m.GetDepth()};
+					for (int i = 0; i < 3; i++) {
+						if (i != axis && (at[i] < 0 || at[i] >= dims[i]))
+							return;
+					}
+					int p[3] = {at[0], at[1], at[2]};
+					const int first = Surface(m, p, axis, sign, size);
+					if (first < 0)
+						return;
+					int thick = 0;
+					for (p[axis] = first; p[axis] >= 0 && p[axis] < size && m.IsSolid(p[0], p[1], p[2]);
+					     p[axis] += sign)
+						thick++;
+					depth = std::min(depth, thick - 1);
+					depth = std::max(depth, 0);
+					int done = 0;
+					for (; done < depth; done++) {
+						p[axis] = first + sign * done;
+						if (IsBone(m, bones, p))
+							break;
+						Remove(m, p[0], p[1], p[2], bloodOnly);
+					}
+					p[axis] = first + sign * done;
+					// o fundo do furo: o osso à mostra ou sangue
+					Paint(m, p[0], p[1], p[2],
+					      IsBone(m, bones, p) ? Bone(Noise(p[0], p[1], p[2])) : Blood(0));
+				}
+
+				/** Removes the whole run of solid voxels that starts at `at` or just after it. */
+				inline void Pierce(VoxelModel& m, const int* at, int axis, int sign, int size,
+				                   bool bloodOnly, const Bones* bones) {
+					int p[3] = {at[0], at[1], at[2]};
+					bool inside = false;
+					for (; p[axis] >= 0 && p[axis] < size; p[axis] += sign) {
+						if (m.IsSolid(p[0], p[1], p[2])) {
+							inside = true;
+							if (IsBone(m, bones, p)) {
+								Paint(m, p[0], p[1], p[2], Bone(Noise(p[0], p[1], p[2])));
+								break;
+							}
+							Remove(m, p[0], p[1], p[2], bloodOnly);
+						} else if (inside) {
+							break;
+						}
+					}
+				}
+
 				/** Small hole: only the voxel that was hit, or a tunnel through the part. */
-				inline void Smg(VoxelModel& m, const Carving& c) {
+				inline void Smg(VoxelModel& m, const Carving& c, const Bones* bones) {
 					const int size[3] = {m.GetWidth(), m.GetHeight(), m.GetDepth()};
 					int p[3] = {c.x, c.y, c.z};
 					if (!c.through) {
@@ -113,11 +255,43 @@ namespace spades {
 						Paint(m, p[0], p[1], p[2], Blood(0));
 						return;
 					}
-					// de fora a fora, pela coluna inteira
-					for (int i = 0; i < size[c.axis]; i++) {
-						p[c.axis] = i;
-						Remove(m, p[0], p[1], p[2], true);
+					// de fora a fora, a partir de onde o tiro entrou
+					Pierce(m, p, c.axis, c.sign, size[c.axis], true, bones);
+				}
+
+				/** Up to 4 or 5 voxels deep, never coming out on the other side. */
+				inline void ShotgunCross(VoxelModel& m, const Carving& c, const Bones* bones) {
+					const int size[3] = {m.GetWidth(), m.GetHeight(), m.GetDepth()};
+					const int u = (c.axis + 1) % 3, v = (c.axis + 2) % 3;
+					const int arms[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+					for (const auto& arm : arms) {
+						int p[3] = {c.x, c.y, c.z};
+						p[u] += arm[0];
+						p[v] += arm[1];
+						const int depth = 4 + static_cast<int>(Noise(p[0], p[1], p[2]) % 2);
+						Dig(m, p, c.axis, c.sign, size[c.axis], depth, true, bones);
 					}
+				}
+
+				/**
+				 * Four voxels wide, sinking towards the middle; only the voxel that was
+				 * hit goes all the way through.
+				 */
+				inline void RifleEntry(VoxelModel& m, const Carving& c, const Bones* bones) {
+					const int size[3] = {m.GetWidth(), m.GetHeight(), m.GetDepth()};
+					const int u = (c.axis + 1) % 3, v = (c.axis + 2) % 3;
+					for (int i = -1; i <= 2; i++)
+					for (int j = -1; j <= 2; j++) {
+						const bool sideI = i == -1 || i == 2, sideJ = j == -1 || j == 2;
+						if ((sideI && sideJ) || (i == 0 && j == 0))
+							continue; // cantos fora; o centro fica por último
+						int p[3] = {c.x, c.y, c.z};
+						p[u] += i;
+						p[v] += j;
+						Dig(m, p, c.axis, c.sign, size[c.axis], sideI || sideJ ? 1 : 3, false, bones);
+					}
+					int p[3] = {c.x, c.y, c.z};
+					Pierce(m, p, c.axis, c.sign, size[c.axis], false, bones);
 				}
 
 				/** Ribs across a cavity, one voxel above its floor. */
@@ -271,12 +445,23 @@ namespace spades {
 
 			/** Applies the wounds to the model, which gets modified. */
 			inline void Carve(VoxelModel& m, const std::vector<Carving>& list) {
+				// os ossos saem do modelo ainda inteiro
+				carve::Bones found;
 				for (const Carving& c : list) {
+					if (c.living) {
+						found = carve::FindBones(m, c.part);
+						break;
+					}
+				}
+				for (const Carving& c : list) {
+					const carve::Bones* bones = c.living ? &found : nullptr;
 					switch (c.hole) {
 						case Wound::Mark: // dried dark red
 							carve::Paint(m, c.x, c.y, c.z, carve::Rgb(0x48, 0x04, 0));
 							break;
-						case Wound::SmgHole: carve::Smg(m, c); break;
+						case Wound::SmgHole: carve::Smg(m, c, bones); break;
+						case Wound::ShotgunCross: carve::ShotgunCross(m, c, bones); break;
+						case Wound::RifleEntry: carve::RifleEntry(m, c, bones); break;
 						case Wound::RifleHole: carve::Cavity(m, c); break;
 						case Wound::ShotgunHole:
 							if (c.part == Wound::Torso)

@@ -1739,6 +1739,12 @@ namespace spades {
 			const auto it = wounds.find(victim.GetId());
 			if (it != wounds.end())
 				list = it->second;
+			for (Wound& w : list) {
+				// os braços são posicionados de novo no cadáver (ver `Corpse::SetWounds`)
+				if (w.part == Wound::ArmRight || w.part == Wound::ArmLeft)
+					w.placed = false;
+				w.Follow(victim.GetOrigin());
+			}
 
 			const bool gunKill = killer.GetId() != victim.GetId()
 				&& (kt == KillTypeWeapon || kt == KillTypeHeadshot);
@@ -1859,6 +1865,7 @@ namespace spades {
 
 				Wound w{};
 				w.hitPos = from + (to - from) * t;
+				w.origin = MakeVector3(0, 0, 0); // cadáver: posicionado na hora
 				w.dir = (to - from).Normalize();
 				w.shooter = by.GetId();
 				w.gun = by.GetWeaponType();
@@ -1931,16 +1938,30 @@ namespace spades {
 				w.shooter = by.GetId();
 				w.gun = by.GetWeaponType();
 				w.time = time;
-				// a SMG fura na hora, até no jogador vivo
-				if (w.gun == SMG_WEAPON && bsgore::HasHoles(cg_bsGoreLevel)) {
-					w.hole = Wound::SmgHole;
-					w.through = SampleRandomFloat() < 0.25F;
+				w.origin = victim.GetOrigin();
+				w.living = true;
+				// todo tiro fura na hora, até no jogador vivo
+				if (bsgore::HasHoles(cg_bsGoreLevel)) {
+					if (w.gun == SMG_WEAPON) {
+						w.hole = Wound::SmgHole;
+						w.through = true;
+					} else {
+						w.hole = w.gun == RIFLE_WEAPON ? Wound::RifleEntry : Wound::ShotgunCross;
+					}
 				}
 
 				auto& list = wounds[victim.GetId()];
-				if (list.size() >= kMaxWoundsPerPlayer)
-					list.erase(list.begin());
-				list.push_back(w);
+				// os bagos de um disparo abrem uma cruz só em cada parte
+				const bool repeated = w.hole == Wound::ShotgunCross
+					&& std::any_of(list.begin(), list.end(), [&](const Wound& o) {
+						return o.hole == w.hole && o.part == w.part && o.shooter == w.shooter
+							&& o.time == w.time;
+					});
+				if (!repeated) {
+					if (list.size() >= kMaxWoundsPerPlayer)
+						list.erase(list.begin());
+					list.push_back(w);
+				}
 			}
 
 			if (isMelee) {
