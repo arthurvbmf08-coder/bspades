@@ -24,8 +24,8 @@
 
 #include <Core/Math.h>
 
-#include "BSpadesBloodFlow.h"
 #include "BSpadesFootprints.h"
+#include "BSpadesPoolFold.h"
 #include "Corpse.h"
 #include "IModel.h"
 #include "MeatChunks.h"
@@ -33,6 +33,7 @@
 namespace spades {
 	namespace client {
 		class Client;
+		class GameMap;
 
 		/** Blood squirting out of cut off body parts, and the pools it leaves behind. */
 		class StumpEffects {
@@ -48,7 +49,8 @@ namespace spades {
 				float poolAge;
 				float poolRadius; // full size
 				float angle;
-				std::vector<bsflow::Tile> tiles; // poça que escorre; vazio = disco antigo
+				bsfold::Pool shape; // a poça dobrada sobre o terreno
+				float shapeRadius, shapeTimer;
 			};
 
 			struct Footprint {
@@ -60,6 +62,7 @@ namespace spades {
 			std::list<Footprint> footprints;
 			void UpdateFootprints(float dt);
 			void DrawFootprints();
+			void UpdateShape(Stump&, GameMap&, float dt, float lifeTime);
 
 			Client& client;
 			Handle<IModel> poolModel;

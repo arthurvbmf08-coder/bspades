@@ -150,7 +150,7 @@ namespace spades {
 
 			l.AddHeading("Sangue e props");
 			l.AddToggleField("Poças de sangue dinâmicas", "cg_bsPoolFlow");
-			l.AddHelp("Desligado, usa as poças clássicas.");
+			l.AddHelp("Nas quinas, o sangue escorre. Desligado, poça clássica.");
 			l.AddToggleField("Pegadas de sangue", "cg_bsFootprints");
 			l.AddToggleField("Colisão com props", "cg_bsPropCollision");
 			l.AddHelp("Jogadores chutam os props. Nunca afeta o movimento.");

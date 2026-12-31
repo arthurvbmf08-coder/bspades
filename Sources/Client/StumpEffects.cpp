@@ -49,8 +49,6 @@ namespace spades {
 			constexpr int kPoolResolution = 32;     // voxels
 			constexpr std::size_t kMaxStumps = 256;
 			constexpr float kWaterLevel = 63.0F;
-			constexpr float kCell = 1.0F / bsflow::kSub;
-			constexpr std::size_t kMaxFlowPools = 64;
 			constexpr std::size_t kMaxFootprints = 400;
 			constexpr float kFootprintLife = 60.0F; // s
 
@@ -196,19 +194,6 @@ namespace spades {
 			s.hasPool = true;
 			s.poolPos = MakeVector3(s.pos.x, s.pos.y, static_cast<float>(z));
 
-			{
-				s.tiles = bsflow::Flow(s.pos.x, s.pos.y, static_cast<float>(z), kPoolMaxRadius,
-					[&map](int bx, int by, int bz) {
-						return bz >= 0 && bz < static_cast<int>(kWaterLevel)
-							&& map.IsSolidWrapped(bx, by, bz);
-					});
-				std::size_t pools = 0;
-				for (auto it = stumps.rbegin(); it != stumps.rend(); ++it) {
-					if (!it->tiles.empty() && ++pools > kMaxFlowPools)
-						it->tiles.clear(); // as mais antigas viram clássicas
-				}
-			}
-
 			// keep the pool from hanging over edges or going into walls
 			s.poolRadius = kPoolMaxRadius;
 			while (s.poolRadius > 0.3F && !IsSupported(map, s.poolPos, s.poolRadius))
@@ -265,19 +250,10 @@ namespace spades {
 						TryMakePool(s, 1.0F);
 				} else {
 					s.poolAge += dt;
+					UpdateShape(s, map, dt, poolLifeTime);
 				}
 
-				// o bloco que segurava o sangue foi destruído
-				const bool hadTiles = !s.tiles.empty();
-				s.tiles.erase(std::remove_if(s.tiles.begin(), s.tiles.end(),
-					[&map](const bsflow::Tile& t) {
-						const int* d = bsflow::FaceDir(t.face);
-						return !map.IsSolidWrapped(bsflow::Block(t.x + d[0]),
-							bsflow::Block(t.y + d[1]), bsflow::Block(t.z + d[2]));
-					}), s.tiles.end());
-
-				const bool flowing = hadTiles && (int)cg_bsPoolFlow;
-				const bool groundGone = flowing ? s.tiles.empty() : s.hasPool &&
+				const bool groundGone = s.hasPool &&
 					!map.IsSolidWrapped(static_cast<int>(floorf(s.poolPos.x)),
 						static_cast<int>(floorf(s.poolPos.y)), static_cast<int>(s.poolPos.z));
 				const bool done = s.hasPool ? s.poolAge >= poolLifeTime : !corpse;
@@ -287,6 +263,23 @@ namespace spades {
 				else
 					++it;
 			}
+		}
+
+		void StumpEffects::UpdateShape(Stump& s, GameMap& map, float dt, float lifeTime) {
+			const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);
+			const float fade = Clamp((lifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
+			const float radius = kPoolMaxRadius * (0.2F + 0.8F * sqrtf(grow)) * fade;
+
+			// recalcula enquanto cresce ou some, e de vez em quando caso o mapa mude
+			s.shapeTimer -= dt;
+			if (s.shapeTimer > 0.0F && fabsf(radius - s.shapeRadius) < 0.04F)
+				return;
+			s.shapeTimer = 0.5F;
+			s.shapeRadius = radius;
+			s.shape = bsfold::Fold(s.poolPos.x, s.poolPos.y, static_cast<int>(s.poolPos.z),
+				radius, s.angle, [&map](int x, int y, int z) {
+					return z >= 0 && z < static_cast<int>(kWaterLevel) && map.IsSolidWrapped(x, y, z);
+				});
 		}
 
 		void StumpEffects::UpdateFootprints(float dt) {
@@ -325,25 +318,23 @@ namespace spades {
 				bsfeet::Walker& walker = walkers[id];
 				bool inBlood = false;
 				if (onGround) {
-					const int tz = floorZ * bsflow::kSub - 1;
-					for (const Stump& s : stumps) {
+										for (const Stump& s : stumps) {
 						if (!s.hasPool || (s.poolPos - eye).GetSquaredLength2D() > 36.0F)
 							continue;
-						const float shown = 0.1F + 0.9F * sqrtf(Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F));
 						bool hit = false;
-						const bool flow = (int)cg_bsPoolFlow && !s.tiles.empty();
-						for (const bsflow::Tile& t : s.tiles) {
-							if (!flow)
-								break;
-							if (t.face == 4 && t.z == tz && t.order <= shown
-								&& fabsf((t.x + 0.5F) * kCell - eye.x) < 0.3F
-								&& fabsf((t.y + 0.5F) * kCell - eye.y) < 0.3F) {
-								hit = true;
-								break;
+						if ((int)cg_bsPoolFlow && !s.shape.flat) {
+							for (const bsfold::Quad& q : s.shape.quads) {
+								if (q.face == 4 && fabsf(q.min[2] - floorZ) < 0.1F
+									&& eye.x > q.min[0] - 0.2F && eye.x < q.max[0] + 0.2F
+									&& eye.y > q.min[1] - 0.2F && eye.y < q.max[1] + 0.2F) {
+									hit = true;
+									break;
+								}
 							}
+						} else if (s.poolPos.z == static_cast<float>(floorZ)) {
+							const float r = (int)cg_bsPoolFlow ? s.shapeRadius : s.poolRadius;
+							hit = (s.poolPos - eye).GetSquaredLength2D() < r * r;
 						}
-						if (!flow && s.poolPos.z == static_cast<float>(floorZ))
-							hit = (s.poolPos - eye).GetSquaredLength2D() < s.poolRadius * s.poolRadius;
 						if (hit) {
 							inBlood = true;
 							walker.Soak(s.corpse); // um corpo = uma poça
@@ -396,25 +387,30 @@ namespace spades {
 
 				const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);
 				const float fade = Clamp((poolLifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
-				if ((int)cg_bsPoolFlow && !s.tiles.empty()) {
-					const float shown = 0.1F + 0.9F * sqrtf(grow);
-					for (const bsflow::Tile& t : s.tiles) {
-						if (t.order > shown)
-							continue;
-						const int* d = bsflow::FaceDir(t.face);
-						const Vector3 n = MakeVector3((float)d[0], (float)d[1], (float)d[2]);
-						const Vector3 center = MakeVector3(t.x + 0.5F, t.y + 0.5F, t.z + 0.5F) * kCell;
-						Vector3 size = MakeVector3(kCell, kCell, kCell) * fade;
-						(t.face < 2 ? size.x : t.face < 4 ? size.y : size.z) = 0.02F;
-						const float lift = 0.012F + s.angle * 0.001F;
-						param.matrix = Matrix4::Translate(center + n * (kCell * 0.5F - lift))
+				// quina ou parede: mesma poça, dobrada sobre os blocos
+				if ((int)cg_bsPoolFlow && !s.shape.flat) {
+					const float lift = 0.008F + s.angle * 0.001F;
+					for (const bsfold::Quad& q : s.shape.quads) {
+						Vector3 mid = MakeVector3(q.min[0] + q.max[0], q.min[1] + q.max[1],
+						                          q.min[2] + q.max[2]) * 0.5F;
+						Vector3 size = MakeVector3(q.max[0] - q.min[0], q.max[1] - q.min[1],
+						                           q.max[2] - q.min[2]);
+						const float out = (q.face == 0 || q.face == 2) ? -lift : lift;
+						if (q.face < 2)
+							mid.x += out, size.x = 1.0F / 64.0F;
+						else if (q.face < 4)
+							mid.y += out, size.y = 1.0F / 64.0F;
+						else
+							mid.z -= lift, size.z = 1.0F / 64.0F;
+						param.matrix = Matrix4::Translate(mid)
 							* Matrix4::Scale(size.x / 4.0F, size.y / 4.0F, size.z / 4.0F);
 						client.GetRenderer().RenderModel(*tileModel, param);
 					}
 					continue;
 				}
 
-				const float radius = s.poolRadius * (0.2F + 0.8F * sqrtf(grow)) * fade;
+				const float full = (int)cg_bsPoolFlow ? kPoolMaxRadius : s.poolRadius;
+				const float radius = full * (0.2F + 0.8F * sqrtf(grow)) * fade;
 				const float scale = radius * 2.0F / kPoolResolution;
 
 				// a small offset per pool, so overlapping pools do not flicker
