@@ -51,6 +51,32 @@ namespace spades {
 					return n % 4 == 0 ? Rgb(196, 176, 140) : Rgb(228, 218, 186);
 				}
 
+				inline uint32_t Socket() { return Rgb(8, 8, 8); } // fundo das órbitas e da boca
+
+				// Crânio (do Head.kv6 do crânio): 0 fora, 1 osso, 2 preto, 3 interior.
+				// Uma linha por (z, y), cada caractere é um x; a frente é o lado +y.
+				enum SkullVoxel { SkullOutside, SkullBone, SkullCavity, SkullInside };
+
+				inline SkullVoxel Skull(const int* p, const int* size) {
+					constexpr int kSize[3] = {6, 5, 4};
+					static const char* const rows[] = {
+						"011110", "011110", "011110", "011110", "000000",
+						"111111", "123321", "102201", "101101", "000000",
+						"011110", "013310", "023320", "011110", "000000",
+						"011110", "011110", "012210", "010010", "010010",
+					};
+					int s[3];
+					for (int i = 0; i < 3; i++) {
+						// uma camada de pele por fora, quando a cabeça é grande o bastante
+						const int skin = size[i] > kSize[i] ? 1 : 0;
+						const int inner = size[i] - 2 * skin, q = p[i] - skin;
+						if (q < 0 || q >= inner)
+							return SkullOutside;
+						s[i] = (2 * q + 1) * kSize[i] / (2 * inner);
+					}
+					return static_cast<SkullVoxel>(rows[s[2] * kSize[1] + s[1]][s[0]] - '0');
+				}
+
 				inline void Paint(VoxelModel& m, int x, int y, int z, uint32_t rgb) {
 					if (m.IsSolid(x, y, z))
 						m.SetSolid(x, y, z, rgb);
@@ -69,7 +95,7 @@ namespace spades {
 							continue;
 						// ossos já expostos continuam ossos
 						const uint32_t old = m.GetColor(a, b, c) & 0xffffffU;
-						if (old == Rgb(228, 218, 186) || old == Rgb(196, 176, 140))
+						if (old == Rgb(228, 218, 186) || old == Rgb(196, 176, 140) || old == Socket())
 							continue;
 						const unsigned int h = Noise(a, b, c);
 						Paint(m, a, b, c, bloodOnly ? Blood(h) : Flesh(h));
@@ -189,7 +215,7 @@ namespace spades {
 					};
 
 					struct Voxel { int x, y, z; };
-					std::vector<Voxel> bones;
+					std::vector<Voxel> bones, sockets, brain;
 					int p[3];
 					for (p[0] = 0; p[0] < size[0]; p[0]++)
 					for (p[1] = 0; p[1] < size[1]; p[1]++)
@@ -198,9 +224,17 @@ namespace spades {
 							continue;
 						const unsigned int h = Noise(p[0], p[1], p[2]);
 						const float d = distance(p);
-						if (d <= 0.85F + (h % 100) * 0.004F) {
+						const SkullVoxel skull = head ? Skull(p, size) : SkullOutside;
+						if (skull == SkullCavity && d <= 2.0F) {
+							// o fundo das órbitas e da boca fica preto, para dar profundidade
+							sockets.push_back({p[0], p[1], p[2]});
+						} else if (d <= 0.85F + (h % 100) * 0.004F) {
 							if (limb && isCore(p))
 								bones.push_back({p[0], p[1], p[2]}); // o osso do membro fica
+							else if (skull == SkullBone) // a carne sai, o crânio fica
+								bones.push_back({p[0], p[1], p[2]});
+							else if (skull == SkullInside)
+								brain.push_back({p[0], p[1], p[2]});
 							else
 								Remove(m, p[0], p[1], p[2]);
 						} else if (d <= 2.2F && h % 3 != 0) {
@@ -208,8 +242,8 @@ namespace spades {
 						}
 					}
 
-					// o fundo da ferida: crânio ou costelas
-					if (head || ribs) {
+					// o fundo da ferida no tórax: costelas
+					if (ribs) {
 						for (p[0] = 0; p[0] < size[0]; p[0]++)
 						for (p[1] = 0; p[1] < size[1]; p[1]++)
 						for (p[2] = 0; p[2] < size[2]; p[2]++) {
@@ -219,11 +253,15 @@ namespace spades {
 							front[c.axis] -= c.sign;
 							if (m.IsSolid(front[0], front[1], front[2]))
 								continue; // não está à mostra
-							const unsigned int h = Noise(p[0], p[1], p[2]);
-							if (ribs ? (p[2] % 2 == 0) : (h % 5 < 2))
+							if (p[2] % 2 == 0)
 								bones.push_back({p[0], p[1], p[2]});
 						}
 					}
+					// pintados depois de todos os cortes, para a carne não cobrir
+					for (const Voxel& v : brain)
+						Paint(m, v.x, v.y, v.z, Blood(Noise(v.x, v.y, v.z)));
+					for (const Voxel& v : sockets)
+						Paint(m, v.x, v.y, v.z, Socket());
 					for (const Voxel& v : bones) {
 						if (m.IsSolid(v.x, v.y, v.z))
 							m.SetSolid(v.x, v.y, v.z, Bone(Noise(v.x, v.y, v.z)));

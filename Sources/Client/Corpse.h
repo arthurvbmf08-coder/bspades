@@ -180,11 +180,12 @@ namespace spades {
 			bool Trace(const Vector3& from, const Vector3& to, float& t, BodyPart& part) const;
 			/**
 			 * Um tiro (ou bago) no cadáver. `shot` identifica o disparo: bagos do mesmo
-			 * disparo contam uma vez só. Em `Sever` o membro já sai aqui; em `Gib` quem
+			 * disparo contam uma vez só. `level` é o nível de gore.
+			 * Em `Sever` o membro já sai aqui; em `Gib` quem
 			 * chama deve estourá-lo com `Destroy`.
 			 */
 			bsgore::CorpseHit Shoot(BodyPart, bsgore::CorpseWeapon, unsigned int shot, Wound,
-			                        bool holes, bool canBreak);
+			                        bool holes, int level);
 			/** Membros decepados que arrastam no chão deixam rastro. */
 			template <class F> void ForEachSeveredLimb(F f) {
 				for (Gib& g : gibs)

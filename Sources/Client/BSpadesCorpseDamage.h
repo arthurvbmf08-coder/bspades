@@ -15,11 +15,19 @@ namespace spades {
 			// 60 é múltiplo de todas as contagens, então armas misturadas somam sem arredondar
 			constexpr int kBreakPoints = 60;
 
-			inline int SeverPoints(CorpseWeapon w) { // 4, 15 e 1 tiros
-				return w == CorpseWeapon::Rifle ? 15 : w == CorpseWeapon::Smg ? 4 : 60;
+			inline int SeverPoints(CorpseWeapon w) { // 2, 15 e 2 tiros
+				return w == CorpseWeapon::Smg ? 4 : 30;
 			}
-			inline int GibPoints(CorpseWeapon w) { // 3, 20 e 2 tiros
-				return w == CorpseWeapon::Rifle ? 20 : w == CorpseWeapon::Smg ? 3 : 30;
+			inline int GibPoints(CorpseWeapon w) { // 4, 20 e 3 tiros
+				return w == CorpseWeapon::Rifle ? 15 : w == CorpseWeapon::Smg ? 3 : 20;
+			}
+
+			/** Multiplicador do dano por nível de gore; 6 (brutal) é a referência. 0 = não solta. */
+			inline float CorpseScale(int level, bool head, bool arm) {
+				if (level < 3 || (level == 3 && !head) || (level == 4 && !head && !arm))
+					return 0.0F;
+				constexpr float scale[] = {1.0F, 0.5F, 0.5F, 1.0F, 1.25F, 1.5F, 2.0F, 4.0F};
+				return scale[std::min(level, 10) - 3];
 			}
 
 			/** Estado de um membro (cabeça, braço ou perna). */
@@ -37,10 +45,12 @@ namespace spades {
 				}
 
 				/** Chame uma vez por tiro (na escopeta, uma vez por disparo, não por bago). */
-				CorpseHit Shoot(CorpseWeapon w) {
+				CorpseHit Shoot(CorpseWeapon w, float scale = 1.0F, bool canGib = true) {
 					if (gibbed)
 						return CorpseHit::Ignored;
-					points += severed ? GibPoints(w) : SeverPoints(w);
+					if (scale <= 0.0F || (severed && !canGib))
+						return CorpseHit::Mark;
+					points += static_cast<int>((severed ? GibPoints(w) : SeverPoints(w)) * scale + 0.5F);
 					if (points < kBreakPoints)
 						return CorpseHit::Mark;
 					if (severed) {

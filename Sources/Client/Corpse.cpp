@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "BSpadesGore.h"
 #include "Corpse.h"
 #include "TeamModels.h"
 #include "GameMap.h"
@@ -658,7 +659,7 @@ namespace spades {
 		}
 
 		bsgore::CorpseHit Corpse::Shoot(BodyPart part, bsgore::CorpseWeapon weapon,
-		                                unsigned int shot, Wound w, bool holes, bool canBreak) {
+		                                unsigned int shot, Wound w, bool holes, int level) {
 			int limb = -1;
 			for (int i = 0; i < 5; i++) {
 				if (part == (1 << i))
@@ -694,7 +695,8 @@ namespace spades {
 
 			// o tiro empurra o que acertou
 			const Vector3 push =
-				w.dir * (weapon == bsgore::CorpseWeapon::Rifle ? 2.0F : 0.8F);
+				w.dir * (weapon == bsgore::CorpseWeapon::Rifle ? 4.0F
+					: weapon == bsgore::CorpseWeapon::Shotgun ? 1.0F : 1.5F);
 			bool loose = false;
 			for (Gib& g : gibs) {
 				if (g.part == part) {
@@ -710,10 +712,13 @@ namespace spades {
 					AddVelocity(Torso2, push);
 			}
 
-			if (limb < 0 || !canBreak || !firstPellet)
+			if (limb < 0 || !firstPellet)
 				return bsgore::CorpseHit::Mark;
 
-			const bsgore::CorpseHit result = limbDamage[limb].Shoot(weapon);
+			const bsgore::CorpseHit result = limbDamage[limb].Shoot(
+				weapon, bsgore::CorpseScale(level, part == PartHead,
+				                            part == PartArmRight || part == PartArmLeft),
+				level >= bsgore::Brutal);
 			if (result == bsgore::CorpseHit::Sever)
 				Dismember(part);
 			return result;

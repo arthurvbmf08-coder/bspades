@@ -257,7 +257,9 @@ namespace spades {
 						// TODO: make this configurable
 						playerInput = PlayerInput();
 						largeMapView->SetZoom(false);
-						scoreboardVisible = false;
+						// no cursor do placar ele tem de continuar aberto
+						if (!scoreboardCursor)
+							scoreboardVisible = false;
 					}
 
 					// reset all "delayed actions"
@@ -912,7 +914,6 @@ namespace spades {
 			SPADES_MARK_FUNCTION();
 
 			const int playerId = p.GetId();
-			shotSerial++;
 
 			// cancel ADS on fire (except for SMG)
 			if (p.IsLocalPlayer() && cg_autoUnscope
@@ -1296,10 +1297,26 @@ namespace spades {
 			if (victim.IsLocalPlayer())
 				bloodSplash.Clear();
 			if (!IsDemoMode() && kt != KillTypeTeamChange && kt != KillTypeClassChange) {
+				KillWeapon weapon;
+				switch (kt) {
+					case KillTypeMelee: weapon = KillWeapon::Spade; break;
+					case KillTypeGrenade: weapon = KillWeapon::Grenade; break;
+					case KillTypeFall: weapon = KillWeapon::Fall; break;
+					default:
+						weapon = weaponType == RIFLE_WEAPON ? KillWeapon::Rifle
+						         : weaponType == SMG_WEAPON ? KillWeapon::Smg
+						                                    : KillWeapon::Shotgun;
+				}
+				const auto classify = [](Player& p) {
+					return p.IsZombie()               ? KillTarget::Zombie
+					       : LooksLikeBot(p.GetName()) ? KillTarget::Bot
+					                                   : KillTarget::Player;
+				};
 				if (victim.IsLocalPlayer()) {
-					playerStats.AddDeath();
+					const KillTarget by = classify(killer);
+					playerStats.AddDeath(weapon, killerId != victimId ? &by : nullptr);
 				} else if (killer.IsLocalPlayer() && !killer.IsTeammate(victim)) {
-					playerStats.AddKill();
+					playerStats.AddKill(weapon, classify(victim));
 				}
 			}
 			if (killer.IsLocalPlayer() && killerId != victimId
@@ -1639,9 +1656,6 @@ namespace spades {
 				}
 				const bsgore::Outcome outcome = bsgore::Resolve(gore, cause, gun,
 					kt == KillTypeGrenade, kt == KillTypeHeadshot, body, random);
-				// as marcas são posicionadas com o corpo inteiro, antes de qualquer corte
-				corp->SetWounds(DeathWounds(killer, victim, kt, *corp),
-				                outcome.severed | outcome.burst);
 				for (int bit = Corpse::PartHead; bit <= Corpse::PartLegLeft; bit <<= 1) {
 					if (outcome.burst & bit)
 						BurstLimb(*corp, static_cast<Corpse::BodyPart>(bit), killer.IsLocalPlayer());
@@ -1649,6 +1663,9 @@ namespace spades {
 				corp->Dismember(outcome.severed);
 				// every body leaves a pool, even in one piece
 				stumpEffects->Add(*corp, outcome.severed | outcome.burst | Corpse::PartTorso);
+
+				corp->SetWounds(DeathWounds(killer, victim, kt, *corp),
+				                outcome.severed | outcome.burst);
 
 				if (victim.IsLocalPlayer())
 					lastLocalCorpse = corp.get();
@@ -1791,11 +1808,8 @@ namespace spades {
 			}
 		}
 
-		void Client::ShootCorpses(Player& by, const Vector3& from, const Vector3& to) {
-			const int gore = cg_bsGoreLevel;
-			if (gore < bsgore::FamilyFriendly || corpses.empty() || !stumpEffects)
-				return;
-
+		void Client::ShootCorpses(Player& by, Vector3 from, Vector3 to) {
+			const int level = cg_bsGoreLevel;
 			bsgore::CorpseWeapon weapon;
 			switch (by.GetWeaponType()) {
 				case RIFLE_WEAPON: weapon = bsgore::CorpseWeapon::Rifle; break;
@@ -1804,44 +1818,34 @@ namespace spades {
 				default: return;
 			}
 
-			// um pouco além do fim, para pegar o que está rente ao chão
-			const Vector3 dir = (to - from).Normalize();
-			const Vector3 end = to + dir * 0.2F;
+			if (corpseShot == 0 || corpseShooter != by.GetId() || corpseShotTime != time) {
+				corpseShot++;
+				corpseShooter = by.GetId();
+				corpseShotTime = time;
+			}
 
-			Corpse* hit = nullptr;
-			Corpse::BodyPart part = Corpse::PartTorso;
-			float best = 2.0F;
-			for (const auto& c : corpses) {
+			// a bala atravessa: todo cadáver no caminho reage
+			for (auto& corpse : corpses) {
 				float t;
-				Corpse::BodyPart p;
-				if (c->Trace(from, end, t, p) && t < best) {
-					best = t;
-					hit = c.get();
-					part = p;
-				}
-			}
-			if (!hit)
-				return;
+				Corpse::BodyPart part;
+				if (!corpse->Trace(from, to, t, part))
+					continue;
 
-			Wound w{};
-			w.hitPos = from + (end - from) * best;
-			w.dir = dir;
-			w.shooter = by.GetId();
-			w.gun = by.GetWeaponType();
-			w.time = time;
+				Wound w{};
+				w.hitPos = from + (to - from) * t;
+				w.dir = (to - from).Normalize();
+				w.shooter = by.GetId();
+				w.gun = by.GetWeaponType();
+				w.time = time;
 
-			const bool byLocalPlayer = by.IsLocalPlayer();
-			const bsgore::CorpseHit result = hit->Shoot(part, weapon, shotSerial, w,
-				bsgore::HasHoles(gore), gore >= bsgore::Moderate);
-
-			if (gore >= 2) {
+				const bsgore::CorpseHit hit = corpse->Shoot(part, weapon, corpseShot, w,
+					bsgore::HasHoles(level), level);
 				Bleed(w.hitPos);
-				bloodMarks->Spatter(w.hitPos, dir * 12.0F, byLocalPlayer);
+				if (hit == bsgore::CorpseHit::Sever)
+					stumpEffects->Add(*corpse, part);
+				else if (hit == bsgore::CorpseHit::Gib)
+					BurstLimb(*corpse, part, by.IsLocalPlayer());
 			}
-			if (result == bsgore::CorpseHit::Sever)
-				stumpEffects->Add(*hit, part);
-			else if (result == bsgore::CorpseHit::Gib)
-				BurstLimb(*hit, part, byLocalPlayer);
 		}
 
 		void Client::RecordHit(Player& victim, HitType type, Vector3 hitPos, Player& by) {
@@ -2218,8 +2222,8 @@ namespace spades {
 			spades::Vector3 muzzlePos, spades::Vector3 hitPos) {
 			SPADES_MARK_FUNCTION();
 
-			// chamado para todo bago, mesmo com os traçantes desligados
-			ShootCorpses(p, p.GetEye(), hitPos);
+			// antes de tudo: vale mesmo com os traçantes desligados
+			ShootCorpses(p, muzzlePos, hitPos);
 
 			int tracersMode = cg_tracers;
 			if (tracersMode == 0)
