@@ -1,0 +1,501 @@
+diff --git a/Sources/Client/BSpadesBloodFlow.h b/Sources/Client/BSpadesBloodFlow.h
+deleted file mode 100644
+index 9ab94e4..0000000
+--- a/Sources/Client/BSpadesBloodFlow.h
++++ /dev/null
+@@ -1,108 +0,0 @@
+-// BSpades: poça de sangue que escorre pelos blocos. Só lógica, sem depender do jogo.
+-#pragma once
+-
+-#include <algorithm>
+-#include <cmath>
+-#include <queue>
+-#include <set>
+-#include <tuple>
+-#include <vector>
+-
+-namespace spades {
+-	namespace client {
+-		namespace bsflow {
+-			constexpr int kSub = 4;              // células por bloco
+-			constexpr int kMaxFall = 12 * kSub;  // queda máxima de um fio de sangue
+-
+-			/** Um quadrado de sangue encostado na face `face` de um bloco. */
+-			struct Tile {
+-				int x, y, z;  // célula (1/kSub de bloco), z cresce para baixo
+-				int face;     // 0:+x 1:-x 2:+y 3:-y 4:+z (chão)
+-				float order;  // 0..1, para a poça crescer
+-			};
+-
+-			inline const int* FaceDir(int face) {
+-				static const int d[5][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}};
+-				return d[face];
+-			}
+-
+-			inline int Block(int c) { return c >= 0 ? c / kSub : -((-c + kSub - 1) / kSub); }
+-
+-			/**
+-			 * Espalha sangue a partir do chão em (`px`, `py`, `pz`). `radius` define a
+-			 * quantidade: a área é sempre a de um disco desse raio, no plano ou escorrendo.
+-			 * `solid(x, y, z)` diz se o bloco é sólido.
+-			 */
+-			template <class Solid>
+-			std::vector<Tile> Flow(float px, float py, float pz, float radius, Solid solid) {
+-				const auto full = [&solid](int x, int y, int z) {
+-					return solid(Block(x), Block(y), Block(z));
+-				};
+-				const int sx = static_cast<int>(std::floor(px * kSub));
+-				const int sy = static_cast<int>(std::floor(py * kSub));
+-				int sz = static_cast<int>(std::floor(pz * kSub)) - 1;
+-
+-				std::vector<Tile> tiles;
+-				if (full(sx, sy, sz))
+-					return tiles;
+-
+-				struct Node {
+-					float cost;
+-					int x, y, z, fall;
+-					bool operator<(const Node& o) const { return cost > o.cost; } // menor primeiro
+-				};
+-				std::priority_queue<Node> open;
+-				std::set<std::tuple<int, int, int>> seen;
+-				const auto push = [&](int x, int y, int z, float cost, int fall) {
+-					if (fall <= kMaxFall && !full(x, y, z))
+-						open.push(Node{cost, x, y, z, fall});
+-				};
+-				push(sx, sy, sz, 0.0F, 0);
+-
+-				int budget = static_cast<int>(3.14159F * radius * radius * kSub * kSub + 0.5F);
+-				float last = 0.0F;
+-				while (budget > 0 && !open.empty()) {
+-					const Node n = open.top();
+-					open.pop();
+-					if (!seen.insert(std::make_tuple(n.x, n.y, n.z)).second)
+-						continue;
+-
+-					const bool floor = full(n.x, n.y, n.z + 1);
+-					bool wet = false;
+-					for (int f = 0; f < 5; f++) {
+-						const int* d = FaceDir(f);
+-						// no chão não se pinta a parede do lado
+-						if ((floor && f != 4) || !full(n.x + d[0], n.y + d[1], n.z + d[2]))
+-							continue;
+-						tiles.push_back(Tile{n.x, n.y, n.z, f, n.cost});
+-						wet = true;
+-					}
+-					if (wet) {
+-						budget--;
+-						last = std::max(last, n.cost);
+-					}
+-
+-					if (!floor) { // na parede ou no ar: só desce
+-						push(n.x, n.y, n.z + 1, n.cost + 0.6F, n.fall + 1);
+-						continue;
+-					}
+-					for (int f = 0; f < 4; f++) {
+-						const int* d = FaceDir(f);
+-						const int x = n.x + d[0], y = n.y + d[1];
+-						if (full(x, y, n.z))
+-							continue; // parede: o sangue não sobe
+-						const float dx = static_cast<float>(x - sx), dy = static_cast<float>(y - sy);
+-						const float cost = std::max(n.cost + 0.3F, std::sqrt(dx * dx + dy * dy));
+-						if (full(x, y, n.z + 1))
+-							push(x, y, n.z, cost, 0);
+-						else
+-							push(x, y, n.z + 1, cost, 1); // dobra a quina e escorre
+-					}
+-				}
+-				for (Tile& t : tiles)
+-					t.order = last > 0.0F ? std::min(t.order / last, 1.0F) : 0.0F;
+-				return tiles;
+-			}
+-		} // namespace bsflow
+-	} // namespace client
+-} // namespace spades
+diff --git a/Sources/Client/BSpadesPoolFold.h b/Sources/Client/BSpadesPoolFold.h
+new file mode 100644
+index 0000000..306f1ea
+--- /dev/null
++++ b/Sources/Client/BSpadesPoolFold.h
+@@ -0,0 +1,167 @@
++// BSpades: a mesma poça clássica (disco de borda ondulada), mas "dobrada" sobre o
++// terreno: o que passaria da quina desce pela parede. Só lógica, sem depender do jogo.
++#pragma once
++
++#include <algorithm>
++#include <cmath>
++#include <map>
++#include <set>
++#include <utility>
++#include <vector>
++
++namespace spades {
++	namespace client {
++		namespace bsfold {
++			constexpr int kRes = 32;          // mesma resolução do modelo clássico
++			constexpr float kMaxDrop = 8.0F;  // blocos que o sangue desce
++
++			/** Retângulo fino encostado em um bloco. `face`: 0:+x 1:-x 2:+y 3:-y 4:chão. */
++			struct Quad {
++				int face;
++				float min[3], max[3]; // no eixo da face, min == max (a superfície)
++			};
++
++			struct Pool {
++				std::vector<Quad> quads;
++				bool flat = true; // coube inteira no chão: desenhe o disco clássico
++			};
++
++			/** O contorno de `MakePoolModel`, em unidades de raio. */
++			inline bool InShape(float x, float y) {
++				const float a = std::atan2(y, x);
++				const float edge = 0.82F + 0.11F * std::sin(a * 3.0F) + 0.07F * std::sin(a * 7.0F + 1.0F);
++				return x * x + y * y < edge * edge;
++			}
++
++			template <class Solid>
++			Pool Fold(float cx, float cy, int z, float radius, float angle, Solid solid) {
++				Pool pool;
++				if (radius <= 0.0F)
++					return pool;
++
++				const float h = radius * 2.0F / kRes;
++				const auto block = [](float v) { return static_cast<int>(std::floor(v)); };
++				const auto ground = [&](float x, float y, int level) {
++					return solid(block(x), block(y), level);
++				};
++				const auto floorAt = [&](float x, float y, int level) {
++					return ground(x, y, level) && !ground(x, y, level - 1);
++				};
++
++				// (face, superfície) -> células (a, b) nos outros dois eixos, em múltiplos de h
++				std::map<std::pair<int, int>, std::set<std::pair<int, int>>> cells;
++				const auto key = [](float plane) { return static_cast<int>(std::lround(plane * 1024.0F)); };
++				const auto index = [h](float v) { return static_cast<int>(std::floor(v / h)); };
++				const auto paintFloor = [&](float x, float y, int level) {
++					cells[{4, key(static_cast<float>(level))}].insert({index(x), index(y)});
++				};
++
++				const float ca = std::cos(angle), sa = std::sin(angle);
++				for (int i = -kRes / 2; i < kRes / 2; i++)
++				for (int j = -kRes / 2; j < kRes / 2; j++) {
++					const float ox = (i + 0.5F) * h, oy = (j + 0.5F) * h;
++					if (!InShape((ox * ca + oy * sa) / radius, (oy * ca - ox * sa) / radius))
++						continue;
++
++					const float tx = cx + ox, ty = cy + oy;
++					const int steps = std::max(1, static_cast<int>(std::ceil(std::sqrt(ox * ox + oy * oy) / h)));
++					float x = cx, y = cy;
++					bool done = false;
++					for (int s = 1; s <= steps && !done; s++) {
++						const float nx = cx + ox * s / steps, ny = cy + oy * s / steps;
++						if (ground(nx, ny, z - 1)) { // parede acima do chão: o sangue para
++							pool.flat = false;
++							done = true;
++						} else if (ground(nx, ny, z)) {
++							x = nx;
++							y = ny;
++						} else { // passou da quina: o resto do caminho vira descida
++							pool.flat = false;
++							done = true;
++							const int axis = block(nx) != block(x) ? 0 : 1;
++							const float out = (axis ? oy : ox) > 0.0F ? 1.0F : -1.0F;
++							const float from = axis ? y : x;
++							const float edge = out > 0.0F ? std::floor(from) + 1.0F : std::floor(from);
++							const float inside = edge - out * 0.001F, outside = edge + out * 0.001F;
++							// mantém a posição lateral, para o contorno não se deformar
++							float lat = axis ? tx : ty;
++							const auto isLedge = [&](float l) {
++								return axis ? floorAt(l, inside, z) && !ground(l, outside, z)
++								            : floorAt(inside, l, z) && !ground(outside, l, z);
++							};
++							if (!isLedge(lat))
++								lat = axis ? nx : ny;
++							if (!isLedge(lat))
++								break;
++
++							const float over = std::fabs((axis ? ty : tx) - edge);
++							const auto below = [&](int level) {
++								return axis ? ground(lat, outside, level) : ground(outside, lat, level);
++							};
++							const auto behind = [&](int level) {
++								return axis ? ground(lat, inside, level) : ground(inside, lat, level);
++							};
++							float depth = 0.0F;
++							while (depth < std::min(over, kMaxDrop)) {
++								const int level = block(z + depth + h * 0.5F);
++								if (below(level) || !behind(level))
++									break;
++								depth += h;
++							}
++							const float drip = std::min(over, depth);
++							if (drip > 0.0F) {
++								const int face = axis * 2 + (out > 0.0F ? 1 : 0);
++								const float mid = z + std::max(drip - h * 0.5F, h * 0.5F);
++								cells[{face, key(edge)}].insert({index(lat), index(mid)});
++							}
++							// chegou ao chão de baixo e ainda sobrou: continua para fora
++							const int landing = block(z + depth + h * 0.5F);
++							if (over > depth && below(landing)) {
++								const float away = edge + out * std::max(over - depth, h * 0.5F);
++								const float fx = axis ? lat : away, fy = axis ? away : lat;
++								if (floorAt(fx, fy, landing))
++									paintFloor(fx, fy, landing);
++							}
++						}
++					}
++					if (!done)
++						paintFloor(x, y, z);
++				}
++
++				// junta as células em retângulos, para desenhar poucas peças
++				for (const auto& plane : cells) {
++					const int face = plane.first.first;
++					const float surface = plane.first.second / 1024.0F;
++					std::set<std::pair<int, int>> left = plane.second;
++					while (!left.empty()) {
++						const int a = left.begin()->first, b = left.begin()->second;
++						int b2 = b + 1, a2 = a + 1;
++						while (left.count({a, b2}))
++							b2++;
++						for (;; a2++) {
++							bool full = true;
++							for (int k = b; k < b2 && full; k++)
++								full = left.count({a2, k}) != 0;
++							if (!full)
++								break;
++						}
++						for (int m = a; m < a2; m++)
++							for (int k = b; k < b2; k++)
++								left.erase({m, k});
++
++						const int u = face < 2 ? 1 : 0, v = face == 4 ? 1 : 2, w = face / 2;
++						Quad q;
++						q.face = face;
++						q.min[u] = a * h;
++						q.max[u] = a2 * h;
++						q.min[v] = b * h;
++						q.max[v] = b2 * h;
++						q.min[w] = q.max[w] = surface;
++						pool.quads.push_back(q);
++					}
++				}
++				return pool;
++			}
++		} // namespace bsfold
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/StumpEffects.cpp b/Sources/Client/StumpEffects.cpp
+index 09a9ed9..6b22ed7 100644
+--- a/Sources/Client/StumpEffects.cpp
++++ b/Sources/Client/StumpEffects.cpp
+@@ -49,8 +49,6 @@ namespace spades {
+ 			constexpr int kPoolResolution = 32;     // voxels
+ 			constexpr std::size_t kMaxStumps = 256;
+ 			constexpr float kWaterLevel = 63.0F;
+-			constexpr float kCell = 1.0F / bsflow::kSub;
+-			constexpr std::size_t kMaxFlowPools = 64;
+ 			constexpr std::size_t kMaxFootprints = 400;
+ 			constexpr float kFootprintLife = 60.0F; // s
+ 
+@@ -196,19 +194,6 @@ namespace spades {
+ 			s.hasPool = true;
+ 			s.poolPos = MakeVector3(s.pos.x, s.pos.y, static_cast<float>(z));
+ 
+-			{
+-				s.tiles = bsflow::Flow(s.pos.x, s.pos.y, static_cast<float>(z), kPoolMaxRadius,
+-					[&map](int bx, int by, int bz) {
+-						return bz >= 0 && bz < static_cast<int>(kWaterLevel)
+-							&& map.IsSolidWrapped(bx, by, bz);
+-					});
+-				std::size_t pools = 0;
+-				for (auto it = stumps.rbegin(); it != stumps.rend(); ++it) {
+-					if (!it->tiles.empty() && ++pools > kMaxFlowPools)
+-						it->tiles.clear(); // as mais antigas viram clássicas
+-				}
+-			}
+-
+ 			// keep the pool from hanging over edges or going into walls
+ 			s.poolRadius = kPoolMaxRadius;
+ 			while (s.poolRadius > 0.3F && !IsSupported(map, s.poolPos, s.poolRadius))
+@@ -265,19 +250,10 @@ namespace spades {
+ 						TryMakePool(s, 1.0F);
+ 				} else {
+ 					s.poolAge += dt;
++					UpdateShape(s, map, dt, poolLifeTime);
+ 				}
+ 
+-				// o bloco que segurava o sangue foi destruído
+-				const bool hadTiles = !s.tiles.empty();
+-				s.tiles.erase(std::remove_if(s.tiles.begin(), s.tiles.end(),
+-					[&map](const bsflow::Tile& t) {
+-						const int* d = bsflow::FaceDir(t.face);
+-						return !map.IsSolidWrapped(bsflow::Block(t.x + d[0]),
+-							bsflow::Block(t.y + d[1]), bsflow::Block(t.z + d[2]));
+-					}), s.tiles.end());
+-
+-				const bool flowing = hadTiles && (int)cg_bsPoolFlow;
+-				const bool groundGone = flowing ? s.tiles.empty() : s.hasPool &&
++				const bool groundGone = s.hasPool &&
+ 					!map.IsSolidWrapped(static_cast<int>(floorf(s.poolPos.x)),
+ 						static_cast<int>(floorf(s.poolPos.y)), static_cast<int>(s.poolPos.z));
+ 				const bool done = s.hasPool ? s.poolAge >= poolLifeTime : !corpse;
+@@ -289,6 +265,23 @@ namespace spades {
+ 			}
+ 		}
+ 
++		void StumpEffects::UpdateShape(Stump& s, GameMap& map, float dt, float lifeTime) {
++			const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);
++			const float fade = Clamp((lifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
++			const float radius = kPoolMaxRadius * (0.2F + 0.8F * sqrtf(grow)) * fade;
++
++			// recalcula enquanto cresce ou some, e de vez em quando caso o mapa mude
++			s.shapeTimer -= dt;
++			if (s.shapeTimer > 0.0F && fabsf(radius - s.shapeRadius) < 0.04F)
++				return;
++			s.shapeTimer = 0.5F;
++			s.shapeRadius = radius;
++			s.shape = bsfold::Fold(s.poolPos.x, s.poolPos.y, static_cast<int>(s.poolPos.z),
++				radius, s.angle, [&map](int x, int y, int z) {
++					return z >= 0 && z < static_cast<int>(kWaterLevel) && map.IsSolidWrapped(x, y, z);
++				});
++		}
++
+ 		void StumpEffects::UpdateFootprints(float dt) {
+ 			for (auto it = footprints.begin(); it != footprints.end();) {
+ 				it->age += dt;
+@@ -325,25 +318,23 @@ namespace spades {
+ 				bsfeet::Walker& walker = walkers[id];
+ 				bool inBlood = false;
+ 				if (onGround) {
+-					const int tz = floorZ * bsflow::kSub - 1;
+-					for (const Stump& s : stumps) {
++										for (const Stump& s : stumps) {
+ 						if (!s.hasPool || (s.poolPos - eye).GetSquaredLength2D() > 36.0F)
+ 							continue;
+-						const float shown = 0.1F + 0.9F * sqrtf(Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F));
+ 						bool hit = false;
+-						const bool flow = (int)cg_bsPoolFlow && !s.tiles.empty();
+-						for (const bsflow::Tile& t : s.tiles) {
+-							if (!flow)
+-								break;
+-							if (t.face == 4 && t.z == tz && t.order <= shown
+-								&& fabsf((t.x + 0.5F) * kCell - eye.x) < 0.3F
+-								&& fabsf((t.y + 0.5F) * kCell - eye.y) < 0.3F) {
+-								hit = true;
+-								break;
++						if ((int)cg_bsPoolFlow && !s.shape.flat) {
++							for (const bsfold::Quad& q : s.shape.quads) {
++								if (q.face == 4 && fabsf(q.min[2] - floorZ) < 0.1F
++									&& eye.x > q.min[0] - 0.2F && eye.x < q.max[0] + 0.2F
++									&& eye.y > q.min[1] - 0.2F && eye.y < q.max[1] + 0.2F) {
++									hit = true;
++									break;
++								}
+ 							}
++						} else if (s.poolPos.z == static_cast<float>(floorZ)) {
++							const float r = (int)cg_bsPoolFlow ? s.shapeRadius : s.poolRadius;
++							hit = (s.poolPos - eye).GetSquaredLength2D() < r * r;
+ 						}
+-						if (!flow && s.poolPos.z == static_cast<float>(floorZ))
+-							hit = (s.poolPos - eye).GetSquaredLength2D() < s.poolRadius * s.poolRadius;
+ 						if (hit) {
+ 							inBlood = true;
+ 							walker.Soak(s.corpse); // um corpo = uma poça
+@@ -396,25 +387,30 @@ namespace spades {
+ 
+ 				const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);
+ 				const float fade = Clamp((poolLifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
+-				if ((int)cg_bsPoolFlow && !s.tiles.empty()) {
+-					const float shown = 0.1F + 0.9F * sqrtf(grow);
+-					for (const bsflow::Tile& t : s.tiles) {
+-						if (t.order > shown)
+-							continue;
+-						const int* d = bsflow::FaceDir(t.face);
+-						const Vector3 n = MakeVector3((float)d[0], (float)d[1], (float)d[2]);
+-						const Vector3 center = MakeVector3(t.x + 0.5F, t.y + 0.5F, t.z + 0.5F) * kCell;
+-						Vector3 size = MakeVector3(kCell, kCell, kCell) * fade;
+-						(t.face < 2 ? size.x : t.face < 4 ? size.y : size.z) = 0.02F;
+-						const float lift = 0.012F + s.angle * 0.001F;
+-						param.matrix = Matrix4::Translate(center + n * (kCell * 0.5F - lift))
++				// quina ou parede: mesma poça, dobrada sobre os blocos
++				if ((int)cg_bsPoolFlow && !s.shape.flat) {
++					const float lift = 0.008F + s.angle * 0.001F;
++					for (const bsfold::Quad& q : s.shape.quads) {
++						Vector3 mid = MakeVector3(q.min[0] + q.max[0], q.min[1] + q.max[1],
++						                          q.min[2] + q.max[2]) * 0.5F;
++						Vector3 size = MakeVector3(q.max[0] - q.min[0], q.max[1] - q.min[1],
++						                           q.max[2] - q.min[2]);
++						const float out = (q.face == 0 || q.face == 2) ? -lift : lift;
++						if (q.face < 2)
++							mid.x += out, size.x = 1.0F / 64.0F;
++						else if (q.face < 4)
++							mid.y += out, size.y = 1.0F / 64.0F;
++						else
++							mid.z -= lift, size.z = 1.0F / 64.0F;
++						param.matrix = Matrix4::Translate(mid)
+ 							* Matrix4::Scale(size.x / 4.0F, size.y / 4.0F, size.z / 4.0F);
+ 						client.GetRenderer().RenderModel(*tileModel, param);
+ 					}
+ 					continue;
+ 				}
+ 
+-				const float radius = s.poolRadius * (0.2F + 0.8F * sqrtf(grow)) * fade;
++				const float full = (int)cg_bsPoolFlow ? kPoolMaxRadius : s.poolRadius;
++				const float radius = full * (0.2F + 0.8F * sqrtf(grow)) * fade;
+ 				const float scale = radius * 2.0F / kPoolResolution;
+ 
+ 				// a small offset per pool, so overlapping pools do not flicker
+diff --git a/Sources/Client/StumpEffects.h b/Sources/Client/StumpEffects.h
+index fed3888..ec19cd7 100644
+--- a/Sources/Client/StumpEffects.h
++++ b/Sources/Client/StumpEffects.h
+@@ -24,8 +24,8 @@
+ 
+ #include <Core/Math.h>
+ 
+-#include "BSpadesBloodFlow.h"
+ #include "BSpadesFootprints.h"
++#include "BSpadesPoolFold.h"
+ #include "Corpse.h"
+ #include "IModel.h"
+ #include "MeatChunks.h"
+@@ -33,6 +33,7 @@
+ namespace spades {
+ 	namespace client {
+ 		class Client;
++		class GameMap;
+ 
+ 		/** Blood squirting out of cut off body parts, and the pools it leaves behind. */
+ 		class StumpEffects {
+@@ -48,7 +49,8 @@ namespace spades {
+ 				float poolAge;
+ 				float poolRadius; // full size
+ 				float angle;
+-				std::vector<bsflow::Tile> tiles; // poça que escorre; vazio = disco antigo
++				bsfold::Pool shape; // a poça dobrada sobre o terreno
++				float shapeRadius, shapeTimer;
+ 			};
+ 
+ 			struct Footprint {
+@@ -60,6 +62,7 @@ namespace spades {
+ 			std::list<Footprint> footprints;
+ 			void UpdateFootprints(float dt);
+ 			void DrawFootprints();
++			void UpdateShape(Stump&, GameMap&, float dt, float lifeTime);
+ 
+ 			Client& client;
+ 			Handle<IModel> poolModel;
+diff --git a/Sources/Gui/UI/Settings/PreferencePanels.cpp b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+index daf649b..d29a43a 100644
+--- a/Sources/Gui/UI/Settings/PreferencePanels.cpp
++++ b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+@@ -150,7 +150,7 @@ namespace spades {
+ 
+ 			l.AddHeading("Sangue e props");
+ 			l.AddToggleField("Poças de sangue dinâmicas", "cg_bsPoolFlow");
+-			l.AddHelp("Desligado, usa as poças clássicas.");
++			l.AddHelp("Nas quinas, o sangue escorre. Desligado, poça clássica.");
+ 			l.AddToggleField("Pegadas de sangue", "cg_bsFootprints");
+ 			l.AddToggleField("Colisão com props", "cg_bsPropCollision");
+ 			l.AddHelp("Jogadores chutam os props. Nunca afeta o movimento.");
