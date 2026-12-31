@@ -1,1 +1,1 @@
-P9 [TEAM B] Shotgun: coloque aqui os modelos do personagem.
+P9 [TEAM A] Shotgun: coloque aqui os modelos do personagem.

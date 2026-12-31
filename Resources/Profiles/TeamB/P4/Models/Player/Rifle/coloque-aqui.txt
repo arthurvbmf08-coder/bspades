@@ -1,1 +1,1 @@
-P4 [TEAM B] Rifle: coloque aqui os modelos do personagem.
+P4 [TEAM A] Rifle: coloque aqui os modelos do personagem.
