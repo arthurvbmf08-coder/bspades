@@ -17,6 +17,8 @@
 #include "Player.h"
 #include "World.h"
 
+SPADES_SETTING(cg_bsPropCollision);
+
 namespace spades {
 	namespace client {
 		namespace {
@@ -142,6 +144,8 @@ namespace spades {
 		}
 
 		void MeatChunks::Kick(Chunk& c) {
+			if (!(int)cg_bsPropCollision)
+				return;
 			World& world = *client.GetWorld();
 			for (std::size_t i = 0; i < world.GetNumPlayerSlots(); i++) {
 				auto p = world.GetPlayer(static_cast<unsigned int>(i));

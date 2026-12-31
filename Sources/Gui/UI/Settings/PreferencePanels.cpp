@@ -149,8 +149,12 @@ namespace spades {
 			addTeam(_Tr("BSpades", "Custom: TEAM B"), 1, "B");
 
 			l.AddHeading("Sangue e props");
-			l.AddToggleField("Poças escorrem", "cg_bsPoolFlow");
+			l.AddToggleField("Poças de sangue dinâmicas", "cg_bsPoolFlow");
+			l.AddHelp("Desligado, usa as poças clássicas.");
 			l.AddToggleField("Pegadas de sangue", "cg_bsFootprints");
+			l.AddToggleField("Colisão com props", "cg_bsPropCollision");
+			l.AddHelp("Jogadores chutam os props. Nunca afeta o movimento.");
+			l.AddToggleField("Carregar props", "cg_bsCarry");
 			l.AddControl("Pegar/soltar prop", "cg_bsKeyGrab");
 
 			l.FinishLayout();

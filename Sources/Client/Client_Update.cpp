@@ -64,6 +64,7 @@ DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
 DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
 static constexpr std::size_t kMaxWoundsPerPlayer = 48;
 SPADES_SETTING(cg_bsGoreLevel);
+SPADES_SETTING(cg_bsPropCollision);
 SPADES_SETTING(cg_bsWaterBlood);
 DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
 DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
@@ -2019,7 +2020,7 @@ namespace spades {
 						continue;
 					Player& p = maybePlayer.value();
 					if (p.IsAlive() && !p.IsSpectator())
-						(*it)->PushByPlayer(p.GetEye(), p.GetVelocity());
+						(*it)->PushByPlayer(p.GetEye(), p.GetVelocity(), (int)cg_bsPropCollision != 0);
 				}
 			}
 		}

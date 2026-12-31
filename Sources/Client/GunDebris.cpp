@@ -29,6 +29,7 @@
 #include <Core/Settings.h>
 
 SPADES_SETTING(cg_particles);
+SPADES_SETTING(cg_bsPropCollision);
 
 namespace spades {
 	namespace client {
@@ -281,7 +282,7 @@ namespace spades {
 				return true;
 			}
 
-			if (params.pushedByPlayers)
+			if (params.pushedByPlayers && (int)cg_bsPropCollision)
 				CollideWithPlayers();
 
 			if (resting) {

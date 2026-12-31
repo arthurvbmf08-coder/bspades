@@ -196,7 +196,7 @@ namespace spades {
 			s.hasPool = true;
 			s.poolPos = MakeVector3(s.pos.x, s.pos.y, static_cast<float>(z));
 
-			if ((int)cg_bsPoolFlow) {
+			{
 				s.tiles = bsflow::Flow(s.pos.x, s.pos.y, static_cast<float>(z), kPoolMaxRadius,
 					[&map](int bx, int by, int bz) {
 						return bz >= 0 && bz < static_cast<int>(kWaterLevel)
@@ -205,7 +205,7 @@ namespace spades {
 				std::size_t pools = 0;
 				for (auto it = stumps.rbegin(); it != stumps.rend(); ++it) {
 					if (!it->tiles.empty() && ++pools > kMaxFlowPools)
-						it->tiles.clear(), it->poolAge = 1.0E+6F; // expira
+						it->tiles.clear(); // as mais antigas viram clássicas
 				}
 			}
 
@@ -268,7 +268,7 @@ namespace spades {
 				}
 
 				// o bloco que segurava o sangue foi destruído
-				const bool flowing = !s.tiles.empty();
+				const bool hadTiles = !s.tiles.empty();
 				s.tiles.erase(std::remove_if(s.tiles.begin(), s.tiles.end(),
 					[&map](const bsflow::Tile& t) {
 						const int* d = bsflow::FaceDir(t.face);
@@ -276,6 +276,7 @@ namespace spades {
 							bsflow::Block(t.y + d[1]), bsflow::Block(t.z + d[2]));
 					}), s.tiles.end());
 
+				const bool flowing = hadTiles && (int)cg_bsPoolFlow;
 				const bool groundGone = flowing ? s.tiles.empty() : s.hasPool &&
 					!map.IsSolidWrapped(static_cast<int>(floorf(s.poolPos.x)),
 						static_cast<int>(floorf(s.poolPos.y)), static_cast<int>(s.poolPos.z));
@@ -330,7 +331,10 @@ namespace spades {
 							continue;
 						const float shown = 0.1F + 0.9F * sqrtf(Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F));
 						bool hit = false;
+						const bool flow = (int)cg_bsPoolFlow && !s.tiles.empty();
 						for (const bsflow::Tile& t : s.tiles) {
+							if (!flow)
+								break;
 							if (t.face == 4 && t.z == tz && t.order <= shown
 								&& fabsf((t.x + 0.5F) * kCell - eye.x) < 0.3F
 								&& fabsf((t.y + 0.5F) * kCell - eye.y) < 0.3F) {
@@ -338,7 +342,7 @@ namespace spades {
 								break;
 							}
 						}
-						if (s.tiles.empty() && s.poolPos.z == static_cast<float>(floorZ))
+						if (!flow && s.poolPos.z == static_cast<float>(floorZ))
 							hit = (s.poolPos - eye).GetSquaredLength2D() < s.poolRadius * s.poolRadius;
 						if (hit) {
 							inBlood = true;
@@ -392,7 +396,7 @@ namespace spades {
 
 				const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);
 				const float fade = Clamp((poolLifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
-				if (!s.tiles.empty()) {
+				if ((int)cg_bsPoolFlow && !s.tiles.empty()) {
 					const float shown = 0.1F + 0.9F * sqrtf(grow);
 					for (const bsflow::Tile& t : s.tiles) {
 						if (t.order > shown)

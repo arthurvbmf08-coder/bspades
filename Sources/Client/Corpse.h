@@ -218,7 +218,7 @@ namespace spades {
 			void SetWounds(std::vector<Wound> w, int lost);
 
 			/** Shoves the body out of the way of a living player standing at `eye`. */
-			void PushByPlayer(const Vector3& eye, const Vector3& velocity);
+			void PushByPlayer(const Vector3& eye, const Vector3& velocity, bool kickGibs);
 			/** Keeps two bodies from going through each other. */
 			void Collide(Corpse& other);
 

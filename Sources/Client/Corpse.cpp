@@ -768,7 +768,7 @@ namespace spades {
 			return nullptr;
 		}
 
-		void Corpse::PushByPlayer(const Vector3& eye, const Vector3& velocity) {
+		void Corpse::PushByPlayer(const Vector3& eye, const Vector3& velocity, bool kickGibs) {
 			constexpr float kReach = 0.55F;
 			const Vector3 playerStep = velocity * (32.0F * kStep);
 
@@ -801,7 +801,7 @@ namespace spades {
 			for (Node& n : nodes)
 				push(n);
 			for (Gib& g : gibs) {
-				if (g.held) // na mão de alguém: não é chutado
+				if (!kickGibs || g.held) // na mão de alguém: não é chutado
 					continue;
 				push(g.n[0]);
 				push(g.n[1]);

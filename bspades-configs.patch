@@ -1,0 +1,246 @@
+diff --git a/Sources/Client/Client_Carry.cpp b/Sources/Client/Client_Carry.cpp
+index 76575ee..4be3adc 100644
+--- a/Sources/Client/Client_Carry.cpp
++++ b/Sources/Client/Client_Carry.cpp
+@@ -14,6 +14,8 @@
+ #include "World.h"
+ 
+ DEFINE_SPADES_SETTING(cg_bsKeyGrab, "e");
++DEFINE_SPADES_SETTING(cg_bsCarry, "1");         // carregar props
++DEFINE_SPADES_SETTING(cg_bsPropCollision, "1"); // jogadores chutam props
+ 
+ namespace spades {
+ 	namespace client {
+@@ -88,7 +90,7 @@ namespace spades {
+ 
+ 		/** Devolve false quando não há nada para pegar, para a tecla seguir sua função normal. */
+ 		bool Client::ToggleCarry() {
+-			if (!world || !world->GetLocalPlayer())
++			if (!(int)cg_bsCarry || !world || !world->GetLocalPlayer())
+ 				return false;
+ 			Player& p = world->GetLocalPlayer().value();
+ 			if (p.IsSpectator() || !p.IsAlive())
+@@ -142,7 +144,7 @@ namespace spades {
+ 		}
+ 
+ 		void Client::CarryReceived(const CarryMessage& msg) {
+-			if (!world || !stumpEffects || msg.pos.IsNaN() || msg.vel.IsNaN())
++			if (!(int)cg_bsCarry || !world || !stumpEffects || msg.pos.IsNaN() || msg.vel.IsNaN())
+ 				return;
+ 			auto local = world->GetLocalPlayer();
+ 			if (local && local->GetId() == msg.playerId)
+@@ -170,6 +172,29 @@ namespace spades {
+ 		}
+ 
+ 		void Client::UpdateCarried() {
++			if (!(int)cg_bsCarry) { // desligado com coisas na mão: solta tudo
++				auto local = world->GetLocalPlayer();
++				for (const auto& c : carried) {
++					ForEachProp([&](const PropRef& ref, const Vector3& pos) {
++						const PropRef& r = c.second;
++						if (ref.kind != r.kind || ref.id != r.id || ref.detail != r.detail)
++							return;
++						HoldProp(r, pos, MakeVector3(0, 0, 0), false);
++						if (local && local->GetId() == c.first) { // avisa os outros
++							CarryMessage msg;
++							msg.playerId = static_cast<std::uint8_t>(c.first);
++							msg.drop = true;
++							msg.kind = r.kind;
++							msg.detail = r.detail;
++							msg.pos = pos;
++							net->SendCarry(msg);
++						}
++					});
++				}
++				carried.clear();
++				return;
++			}
++
+ 			for (auto it = carried.begin(); it != carried.end();) {
+ 				auto p = world->GetPlayer(static_cast<unsigned int>(it->first));
+ 				bool keep = p && p->IsAlive() && !p->IsSpectator();
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index 9dfc13f..aea3917 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -64,6 +64,7 @@ DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
+ DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
+ static constexpr std::size_t kMaxWoundsPerPlayer = 48;
+ SPADES_SETTING(cg_bsGoreLevel);
++SPADES_SETTING(cg_bsPropCollision);
+ SPADES_SETTING(cg_bsWaterBlood);
+ DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
+ DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
+@@ -2019,7 +2020,7 @@ namespace spades {
+ 						continue;
+ 					Player& p = maybePlayer.value();
+ 					if (p.IsAlive() && !p.IsSpectator())
+-						(*it)->PushByPlayer(p.GetEye(), p.GetVelocity());
++						(*it)->PushByPlayer(p.GetEye(), p.GetVelocity(), (int)cg_bsPropCollision != 0);
+ 				}
+ 			}
+ 		}
+diff --git a/Sources/Client/Corpse.cpp b/Sources/Client/Corpse.cpp
+index 9f7d605..180fbdf 100644
+--- a/Sources/Client/Corpse.cpp
++++ b/Sources/Client/Corpse.cpp
+@@ -768,7 +768,7 @@ namespace spades {
+ 			return nullptr;
+ 		}
+ 
+-		void Corpse::PushByPlayer(const Vector3& eye, const Vector3& velocity) {
++		void Corpse::PushByPlayer(const Vector3& eye, const Vector3& velocity, bool kickGibs) {
+ 			constexpr float kReach = 0.55F;
+ 			const Vector3 playerStep = velocity * (32.0F * kStep);
+ 
+@@ -801,7 +801,7 @@ namespace spades {
+ 			for (Node& n : nodes)
+ 				push(n);
+ 			for (Gib& g : gibs) {
+-				if (g.held) // na mão de alguém: não é chutado
++				if (!kickGibs || g.held) // na mão de alguém: não é chutado
+ 					continue;
+ 				push(g.n[0]);
+ 				push(g.n[1]);
+diff --git a/Sources/Client/Corpse.h b/Sources/Client/Corpse.h
+index 8b0192d..1f25104 100644
+--- a/Sources/Client/Corpse.h
++++ b/Sources/Client/Corpse.h
+@@ -218,7 +218,7 @@ namespace spades {
+ 			void SetWounds(std::vector<Wound> w, int lost);
+ 
+ 			/** Shoves the body out of the way of a living player standing at `eye`. */
+-			void PushByPlayer(const Vector3& eye, const Vector3& velocity);
++			void PushByPlayer(const Vector3& eye, const Vector3& velocity, bool kickGibs);
+ 			/** Keeps two bodies from going through each other. */
+ 			void Collide(Corpse& other);
+ 
+diff --git a/Sources/Client/GunDebris.cpp b/Sources/Client/GunDebris.cpp
+index b4dc1da..feef10b 100644
+--- a/Sources/Client/GunDebris.cpp
++++ b/Sources/Client/GunDebris.cpp
+@@ -29,6 +29,7 @@
+ #include <Core/Settings.h>
+ 
+ SPADES_SETTING(cg_particles);
++SPADES_SETTING(cg_bsPropCollision);
+ 
+ namespace spades {
+ 	namespace client {
+@@ -281,7 +282,7 @@ namespace spades {
+ 				return true;
+ 			}
+ 
+-			if (params.pushedByPlayers)
++			if (params.pushedByPlayers && (int)cg_bsPropCollision)
+ 				CollideWithPlayers();
+ 
+ 			if (resting) {
+diff --git a/Sources/Client/MeatChunks.cpp b/Sources/Client/MeatChunks.cpp
+index 4c60194..e8e4913 100644
+--- a/Sources/Client/MeatChunks.cpp
++++ b/Sources/Client/MeatChunks.cpp
+@@ -17,6 +17,8 @@
+ #include "Player.h"
+ #include "World.h"
+ 
++SPADES_SETTING(cg_bsPropCollision);
++
+ namespace spades {
+ 	namespace client {
+ 		namespace {
+@@ -142,6 +144,8 @@ namespace spades {
+ 		}
+ 
+ 		void MeatChunks::Kick(Chunk& c) {
++			if (!(int)cg_bsPropCollision)
++				return;
+ 			World& world = *client.GetWorld();
+ 			for (std::size_t i = 0; i < world.GetNumPlayerSlots(); i++) {
+ 				auto p = world.GetPlayer(static_cast<unsigned int>(i));
+diff --git a/Sources/Client/StumpEffects.cpp b/Sources/Client/StumpEffects.cpp
+index 6b8d726..09a9ed9 100644
+--- a/Sources/Client/StumpEffects.cpp
++++ b/Sources/Client/StumpEffects.cpp
+@@ -196,7 +196,7 @@ namespace spades {
+ 			s.hasPool = true;
+ 			s.poolPos = MakeVector3(s.pos.x, s.pos.y, static_cast<float>(z));
+ 
+-			if ((int)cg_bsPoolFlow) {
++			{
+ 				s.tiles = bsflow::Flow(s.pos.x, s.pos.y, static_cast<float>(z), kPoolMaxRadius,
+ 					[&map](int bx, int by, int bz) {
+ 						return bz >= 0 && bz < static_cast<int>(kWaterLevel)
+@@ -205,7 +205,7 @@ namespace spades {
+ 				std::size_t pools = 0;
+ 				for (auto it = stumps.rbegin(); it != stumps.rend(); ++it) {
+ 					if (!it->tiles.empty() && ++pools > kMaxFlowPools)
+-						it->tiles.clear(), it->poolAge = 1.0E+6F; // expira
++						it->tiles.clear(); // as mais antigas viram clássicas
+ 				}
+ 			}
+ 
+@@ -268,7 +268,7 @@ namespace spades {
+ 				}
+ 
+ 				// o bloco que segurava o sangue foi destruído
+-				const bool flowing = !s.tiles.empty();
++				const bool hadTiles = !s.tiles.empty();
+ 				s.tiles.erase(std::remove_if(s.tiles.begin(), s.tiles.end(),
+ 					[&map](const bsflow::Tile& t) {
+ 						const int* d = bsflow::FaceDir(t.face);
+@@ -276,6 +276,7 @@ namespace spades {
+ 							bsflow::Block(t.y + d[1]), bsflow::Block(t.z + d[2]));
+ 					}), s.tiles.end());
+ 
++				const bool flowing = hadTiles && (int)cg_bsPoolFlow;
+ 				const bool groundGone = flowing ? s.tiles.empty() : s.hasPool &&
+ 					!map.IsSolidWrapped(static_cast<int>(floorf(s.poolPos.x)),
+ 						static_cast<int>(floorf(s.poolPos.y)), static_cast<int>(s.poolPos.z));
+@@ -330,7 +331,10 @@ namespace spades {
+ 							continue;
+ 						const float shown = 0.1F + 0.9F * sqrtf(Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F));
+ 						bool hit = false;
++						const bool flow = (int)cg_bsPoolFlow && !s.tiles.empty();
+ 						for (const bsflow::Tile& t : s.tiles) {
++							if (!flow)
++								break;
+ 							if (t.face == 4 && t.z == tz && t.order <= shown
+ 								&& fabsf((t.x + 0.5F) * kCell - eye.x) < 0.3F
+ 								&& fabsf((t.y + 0.5F) * kCell - eye.y) < 0.3F) {
+@@ -338,7 +342,7 @@ namespace spades {
+ 								break;
+ 							}
+ 						}
+-						if (s.tiles.empty() && s.poolPos.z == static_cast<float>(floorZ))
++						if (!flow && s.poolPos.z == static_cast<float>(floorZ))
+ 							hit = (s.poolPos - eye).GetSquaredLength2D() < s.poolRadius * s.poolRadius;
+ 						if (hit) {
+ 							inBlood = true;
+@@ -392,7 +396,7 @@ namespace spades {
+ 
+ 				const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);
+ 				const float fade = Clamp((poolLifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
+-				if (!s.tiles.empty()) {
++				if ((int)cg_bsPoolFlow && !s.tiles.empty()) {
+ 					const float shown = 0.1F + 0.9F * sqrtf(grow);
+ 					for (const bsflow::Tile& t : s.tiles) {
+ 						if (t.order > shown)
+diff --git a/Sources/Gui/UI/Settings/PreferencePanels.cpp b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+index ff26c75..daf649b 100644
+--- a/Sources/Gui/UI/Settings/PreferencePanels.cpp
++++ b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+@@ -149,8 +149,12 @@ namespace spades {
+ 			addTeam(_Tr("BSpades", "Custom: TEAM B"), 1, "B");
+ 
+ 			l.AddHeading("Sangue e props");
+-			l.AddToggleField("Poças escorrem", "cg_bsPoolFlow");
++			l.AddToggleField("Poças de sangue dinâmicas", "cg_bsPoolFlow");
++			l.AddHelp("Desligado, usa as poças clássicas.");
+ 			l.AddToggleField("Pegadas de sangue", "cg_bsFootprints");
++			l.AddToggleField("Colisão com props", "cg_bsPropCollision");
++			l.AddHelp("Jogadores chutam os props. Nunca afeta o movimento.");
++			l.AddToggleField("Carregar props", "cg_bsCarry");
+ 			l.AddControl("Pegar/soltar prop", "cg_bsKeyGrab");
+ 
+ 			l.FinishLayout();

@@ -14,6 +14,8 @@
 #include "World.h"
 
 DEFINE_SPADES_SETTING(cg_bsKeyGrab, "e");
+DEFINE_SPADES_SETTING(cg_bsCarry, "1");         // carregar props
+DEFINE_SPADES_SETTING(cg_bsPropCollision, "1"); // jogadores chutam props
 
 namespace spades {
 	namespace client {
@@ -88,7 +90,7 @@ namespace spades {
 
 		/** Devolve false quando não há nada para pegar, para a tecla seguir sua função normal. */
 		bool Client::ToggleCarry() {
-			if (!world || !world->GetLocalPlayer())
+			if (!(int)cg_bsCarry || !world || !world->GetLocalPlayer())
 				return false;
 			Player& p = world->GetLocalPlayer().value();
 			if (p.IsSpectator() || !p.IsAlive())
@@ -142,7 +144,7 @@ namespace spades {
 		}
 
 		void Client::CarryReceived(const CarryMessage& msg) {
-			if (!world || !stumpEffects || msg.pos.IsNaN() || msg.vel.IsNaN())
+			if (!(int)cg_bsCarry || !world || !stumpEffects || msg.pos.IsNaN() || msg.vel.IsNaN())
 				return;
 			auto local = world->GetLocalPlayer();
 			if (local && local->GetId() == msg.playerId)
@@ -170,6 +172,29 @@ namespace spades {
 		}
 
 		void Client::UpdateCarried() {
+			if (!(int)cg_bsCarry) { // desligado com coisas na mão: solta tudo
+				auto local = world->GetLocalPlayer();
+				for (const auto& c : carried) {
+					ForEachProp([&](const PropRef& ref, const Vector3& pos) {
+						const PropRef& r = c.second;
+						if (ref.kind != r.kind || ref.id != r.id || ref.detail != r.detail)
+							return;
+						HoldProp(r, pos, MakeVector3(0, 0, 0), false);
+						if (local && local->GetId() == c.first) { // avisa os outros
+							CarryMessage msg;
+							msg.playerId = static_cast<std::uint8_t>(c.first);
+							msg.drop = true;
+							msg.kind = r.kind;
+							msg.detail = r.detail;
+							msg.pos = pos;
+							net->SendCarry(msg);
+						}
+					});
+				}
+				carried.clear();
+				return;
+			}
+
 			for (auto it = carried.begin(); it != carried.end();) {
 				auto p = world->GetPlayer(static_cast<unsigned int>(it->first));
 				bool keep = p && p->IsAlive() && !p->IsSpectator();
