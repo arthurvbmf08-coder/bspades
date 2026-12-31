@@ -156,7 +156,23 @@ namespace spades {
 			return ConvertColorRGBA(world->GetTeamColor(team));
 		}
 
+		bool ScoreboardView::CanAddSomeone() const { return !addButtons.empty(); }
+
+		bool ScoreboardView::Click(Vector2 position) {
+			for (const auto& button : addButtons) {
+				const AABB2& box = button.first;
+				if (position.x >= box.min.x && position.x <= box.max.x && position.y >= box.min.y &&
+				    position.y <= box.max.y) {
+					social::AddFriend(button.second);
+					return true;
+				}
+			}
+			return false;
+		}
+
 		void ScoreboardView::Draw() {
+			addButtons.clear();
+			socialState = social::Snapshot();
 			SPADES_MARK_FUNCTION();
 
 			world = client->GetWorld();
@@ -333,6 +349,14 @@ namespace spades {
 			DrawPlayers(1, (contentsLeft + contentsHalf) - 4.0F, playersTop, contentsHalf, playersHeight);
 			if (areSpectatorsPresent)
 				DrawSpectators(scrCenter.x, playersBottom, spectatorMaxWidth);
+
+			if (!addButtons.empty() && client->IsScoreboardVisible()) {
+				IFont& hint = client->fontManager->GetGuiFont();
+				const std::string text = "Right-click, then click + to add a friend";
+				const Vector2 sz = hint.Measure(text);
+				hint.Draw(text, MakeVector2(scrCenter.x - sz.x * 0.5F, teamBarTop - sz.y - 6.0F), 1.0F,
+				          MakeVector4(1, 1, 1, 1));
+			}
 		}
 
 		struct ScoreboardEntry {
@@ -421,6 +445,28 @@ namespace spades {
 						color += (white - color) * 0.5F;
 				}
 				font.Draw(ent.name, MakeVector2(colX + 40.0F, rowY), 1.0F, color);
+
+				// "+" para quem usa o BSpades com conta; o nome tem de bater com o do id
+				const auto peer = socialState.peers.find(ent.id);
+				if (peer != socialState.peers.end() && peer->second.name == ent.name &&
+				    stmp::make_optional(ent.id) != world->GetLocalPlayerIndex()) {
+					const float x = colX + 40.0F + font.Measure(ent.name).x + 8.0F;
+					if (socialState.IsFriend(peer->second.uid)) {
+						font.Draw("friend", MakeVector2(x, rowY), 1.0F,
+						          MakeVector4(0.5F, 1.0F, 0.5F, 1.0F));
+					} else if (socialState.sent.count(peer->second.uid)) {
+						font.Draw("sent", MakeVector2(x, rowY), 1.0F, gray);
+					} else {
+						const float side = std::min(rowHeight, 18.0F);
+						const AABB2 box(x, rowY + 1.0F, side, side);
+						renderer.SetColorAlphaPremultiplied(MakeVector4(0.1F, 0.45F, 0.1F, 0.9F));
+						renderer.DrawImage(nullptr, box);
+						font.Draw("+", MakeVector2(x, rowY) +
+						                 (MakeVector2(side, side) - font.Measure("+")) * 0.5F,
+						          1.0F, white);
+						addButtons.emplace_back(box, peer->second.uid);
+					}
+				}
 
 				// draw player score
 				snprintf(buf, sizeof(buf), "%d", ent.score);

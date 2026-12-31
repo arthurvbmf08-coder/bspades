@@ -24,6 +24,8 @@ namespace spades {
 			bool IsConfigured();
 			/** E-mail da conta conectada, ou vazio. */
 			std::string Email();
+			/** Id da conta conectada, ou vazio. */
+			std::string Uid();
 			bool IsBusy();
 
 			// Cada uma inicia uma tarefa; é ignorada se outra estiver em andamento.
@@ -31,6 +33,12 @@ namespace spades {
 			void SendPasswordReset(const std::string& email);
 			void Sync();
 			void Logout();
+
+			struct Token {
+				std::string uid, idToken;
+			};
+			/** Token para o banco (renovado a cada 50 min). Usa a rede: fora da thread do jogo. */
+			Token GetToken();
 
 			/** Devolve true uma única vez quando a tarefa termina. */
 			bool Poll(Result& out);

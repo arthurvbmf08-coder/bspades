@@ -257,7 +257,9 @@ namespace spades {
 						// TODO: make this configurable
 						playerInput = PlayerInput();
 						largeMapView->SetZoom(false);
-						scoreboardVisible = false;
+						// no cursor do placar ele tem de continuar aberto
+						if (!scoreboardCursor)
+							scoreboardVisible = false;
 					}
 
 					// reset all "delayed actions"
@@ -1296,10 +1298,26 @@ namespace spades {
 			if (victim.IsLocalPlayer())
 				bloodSplash.Clear();
 			if (!IsDemoMode() && kt != KillTypeTeamChange && kt != KillTypeClassChange) {
+				KillWeapon weapon;
+				switch (kt) {
+					case KillTypeMelee: weapon = KillWeapon::Spade; break;
+					case KillTypeGrenade: weapon = KillWeapon::Grenade; break;
+					case KillTypeFall: weapon = KillWeapon::Fall; break;
+					default:
+						weapon = weaponType == RIFLE_WEAPON ? KillWeapon::Rifle
+						         : weaponType == SMG_WEAPON ? KillWeapon::Smg
+						                                    : KillWeapon::Shotgun;
+				}
+				const auto classify = [](Player& p) {
+					return p.IsZombie()               ? KillTarget::Zombie
+					       : LooksLikeBot(p.GetName()) ? KillTarget::Bot
+					                                   : KillTarget::Player;
+				};
 				if (victim.IsLocalPlayer()) {
-					playerStats.AddDeath();
+					const KillTarget by = classify(killer);
+					playerStats.AddDeath(weapon, killerId != victimId ? &by : nullptr);
 				} else if (killer.IsLocalPlayer() && !killer.IsTeammate(victim)) {
-					playerStats.AddKill();
+					playerStats.AddKill(weapon, classify(victim));
 				}
 			}
 			if (killer.IsLocalPlayer() && killerId != victimId
