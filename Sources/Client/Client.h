@@ -25,6 +25,7 @@
 #include "Corpse.h"
 #include "BloodSplash.h"
 #include "PlayerStats.h"
+#include "Social.h"
 
 #include "Gore.h"
 #include <list>
@@ -532,10 +533,6 @@ namespace spades {
 			void SpawnGunProp(Player& victim);
 			/** A limb of `corpse` bursts into chunks of meat. */
 			void BurstLimb(Corpse& corpse, Corpse::BodyPart part, bool byLocalPlayer);
-			/** Um tiro (ou bago) de `by`, de `from` até `to`, contra os cadáveres. */
-			void ShootCorpses(Player& by, const Vector3& from, const Vector3& to);
-			/** Número do disparo atual, para os bagos contarem uma vez. */
-			unsigned int shotSerial = 0;
 
 			// drawings
 			Handle<FontManager> fontManager;
@@ -924,7 +921,15 @@ namespace spades {
 			void TeamWon(int);
 			void JoinedGame();
 			void LocalPlayerCreated();
-			void RegisterPlacedBlocks(int c) { placedBlocks += c; };
+			/** Avisa a parte social em que servidor o jogador está. */
+			void UpdateSocial();
+			/** Clique num "+" do placar. */
+			bool scoreboardCursor = false;
+
+			void RegisterPlacedBlocks(int c) {
+				placedBlocks += c;
+				PlayerStats::Add("placed", static_cast<uint64_t>(c));
+			}
 			void PlayerCreatedBlock(Player&);
 			void PlayBlockDestroySound(Vector3);
 			void PlayerDestroyedBlockWithWeaponOrTool(IntVector3);
