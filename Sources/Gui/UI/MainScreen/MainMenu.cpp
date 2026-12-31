@@ -43,8 +43,6 @@
 #include <Gui/UI/Widgets/MessageBox.h>
 #include <Gui/UI/Widgets/TextPromptScreen.h>
 
-SPADES_SETTING(cg_playerName);
-
 DEFINE_SPADES_SETTING(cg_protocolVersion, "3");
 DEFINE_SPADES_SETTING(cg_lastQuickConnectHost, "127.0.0.1");
 DEFINE_SPADES_SETTING(cg_serverlistSort, "16385");
@@ -82,6 +80,63 @@ namespace spades {
 			Vector2 sz = size;
 			Handle<client::IImage> img = r.RegisterImage("Gfx/UI/Refresh.png");
 			r.DrawImage(img, pos + (sz - MakeVector2(16.0F, 16.0F)) * 0.5F);
+		}
+
+		// -- StatsPanel --
+
+		StatsPanel::StatsPanel(UIManager* manager, float left, float top, float width)
+		    : UIElement(manager) {
+			const std::string names[4] = {
+			  _Tr("MainScreen", "Kills"), _Tr("MainScreen", "Deaths"),
+			  _Tr("MainScreen", "K/D Ratio"), _Tr("MainScreen", "Hours Played")};
+
+			for (int i = 0; i < 4; i++) {
+				const AABB2 row(left + 20.0F, top + 36.0F * i, width - 40.0F, 30.0F);
+
+				Handle<Label> name = Handle<Label>::New(manager);
+				name->text = names[i];
+				name->alignment = MakeVector2(0.0F, 0.5F);
+				name->SetBounds(row);
+				AddChild(name.GetPointerOrNull());
+
+				Handle<Label> value = Handle<Label>::New(manager);
+				values[i] = value.GetPointerOrNull();
+				values[i]->alignment = MakeVector2(1.0F, 0.5F);
+				values[i]->SetBounds(row);
+				AddChild(values[i]);
+			}
+
+			Handle<Button> button = Handle<Button>::New(manager);
+			accountButton = button.GetPointerOrNull();
+			accountButton->SetBounds(AABB2(left + 20.0F, top + 160.0F, width - 40.0F, 30.0F));
+			AddChild(accountButton);
+
+			Handle<Label> email = Handle<Label>::New(manager);
+			accountLabel = email.GetPointerOrNull();
+			accountLabel->alignment = MakeVector2(0.5F, 0.5F);
+			accountLabel->SetBounds(AABB2(left + 20.0F, top + 194.0F, width - 40.0F, 24.0F));
+			AddChild(accountLabel);
+			Reload();
+		}
+
+		void StatsPanel::Reload() {
+			const client::StatsData stats = client::PlayerStats::Load();
+			char kd[32], hours[32];
+			std::snprintf(kd, sizeof(kd), "%.2f", stats.KD());
+			std::snprintf(hours, sizeof(hours), "%.1f", stats.Hours());
+			values[0]->text = std::to_string(stats.kills);
+			values[1]->text = std::to_string(stats.deaths);
+			values[2]->text = kd;
+			values[3]->text = hours;
+		}
+
+		void StatsPanel::Render() {
+			// relê de tempos em tempos: a partida pode ter acabado de salvar
+			if (++reloadTimer >= 60) {
+				reloadTimer = 0;
+				Reload();
+			}
+			UIElement::Render();
 		}
 
 		// -- MainScreenMainMenu --
@@ -253,25 +308,12 @@ namespace spades {
 				demoPanel->visible = false;
 
 
-				{
-					const AABB2 area(contentsLeft, headerPos + 6.0F, contentsWidth,
-					                 footerPos - headerPos - 16.0F);
-					Handle<ProfilePanel> profile = Handle<ProfilePanel>::New(this, area, true);
-					statsPanel = profile.GetPointerOrNull();
-					statsPanel->visible = false;
-					statsPanel->accountButton->activated = [this](UIElement&) { OnAccountPressed(); };
-					AddChild(statsPanel);
-
-					Handle<FriendsPanel> friends = Handle<FriendsPanel>::New(this, area);
-					friendsPanel = friends.GetPointerOrNull();
-					friendsPanel->visible = false;
-					friendsPanel->join = [this](const std::string& server, int protocol) {
-						std::string msg = this->helper->ConnectServer(server, protocol, "");
-						if (!msg.empty())
-							ShowMessage(msg);
-					};
-					AddChild(friendsPanel);
-				}
+				Handle<StatsPanel> statsPanelH =
+				  Handle<StatsPanel>::New(manager, contentsLeft, headerPos, contentsWidth);
+				statsPanel = statsPanelH.GetPointerOrNull();
+				statsPanel->SetBounds(AABB2(0.0F, 0.0F, sw, sh));
+				statsPanel->visible = false;
+				statsPanel->accountButton->activated = [this](UIElement&) { OnAccountPressed(); };
 
 				// --- Server panel contents ---
 				{
@@ -451,16 +493,6 @@ namespace spades {
 					filterField->changed = [this](UIElement&) { UpdateServerList(); };
 					serverPanel->AddChild(filterField);
 				}
-				{
-					Handle<Field> field = Handle<Field>::New(manager);
-					serverSearchField = field.GetPointerOrNull();
-					serverSearchField->SetBounds(
-					  AABB2(contentsLeft + 315.0F, footerPos,
-					        std::min(215.0F, contentsWidth - 315.0F - 218.0F), 30.0F));
-					serverSearchField->placeholder = _Tr("MainScreen", "Search Servers");
-					serverSearchField->changed = [this](UIElement&) { UpdateServerList(); };
-					serverPanel->AddChild(serverSearchField);
-				}
 
 				// --- Demo panel contents ---
 				{
@@ -563,6 +595,7 @@ namespace spades {
 
 				AddChild(serverPanel);
 				AddChild(demoPanel);
+				AddChild(statsPanel);
 
 				// Tab strip
 				{
@@ -570,8 +603,7 @@ namespace spades {
 					tabStrip->SetBounds(AABB2(contentsLeft, tabStripPos, contentsWidth, 24.0F));
 					AddChild(tabStrip.GetPointerOrNull());
 					tabStrip->AddItem(_Tr("MainScreen", "Servers"), serverPanel);
-					tabStrip->AddItem(_Tr("MainScreen", "Profile"), statsPanel);
-					tabStrip->AddItem(_Tr("MainScreen", "Friends"), friendsPanel);
+					tabStrip->AddItem(_Tr("MainScreen", "My Stats"), statsPanel);
 					tabStrip->AddItem(_Tr("MainScreen", "Demos"), demoPanel);
 					tabStrip->AddItem(_Tr("MainScreen", "Editor"), editorPanel);
 					tabStrip->changed = [this](UIElement& s) { OnTabChanged(s); };
@@ -668,8 +700,6 @@ namespace spades {
 				state.activeTabIndex = 1;
 			else if (statsPanel->visible)
 				state.activeTabIndex = 2;
-			else if (friendsPanel->visible)
-				state.activeTabIndex = 3;
 			return state;
 		}
 
@@ -677,7 +707,6 @@ namespace spades {
 			serverPanel->visible = state.activeTabIndex == 0;
 			demoPanel->visible = state.activeTabIndex == 1;
 			statsPanel->visible = state.activeTabIndex == 2;
-			friendsPanel->visible = state.activeTabIndex == 3;
 
 			// A restored tab is populated by the same path a clicked one is: the
 			// constructor only fills the server list.
@@ -822,7 +851,6 @@ namespace spades {
 			bool filterProtocol4 = filterProtocol4Button->toggled;
 			bool filterFull = filterFullButton->toggled;
 			std::string filterText = filterField->GetText();
-			const std::string nameSearch = serverSearchField->GetText();
 			std::vector<Handle<MainScreenServerItem>> list2;
 			for (const Handle<MainScreenServerItem>& item : list) {
 				if (filterProtocol3 && (item->GetProtocol() != "0.75"))
@@ -830,9 +858,6 @@ namespace spades {
 				if (filterProtocol4 && (item->GetProtocol() != "0.76"))
 					continue;
 				if (filterFull && (item->GetNumPlayers() >= item->GetMaxPlayers()))
-					continue;
-				if (!nameSearch.empty() &&
-				    !StringContainsCaseInsensitive(item->GetName(), nameSearch))
 					continue;
 				if (filterText.size() > 0) {
 					if (!(StringContainsCaseInsensitive(item->GetName(), filterText) ||
@@ -981,8 +1006,6 @@ namespace spades {
 			if (IsEnabled() && key == "Enter") {
 				if (demoPanel->visible) {
 					PlaySelectedDemo();
-				} else if (friendsPanel->visible) {
-					friendsPanel->SubmitSearch();
 				} else if (statsPanel->visible) {
 					// nada para confirmar nesta aba
 				} else if (editorPanel->visible) {
@@ -1000,7 +1023,6 @@ namespace spades {
 		void MainScreenMainMenu::Render() {
 			CheckServerList();
 			UpdateAccount();
-			client::social::Tick(cg_playerName, client::social::Presence());
 			UIElement::Render();
 
 			// check for client error message.

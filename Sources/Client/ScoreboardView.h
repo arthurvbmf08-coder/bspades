@@ -20,14 +20,7 @@
 
 #pragma once
 
-#include <map>
-#include <string>
-#include <utility>
-#include <vector>
-
 #include <Core/Math.h>
-
-#include "Social.h"
 
 namespace spades {
 	namespace client {
@@ -48,10 +41,6 @@ namespace spades {
 			Handle<IFont> spectatorFont;
 			Handle<IImage> intelIcon;
 
-			// parte social: botões "+" desenhados no último quadro
-			social::State socialState;
-			std::vector<std::pair<AABB2, std::string>> addButtons;
-
 			int GetCaptureLimit() const;
 			int GetTeamScore(int) const;
 			Vector4 GetTeamColor(int);
@@ -63,10 +52,6 @@ namespace spades {
 			~ScoreboardView();
 
 			void Draw();
-			/** Há alguém no servidor que ainda dá para adicionar? */
-			bool CanAddSomeone() const;
-			/** Envia o pedido se `position` estiver sobre um "+". */
-			bool Click(Vector2 position);
 		};
 	} // namespace client
 } // namespace spades

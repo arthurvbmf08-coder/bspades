@@ -2721,11 +2721,8 @@ namespace spades {
 
 				DrawAlert();
 				centerMessageView->Draw();
-				if (scoreboardVisible) {
+				if (scoreboardVisible)
 					scoreboard->Draw();
-					if (scoreboardCursor)
-						cursor->Draw();
-				}
 
 				// --- end "player is there" render
 			} else {

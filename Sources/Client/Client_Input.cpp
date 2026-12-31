@@ -20,7 +20,6 @@
  */
 
 #include "Client.h"
-#include "ScoreboardView.h"
 
 #include <cstdio>
 
@@ -152,10 +151,6 @@ namespace spades {
 			if (IsLimboViewActive())
 				return true;
 
-			// Clicando nos "+" do placar.
-			if (scoreboardCursor && scoreboardVisible)
-				return true;
-
 			// Paused demo: free the cursor so the progress bar can be clicked.
 			if (IsDemoCursorMode())
 				return true;
@@ -173,11 +168,6 @@ namespace spades {
 
 			if (IsLimboViewActive()) {
 				limboMenu->MouseEvent(x, y);
-				return;
-			}
-
-			if (scoreboardCursor && scoreboardVisible) {
-				cursor->SetPosition(MakeVector2(x, y));
 				return;
 			}
 
@@ -444,22 +434,6 @@ namespace spades {
 					}
 					limboMenu->KeyEvent(name, down);
 					return;
-				}
-
-				// placar: botão direito solta o cursor, esquerdo clica no "+"
-				if (CheckKey(cg_keyScoreboard, name))
-					scoreboardCursor = false;
-				if (down && scoreboardVisible && scoreboard &&
-				    (name == "LeftMouseButton" || name == "RightMouseButton")) {
-					if (scoreboardCursor) {
-						if (name == "LeftMouseButton")
-							scoreboard->Click(cursor->GetPosition());
-						return;
-					}
-					if (name == "RightMouseButton" && scoreboard->CanAddSomeone()) {
-						scoreboardCursor = true;
-						return;
-					}
 				}
 
 				auto cameraMode = GetCameraMode();

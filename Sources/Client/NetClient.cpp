@@ -1220,16 +1220,6 @@ namespace spades {
 					IntVector3 pos = r.ReadIntVector3();
 
 					std::vector<IntVector3> cells;
-					// estatística "blocos destruídos": conta antes de o mapa mudar
-					const auto countDestroyed = [&]() {
-						if (!p || !p->IsLocalPlayer())
-							return;
-						uint64_t n = 0;
-						for (const auto& c : cells)
-							if (GetWorld()->GetMap()->IsSolidWrapped(c.x, c.y, c.z) && c.z < 62)
-								n++;
-						PlayerStats::Add("destroyed", n);
-					};
 					if (action == BlockActionCreate) {
 						if (!p) {
 							GetWorld()->CreateBlock(pos, temporaryPlayerBlockColor);
@@ -1244,7 +1234,6 @@ namespace spades {
 						}
 					} else if (action == BlockActionTool) {
 						cells.push_back(pos);
-						countDestroyed();
 						GetWorld()->DestroyBlock(cells);
 						if (p && p->IsToolSpade())
 							p->GotBlock();
@@ -1252,7 +1241,6 @@ namespace spades {
 					} else if (action == BlockActionDig) {
 						for (int z = -1; z <= 1; z++)
 							cells.push_back(MakeIntVector3(pos.x, pos.y, pos.z + z));
-						countDestroyed();
 						GetWorld()->DestroyBlock(cells);
 						client->PlayerDiggedBlock(pos);
 					} else if (action == BlockActionGrenade) {
@@ -1260,7 +1248,6 @@ namespace spades {
 						for (int y = -1; y <= 1; y++)
 						for (int z = -1; z <= 1; z++)
 							cells.push_back(MakeIntVector3(pos.x + x, pos.y + y, pos.z + z));
-						countDestroyed();
 						GetWorld()->DestroyBlock(cells);
 						client->GrenadeDestroyedBlock(pos);
 					}
@@ -1273,20 +1260,17 @@ namespace spades {
 					pos2 = r.ReadIntVector3();
 
 					auto cells = GetWorld()->CubeLine(pos1, pos2, 50);
-					int newBlocks = 0;
 					for (const auto& c : cells) {
-						if (!GetWorld()->GetMap()->IsSolid(c.x, c.y, c.z)) {
-							newBlocks++;
+						if (!GetWorld()->GetMap()->IsSolid(c.x, c.y, c.z))
 							GetWorld()->CreateBlock(c, p ? p->GetBlockColor()
-							                             : temporaryPlayerBlockColor);
-						}
+														 : temporaryPlayerBlockColor);
 					}
 
 					if (p) {
 						int blocks = static_cast<int>(cells.size());
 						p->UseBlocks(blocks);
 						if (p->IsLocalPlayer())
-							client->RegisterPlacedBlocks(newBlocks);
+							client->RegisterPlacedBlocks(blocks);
 						client->PlayerCreatedBlock(*p);
 					}
 				} break;

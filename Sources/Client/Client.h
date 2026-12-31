@@ -25,7 +25,6 @@
 #include "Corpse.h"
 #include "BloodSplash.h"
 #include "PlayerStats.h"
-#include "Social.h"
 
 #include "Gore.h"
 #include <list>
@@ -925,15 +924,7 @@ namespace spades {
 			void TeamWon(int);
 			void JoinedGame();
 			void LocalPlayerCreated();
-			/** Avisa a parte social em que servidor o jogador está. */
-			void UpdateSocial();
-			/** Clique num "+" do placar. */
-			bool scoreboardCursor = false;
-
-			void RegisterPlacedBlocks(int c) {
-				placedBlocks += c;
-				PlayerStats::Add("placed", static_cast<uint64_t>(c));
-			}
+			void RegisterPlacedBlocks(int c) { placedBlocks += c; };
 			void PlayerCreatedBlock(Player&);
 			void PlayBlockDestroySound(Vector3);
 			void PlayerDestroyedBlockWithWeaponOrTool(IntVector3);

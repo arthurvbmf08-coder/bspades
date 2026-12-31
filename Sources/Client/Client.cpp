@@ -734,7 +734,6 @@ namespace spades {
 				bool isAddress = pending.empty() || pending == hostStr || pending == fullHostStr;
 				serverName = isAddress ? hostname.GetDisplayName() : pending;
 				gameMode = g_pendingGameMode;
-				playerStats.SetServer(serverName);
 
 				net = stmp::make_unique<NetClient>(this);
 				net->Connect(hostname);
@@ -878,26 +877,10 @@ namespace spades {
 							  slice.global);
 		}
 
-		void Client::UpdateSocial() {
-			social::Presence presence;
-			if (net && world && !IsDemoMode()) {
-				stmp::optional<Player&> player = world->GetLocalPlayer();
-				if (player) {
-					presence.playerId = player->GetId();
-					presence.playerName = player->GetName();
-				}
-				presence.server = hostname.ToString(false);
-				presence.serverName = serverName;
-				presence.protocol = hostname.GetProtocolVersion() == ProtocolVersion::v075 ? 3 : 4;
-			}
-			social::Tick(cg_playerName, presence);
-		}
-
 		void Client::RunFrame(float dt) {
 			SPADES_MARK_FUNCTION();
 
 			fpsCounter.MarkFrame();
-			UpdateSocial();
 
 			// waiting for renderer initialization
 			if (frameToRendererInit > 0) {
