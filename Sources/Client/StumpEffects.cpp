@@ -26,6 +26,7 @@
 #include "GameMap.h"
 #include "IRenderer.h"
 #include "ParticleSpriteEntity.h"
+#include "Player.h"
 #include "StumpEffects.h"
 #include "World.h"
 
@@ -33,6 +34,8 @@ SPADES_SETTING(cg_bsGoreLevel);
 SPADES_SETTING(cg_particles);
 DEFINE_SPADES_SETTING(cg_bsPoolLifetime, "120");
 DEFINE_SPADES_SETTING(cg_bsGibLifetime, "120");
+DEFINE_SPADES_SETTING(cg_bsPoolFlow, "1");
+DEFINE_SPADES_SETTING(cg_bsFootprints, "1");
 
 namespace spades {
 	namespace client {
@@ -46,6 +49,21 @@ namespace spades {
 			constexpr int kPoolResolution = 32;     // voxels
 			constexpr std::size_t kMaxStumps = 256;
 			constexpr float kWaterLevel = 63.0F;
+			constexpr float kCell = 1.0F / bsflow::kSub;
+			constexpr std::size_t kMaxFlowPools = 64;
+			constexpr std::size_t kMaxFootprints = 400;
+			constexpr float kFootprintLife = 60.0F; // s
+
+			/** Um cubo sólido, achatado na hora de desenhar. */
+			Handle<VoxelModel> MakeTileModel() {
+				auto model = Handle<VoxelModel>::New(4, 4, 4);
+				for (int x = 0; x < 4; x++)
+				for (int y = 0; y < 4; y++)
+				for (int z = 0; z < 4; z++)
+					model->SetSolid(x, y, z, 0);
+				model->SetOrigin(MakeVector3(-2.0F, -2.0F, -2.0F));
+				return model;
+			}
 
 			/** A flat blob with a wavy edge. */
 			Handle<VoxelModel> MakePoolModel() {
@@ -81,6 +99,7 @@ namespace spades {
 			: client{client},
 			  poolModel{client.GetRenderer().CreateModel(*MakePoolModel())},
 			  meat{client, poolModel, kPoolResolution} {
+			tileModel = client.GetRenderer().CreateModel(*MakeTileModel());
 			gore::Init(client.GetRenderer());
 		}
 
@@ -177,6 +196,19 @@ namespace spades {
 			s.hasPool = true;
 			s.poolPos = MakeVector3(s.pos.x, s.pos.y, static_cast<float>(z));
 
+			if ((int)cg_bsPoolFlow) {
+				s.tiles = bsflow::Flow(s.pos.x, s.pos.y, static_cast<float>(z), kPoolMaxRadius,
+					[&map](int bx, int by, int bz) {
+						return bz >= 0 && bz < static_cast<int>(kWaterLevel)
+							&& map.IsSolidWrapped(bx, by, bz);
+					});
+				std::size_t pools = 0;
+				for (auto it = stumps.rbegin(); it != stumps.rend(); ++it) {
+					if (!it->tiles.empty() && ++pools > kMaxFlowPools)
+						it->tiles.clear(), it->poolAge = 1.0E+6F; // expira
+				}
+			}
+
 			// keep the pool from hanging over edges or going into walls
 			s.poolRadius = kPoolMaxRadius;
 			while (s.poolRadius > 0.3F && !IsSupported(map, s.poolPos, s.poolRadius))
@@ -201,6 +233,8 @@ namespace spades {
 					});
 				}
 			}
+
+			UpdateFootprints(dt);
 
 			for (auto it = stumps.begin(); it != stumps.end();) {
 				Stump& s = *it;
@@ -233,7 +267,16 @@ namespace spades {
 					s.poolAge += dt;
 				}
 
-				const bool groundGone = s.hasPool &&
+				// o bloco que segurava o sangue foi destruído
+				const bool flowing = !s.tiles.empty();
+				s.tiles.erase(std::remove_if(s.tiles.begin(), s.tiles.end(),
+					[&map](const bsflow::Tile& t) {
+						const int* d = bsflow::FaceDir(t.face);
+						return !map.IsSolidWrapped(bsflow::Block(t.x + d[0]),
+							bsflow::Block(t.y + d[1]), bsflow::Block(t.z + d[2]));
+					}), s.tiles.end());
+
+				const bool groundGone = flowing ? s.tiles.empty() : s.hasPool &&
 					!map.IsSolidWrapped(static_cast<int>(floorf(s.poolPos.x)),
 						static_cast<int>(floorf(s.poolPos.y)), static_cast<int>(s.poolPos.z));
 				const bool done = s.hasPool ? s.poolAge >= poolLifeTime : !corpse;
@@ -245,7 +288,96 @@ namespace spades {
 			}
 		}
 
+		void StumpEffects::UpdateFootprints(float dt) {
+			for (auto it = footprints.begin(); it != footprints.end();) {
+				it->age += dt;
+				const int x = static_cast<int>(floorf(it->print.x));
+				const int y = static_cast<int>(floorf(it->print.y));
+				if (it->age >= kFootprintLife || !client.GetWorld()->GetMap()->IsSolidWrapped(
+						x, y, static_cast<int>(it->z)))
+					it = footprints.erase(it);
+				else
+					++it;
+			}
+			if (!(int)cg_bsFootprints) {
+				walkers.clear();
+				footprints.clear();
+				return;
+			}
+
+			World& world = *client.GetWorld();
+			GameMap& map = *world.GetMap();
+			for (std::size_t i = 0; i < world.GetNumPlayerSlots(); i++) {
+				const int id = static_cast<int>(i);
+				auto p = world.GetPlayer(static_cast<unsigned int>(i));
+				if (!p || p->IsSpectator() || !p->IsAlive()) {
+					walkers.erase(id); // renasce de pés limpos
+					continue;
+				}
+				const Vector3 eye = p->GetEye();
+				const float feet = eye.z + (p->GetInput().crouch ? 1.35F : 2.25F);
+				const int floorZ = static_cast<int>(floorf(feet + 0.3F));
+				const bool onGround = fabsf(feet - floorZ) < 0.35F && map.IsSolidWrapped(
+					static_cast<int>(floorf(eye.x)), static_cast<int>(floorf(eye.y)), floorZ);
+
+				// em cima de alguma poça? os dois pés e o centro
+				bsfeet::Walker& walker = walkers[id];
+				bool inBlood = false;
+				if (onGround) {
+					const int tz = floorZ * bsflow::kSub - 1;
+					for (const Stump& s : stumps) {
+						if (!s.hasPool || (s.poolPos - eye).GetSquaredLength2D() > 36.0F)
+							continue;
+						const float shown = 0.1F + 0.9F * sqrtf(Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F));
+						bool hit = false;
+						for (const bsflow::Tile& t : s.tiles) {
+							if (t.face == 4 && t.z == tz && t.order <= shown
+								&& fabsf((t.x + 0.5F) * kCell - eye.x) < 0.3F
+								&& fabsf((t.y + 0.5F) * kCell - eye.y) < 0.3F) {
+								hit = true;
+								break;
+							}
+						}
+						if (s.tiles.empty() && s.poolPos.z == static_cast<float>(floorZ))
+							hit = (s.poolPos - eye).GetSquaredLength2D() < s.poolRadius * s.poolRadius;
+						if (hit) {
+							inBlood = true;
+							walker.Soak(s.corpse); // um corpo = uma poça
+						}
+					}
+				}
+
+				Footprint f{};
+				if (walker.Move(eye.x, eye.y, onGround, inBlood, f.print)) {
+					f.z = static_cast<float>(floorZ);
+					// o pé pode estar além da borda do bloco
+					if (map.IsSolidWrapped(static_cast<int>(floorf(f.print.x)),
+							static_cast<int>(floorf(f.print.y)), floorZ)) {
+						footprints.push_back(f);
+						if (footprints.size() > kMaxFootprints)
+							footprints.pop_front();
+					}
+				}
+			}
+		}
+
+		void StumpEffects::DrawFootprints() {
+			ModelRenderParam param;
+			param.customColor = MakeVector3(0.42F, 0.02F, 0.01F);
+			param.castShadow = false;
+			param.drawOutline = false;
+
+			for (const Footprint& f : footprints) {
+				const float size = f.print.strength * Clamp((kFootprintLife - f.age) / 3.0F, 0.0F, 1.0F);
+				param.matrix = Matrix4::Translate(f.print.x, f.print.y, f.z - 0.016F)
+					* Matrix4::Rotate(MakeVector3(0, 0, 1), f.print.yaw)
+					* Matrix4::Scale(0.34F * size / 4.0F, 0.24F * size / 4.0F, 0.02F / 4.0F);
+				client.GetRenderer().RenderModel(*tileModel, param);
+			}
+		}
+
 		void StumpEffects::Draw() {
+			DrawFootprints();
 			meat.Draw(BSpadesLifetime((float)cg_bsGibLifetime));
 
 			ModelRenderParam param;
@@ -260,6 +392,24 @@ namespace spades {
 
 				const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);
 				const float fade = Clamp((poolLifeTime - s.poolAge) / kPoolFadeTime, 0.0F, 1.0F);
+				if (!s.tiles.empty()) {
+					const float shown = 0.1F + 0.9F * sqrtf(grow);
+					for (const bsflow::Tile& t : s.tiles) {
+						if (t.order > shown)
+							continue;
+						const int* d = bsflow::FaceDir(t.face);
+						const Vector3 n = MakeVector3((float)d[0], (float)d[1], (float)d[2]);
+						const Vector3 center = MakeVector3(t.x + 0.5F, t.y + 0.5F, t.z + 0.5F) * kCell;
+						Vector3 size = MakeVector3(kCell, kCell, kCell) * fade;
+						(t.face < 2 ? size.x : t.face < 4 ? size.y : size.z) = 0.02F;
+						const float lift = 0.012F + s.angle * 0.001F;
+						param.matrix = Matrix4::Translate(center + n * (kCell * 0.5F - lift))
+							* Matrix4::Scale(size.x / 4.0F, size.y / 4.0F, size.z / 4.0F);
+						client.GetRenderer().RenderModel(*tileModel, param);
+					}
+					continue;
+				}
+
 				const float radius = s.poolRadius * (0.2F + 0.8F * sqrtf(grow)) * fade;
 				const float scale = radius * 2.0F / kPoolResolution;
 

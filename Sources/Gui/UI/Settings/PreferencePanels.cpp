@@ -148,6 +148,11 @@ namespace spades {
 			addTeam(_Tr("BSpades", "Custom: TEAM A"), 0, "A");
 			addTeam(_Tr("BSpades", "Custom: TEAM B"), 1, "B");
 
+			l.AddHeading("Sangue e props");
+			l.AddToggleField("Poças escorrem", "cg_bsPoolFlow");
+			l.AddToggleField("Pegadas de sangue", "cg_bsFootprints");
+			l.AddControl("Pegar/soltar prop", "cg_bsKeyGrab");
+
 			l.FinishLayout();
 		}
 

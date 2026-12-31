@@ -80,6 +80,8 @@ namespace spades {
 			bool resting;
 			float groundZ; // z of the surface the item landed on
 			bool bounceSoundPlayed;
+			unsigned int id;
+			bool held = false;
 
 			void PlayBounceSound(float impact, const Vector3& pos, float distSqr);
 			void PlayWaterSound(const Vector3& pos, float distSqr);
@@ -97,6 +99,11 @@ namespace spades {
 			GunDebris(Client& client, Handle<IModel> model, const Matrix4& initial,
 					  const Vector3& velocity, const Params& params);
 			~GunDebris();
+			/** Armas largadas podem ser carregadas; cápsulas não. */
+			bool IsProp() const { return params.pushedByPlayers; }
+			unsigned int GetId() const { return id; }
+			Vector3 GetPosition() const { return matrix.GetOrigin(); }
+			void Hold(const Vector3& pos, const Vector3& vel, bool held);
 			/** Desenha estas peças no lugar de `model` (já em unidades de mundo). */
 			void SetParts(const std::vector<BSpadesPart>& p) {
 				parts = p;

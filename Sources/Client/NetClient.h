@@ -112,7 +112,8 @@ namespace spades {
 			  {ExtensionTypeDaytimeWeather, 1},
 			  {ExtensionTypePlayerLimit, 1},
 			  {ExtensionTypeMessageTypes, 1},
-			  {ExtensionTypeKickReason, 1}};
+			  {ExtensionTypeKickReason, 1},
+			  {ExtensionTypeBSpadesCarry, 1}};
 
 			FlashlightBeams flashlightBeams;
 
@@ -157,6 +158,7 @@ namespace spades {
 			void HandlePieMenuPacket(NetPacketReader&);
 			void HandleDamageMarkerPacket(NetPacketReader&);
 			void HandleFlashlightPacket(NetPacketReader&);
+			void HandleCarryPacket(NetPacketReader&);
 			void HandleDaytimeWeatherPacket(NetPacketReader&);
 
 			/** Whether the server negotiated the given extension during the handshake. */
@@ -269,6 +271,7 @@ namespace spades {
 			void SendWeaponChange(WeaponType) override;
 			void SendTeamplayPing(Vector3 position, const std::string& reason) override;
 			void SendFlashlight(bool on) override;
+			void SendCarry(const CarryMessage&) override;
 			void SendHandShakeValid(int challenge);
 
 			bool ServerReportsDamage() const override {

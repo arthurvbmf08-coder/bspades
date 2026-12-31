@@ -85,6 +85,7 @@ namespace spades {
 			PacketTypePieMenu = 113,  // S2C, extension id 0x31 (`64 + extension id`)
 			PacketTypeFlashlight = 114, // S2C2P, extension id 0x32 (`64 + extension id`)
 			PacketTypeDaytimeWeather = 115, // S2C, extension id 0x33 (`64 + extension id`)
+			PacketTypeBSpadesCarry = 123, // C2S2P, extension id 0x3B (`64 + extension id`)
 		};
 
 		/** Protocol extension ids, as negotiated through `PacketTypeExtensionInfo`. */
@@ -95,6 +96,7 @@ namespace spades {
 			ExtensionTypePieMenu = 0x31,
 			ExtensionTypeFlashlight = 0x32,
 			ExtensionTypeDaytimeWeather = 0x33,
+			ExtensionTypeBSpadesCarry = 0x3B,
 			ExtensionTypePlayerLimit = 192,
 			ExtensionTypeMessageTypes = 193,
 			ExtensionTypeKickReason = 194,

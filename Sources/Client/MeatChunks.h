@@ -38,6 +38,8 @@ namespace spades {
 				float poolAge;
 				bool resting;
 				bool pooled; // já parou uma vez e formou a poça
+				unsigned int id;
+				bool held; // carregado por um jogador
 			};
 
 			/** Uma mancha no chão, alongada na direção do arrasto. */
@@ -53,6 +55,7 @@ namespace spades {
 			int poolResolution;
 			std::vector<Handle<IModel>> models;
 			std::deque<Chunk> chunks;
+			unsigned int nextId = 1;
 			std::deque<Smear> smears;
 
 			void Kick(Chunk&);
@@ -70,6 +73,11 @@ namespace spades {
 			}
 
 			void Spawn(const Vector3& pos, int count);
+			template <class F> void ForEachChunk(F f) const {
+				for (const Chunk& c : chunks)
+					f(c.id, c.pos);
+			}
+			bool Hold(unsigned int id, const Vector3& pos, const Vector3& vel, bool held);
 			/**
 			 * Rastro de algo solto que se arrasta em `pos`. `last`, `trail` e `blood`
 			 * são o estado de quem arrasta; `scale` controla a largura.

@@ -126,6 +126,7 @@ namespace spades {
 			damageIndicators.clear();
 			soundFeedbackIndicators.clear();
 			localEntities.clear();
+			carried.clear();
 			grenadeTracers.clear();
 
 			if (bloodMarks)

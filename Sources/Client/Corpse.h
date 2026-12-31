@@ -106,6 +106,9 @@ namespace spades {
 				// rastro de sangue (ver `MeatChunks::Drag`)
 				Vector3 last;
 				float trail, blood;
+				// carregado por um jogador: a ponta cortada fica presa em `holdPos`
+				bool held = false;
+				Vector3 holdPos;
 			};
 			std::vector<Gib> gibs;
 
@@ -196,6 +199,13 @@ namespace spades {
 				for (Gib& g : gibs)
 					f(g.n[0].pos, g.n[1].pos, g.last, g.trail, g.blood);
 			}
+
+			template <class F> void ForEachGib(F f) const {
+				for (const Gib& g : gibs)
+					f(g.part, (g.n[0].pos + g.n[1].pos) * 0.5F);
+			}
+			/** Prende ou solta um membro decepado. Falso se ele não existe mais. */
+			bool HoldGib(BodyPart, const Vector3& pos, const Vector3& vel, bool held);
 
 			/** The middle of the given limb or head. */
 			Vector3 GetPartPosition(BodyPart) const;

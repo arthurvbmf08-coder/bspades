@@ -79,6 +79,7 @@ DEFINE_SPADES_SETTING(cg_keySprint, "Shift");
 DEFINE_SPADES_SETTING(cg_keySneak, "v");
 
 DEFINE_SPADES_SETTING(cg_keyCaptureColor, "e");
+SPADES_SETTING(cg_bsKeyGrab);
 DEFINE_SPADES_SETTING(cg_keyGlobalChat, "t");
 DEFINE_SPADES_SETTING(cg_keyTeamChat, "y");
 DEFINE_SPADES_SETTING(cg_keyChatLog, "j");
@@ -1044,6 +1045,8 @@ namespace spades {
 						scriptedUI->EnterChatPeek();
 					else
 						scriptedUI->ExitChatPeek();
+				} else if (CheckKey(cg_bsKeyGrab, name) && down && ToggleCarry()) {
+					// pegou ou soltou um prop
 				} else if (CheckKey(cg_keyCaptureColor, name) && down) {
 					if (!localPlayerIsSpectator && localPlayerIsAlive && p.IsToolBlock())
 						CaptureColor();

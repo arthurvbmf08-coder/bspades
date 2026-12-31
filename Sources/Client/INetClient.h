@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include "BSpadesCarry.h"
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -123,6 +124,8 @@ namespace spades {
 			/** Asks the server to switch the local player's flashlight. Whether it
 			 * happens is the server's call; nothing is sent without the extension. */
 			virtual void SendFlashlight(bool on) = 0;
+			/** BSpades. Demos não enviam nada. */
+			virtual void SendCarry(const CarryMessage&) {}
 
 			/** The flashlight beams the server configured on this connection. */
 			virtual const FlashlightBeams& GetFlashlightBeams() = 0;

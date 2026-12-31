@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include <Core/Settings.h>
 #include <Core/VoxelModel.h>
 
 #include "Client.h"
@@ -132,6 +133,7 @@ namespace spades {
 				c.scale = 0.032F + 0.022F * SampleRandomFloat();
 				c.yaw = SampleRandomFloat() * kTwoPi;
 				c.blood = kTrailLength;
+				c.id = nextId++;
 				chunks.push_back(c);
 			}
 
@@ -171,6 +173,20 @@ namespace spades {
 				c.vel.y = away.y * speed;
 				c.resting = false;
 			}
+		}
+
+		bool MeatChunks::Hold(unsigned int id, const Vector3& pos, const Vector3& vel, bool held) {
+			for (Chunk& c : chunks) {
+				if (c.id != id)
+					continue;
+				c.pos = pos;
+				c.vel = vel;
+				c.held = held;
+				c.resting = false;
+				c.tumble = 0.0F;
+				return true;
+			}
+			return false;
 		}
 
 		void MeatChunks::Settle(Chunk& c, GameMap& map) {
@@ -290,10 +306,10 @@ namespace spades {
 				c.age += dt;
 				c.poolAge += dt;
 
-				if (c.resting)
+				if (c.resting && !c.held)
 					Kick(c);
 				// passos curtos, para não atravessar blocos
-				for (float left = std::min(dt, 0.25F); left > 0.0F; left -= kStep)
+				for (float left = c.held ? 0.0F : std::min(dt, 0.25F); left > 0.0F; left -= kStep)
 					Move(c, map, std::min(left, kStep));
 
 				if (c.poolRadius > 0.0F && !IsFloor(map, c.poolPos.x, c.poolPos.y, c.poolPos.z))

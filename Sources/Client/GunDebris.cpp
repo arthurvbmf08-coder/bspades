@@ -101,6 +101,8 @@ namespace spades {
 			  groundZ(0.0F),
 			  bounceSoundPlayed(false),
 			  velocity(velocity) {
+			static unsigned int nextId = 1;
+			id = nextId++;
 			const int rotDir = SampleRandom() & 3; // random initial dir
 			rot.x = ((rotDir & 1) ? 1.0F : -1.0F) * params.spinSpeed;
 			rot.y = ((rotDir & 2) ? 1.0F : -1.0F) * params.spinSpeed;
@@ -232,8 +234,18 @@ namespace spades {
 			}
 		}
 
+		void GunDebris::Hold(const Vector3& pos, const Vector3& vel, bool isHeld) {
+			held = isHeld;
+			resting = false;
+			velocity = vel;
+			matrix = Matrix4::FromAxis(matrix.GetAxis(0), matrix.GetAxis(1), matrix.GetAxis(2), pos);
+		}
+
 		bool GunDebris::Update(float dt) {
 			const float scale = params.scale;
+
+			if (held)
+				return true; // o tempo de vida não corre na mão
 
 			// the lifetime only runs while the object lies on the ground
 			if (resting)

@@ -618,6 +618,7 @@ namespace spades {
 				case ExtensionTypePlayerLimit: return "Player Limit";
 				case ExtensionTypeMessageTypes: return "Message Types";
 				case ExtensionTypeKickReason: return "Kick Reason";
+				case ExtensionTypeBSpadesCarry: return "BSpades Carry";
 				default: return _Tr("NetClient", "Unknown (ID {0})", ToString(id));
 			}
 		}
@@ -693,6 +694,9 @@ namespace spades {
 						return false;
 					HandlePieMenuPacket(r);
 					return true;
+				case PacketTypeBSpadesCarry:
+					// sem mundo não há props: descarta durante o carregamento
+					return status != NetClientStatusConnected;
 				case PacketTypeFlashlight:
 					// The Connecting stage rejects anything but MapStart, so a Flashlight
 					// packet is applied here; later, it waits for the world like the rest.
@@ -964,6 +968,7 @@ namespace spades {
 				case PacketTypePieMenu: HandlePieMenuPacket(r); break;
 				case PacketTypeDamageMarker: HandleDamageMarkerPacket(r); break;
 				case PacketTypeFlashlight: HandleFlashlightPacket(r); break;
+				case PacketTypeBSpadesCarry: HandleCarryPacket(r); break;
 				case PacketTypePositionData: {
 					Player& p = GetLocalPlayer();
 					if (r.GetLength() != 13) {
@@ -1952,6 +1957,38 @@ namespace spades {
 			std::vector<char> data = EncodeFlashlightLight(GetLocalPlayer().GetId(), on);
 			enet_peer_send(peer, 0,
 			               enet_packet_create(data.data(), data.size(), ENET_PACKET_FLAG_RELIABLE));
+		}
+
+		void NetClient::HandleCarryPacket(NetPacketReader& r) {
+			if (!HasExtension(ExtensionTypeBSpadesCarry) || r.GetLength() != 29)
+				return;
+			CarryMessage m;
+			m.playerId = r.ReadByte();
+			m.drop = r.ReadByte() != 0;
+			const std::uint8_t kind = r.ReadByte();
+			m.detail = r.ReadByte();
+			if (kind > static_cast<std::uint8_t>(CarryKind::Weapon))
+				return;
+			m.kind = static_cast<CarryKind>(kind);
+			m.pos = r.ReadVector3();
+			m.vel = r.ReadVector3();
+			client->CarryReceived(m);
+		}
+
+		void NetClient::SendCarry(const CarryMessage& m) {
+			if (!HasExtension(ExtensionTypeBSpadesCarry))
+				return; // servidor sem o script: carregar fica só neste cliente
+			NetPacketWriter w(PacketTypeBSpadesCarry);
+			w.WriteByte(m.playerId);
+			w.WriteByte(static_cast<std::uint8_t>(m.drop ? 1 : 0));
+			w.WriteByte(static_cast<std::uint8_t>(m.kind));
+			w.WriteByte(m.detail);
+			for (const Vector3& v : {m.pos, m.vel}) {
+				w.WriteFloat(v.x);
+				w.WriteFloat(v.y);
+				w.WriteFloat(v.z);
+			}
+			enet_peer_send(peer, 0, w.CreatePacket());
 		}
 
 		void NetClient::SendMapCached() {

@@ -22,6 +22,7 @@
 #pragma once
 
 #include "BSpadesBloodLevel.h"
+#include "BSpadesCarry.h"
 #include "BSpadesGore.h"
 #include "BSpadesWaterBlood.h"
 #include "Corpse.h"
@@ -32,6 +33,8 @@
 #include "Gore.h"
 #include <list>
 #include <array>
+#include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <tuple>
@@ -504,6 +507,19 @@ namespace spades {
 			void SetBlockColor(IntVector3 color);
 			void CaptureColor();
 
+			// BSpades: carregar props
+			struct PropRef {
+				CarryKind kind;
+				unsigned int id;
+				std::uint8_t detail;
+			};
+			std::map<int, PropRef> carried; // id do jogador -> prop
+			void ForEachProp(const std::function<void(const PropRef&, const Vector3&)>&);
+			bool HoldProp(const PropRef&, const Vector3& pos, const Vector3& vel, bool held);
+			bool IsCarried(const PropRef&) const;
+			bool ToggleCarry();
+			void UpdateCarried();
+
 			bool inGameLimbo;
 			bool IsLimboViewActive();
 			void CloseLimboView();
@@ -953,6 +969,8 @@ namespace spades {
 			void PlayerJoinedTeam(Player&);
 			void PlayerSpawned(Player&);
 
+			/** BSpades: outro jogador pegou ou soltou um prop. */
+			void CarryReceived(const CarryMessage&);
 			/** Called after a player's flashlight was switched, to give the feedback. */
 			void PlayerSwitchedFlashlight(Player&);
 

@@ -367,6 +367,9 @@ namespace spades {
 						clientPlayer->Update(gameplayDt);
 				}
 
+				// antes da física, para o prop carregado não ficar um quadro atrasado
+				UpdateCarried();
+
 				// corpse never accesses audio nor renderer, so
 				// we can do it in the separate thread
 				class CorpseUpdateDispatch : public ConcurrentDispatch {

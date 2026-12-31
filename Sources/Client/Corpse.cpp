@@ -610,6 +610,27 @@ namespace spades {
 			}
 		}
 
+		bool Corpse::HoldGib(BodyPart part, const Vector3& pos, const Vector3& vel, bool held) {
+			for (Gib& g : gibs) {
+				if (g.part != part)
+					continue;
+				// leva o membro inteiro junto quando o salto é grande
+				const Vector3 move = pos - g.n[0].pos;
+				if (!g.held || move.GetSquaredLength() > 1.0F) {
+					g.n[1].pos += move;
+					g.n[1].prev += move;
+				}
+				g.held = held;
+				g.holdPos = pos;
+				g.n[0].pos = pos;
+				g.n[0].prev = pos - vel * kStep;
+				if (!held)
+					g.n[1].prev = g.n[1].pos - vel * kStep;
+				return true;
+			}
+			return false;
+		}
+
 		void Corpse::Destroy(int parts) {
 			missingParts |= parts;
 			for (int i = 0; i < 5; i++) {
@@ -780,6 +801,8 @@ namespace spades {
 			for (Node& n : nodes)
 				push(n);
 			for (Gib& g : gibs) {
+				if (g.held) // na mão de alguém: não é chutado
+					continue;
 				push(g.n[0]);
 				push(g.n[1]);
 			}
@@ -824,6 +847,8 @@ namespace spades {
 			for (Gib& g : gibs) {
 				Integrate(g.n[0], worldTime, disableGravity);
 				Integrate(g.n[1], worldTime, disableGravity);
+				if (g.held)
+					g.n[0].pos = g.n[0].prev = g.holdPos; // o resto pende
 
 				const Vector3 diff = g.n[1].pos - g.n[0].pos;
 				const float len = diff.GetLength();

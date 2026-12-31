@@ -18,10 +18,14 @@
 #pragma once
 
 #include <list>
+#include <map>
 #include <memory>
+#include <vector>
 
 #include <Core/Math.h>
 
+#include "BSpadesBloodFlow.h"
+#include "BSpadesFootprints.h"
 #include "Corpse.h"
 #include "IModel.h"
 #include "MeatChunks.h"
@@ -44,7 +48,18 @@ namespace spades {
 				float poolAge;
 				float poolRadius; // full size
 				float angle;
+				std::vector<bsflow::Tile> tiles; // poça que escorre; vazio = disco antigo
 			};
+
+			struct Footprint {
+				bsfeet::Print print;
+				float z, age;
+			};
+			Handle<IModel> tileModel;
+			std::map<int, bsfeet::Walker> walkers;
+			std::list<Footprint> footprints;
+			void UpdateFootprints(float dt);
+			void DrawFootprints();
 
 			Client& client;
 			Handle<IModel> poolModel;
@@ -61,7 +76,11 @@ namespace spades {
 			void Clear() {
 				stumps.clear();
 				meat.Clear();
+				walkers.clear();
+				footprints.clear();
 			}
+
+			MeatChunks& GetMeat() { return meat; }
 
 			/** A body part blown apart at `pos`: a burst of blood and chunks of meat. */
 			void Burst(const Vector3& pos, Corpse::BodyPart part);
