@@ -87,6 +87,8 @@ namespace spades {
 			int teamId;
 			bool isChristmasOn;
 
+			int bloodLevel = 0;
+
 			/** `BodyPart` bits of the parts that are no longer drawn. */
 			int missingParts;
 			float age = 0.0F;
@@ -167,6 +169,9 @@ namespace spades {
 			void Update(float dt, float worldTime);
 
 			int GetPlayerId() { return playerId; }
+
+			/** Sangue que o jogador já tinha no corpo ao morrer. */
+			void SetBloodLevel(int level) { bloodLevel = level; }
 
 			/** Stop drawing the given `BodyPart` bits. */
 			void Dismember(int parts);

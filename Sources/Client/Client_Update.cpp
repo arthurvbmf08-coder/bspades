@@ -1321,11 +1321,20 @@ namespace spades {
 					playerStats.AddKill(weapon, classify(victim));
 				}
 			}
-			if (killer.IsLocalPlayer() && killerId != victimId
-				&& (int)cg_bsGoreLevel >= 5
-				&& (kt == KillTypeWeapon || kt == KillTypeHeadshot || kt == KillTypeMelee)
-				&& (killer.GetEye() - victim.GetEye()).GetLength() <= (float)cg_closeKillDistance)
-				bloodSplash.Spawn();
+			// sujeira de quem matou de perto
+			if ((int)cg_bsGoreLevel >= 2 && killerId != victimId && !victim.IsSpectator()
+				&& (kt == KillTypeWeapon || kt == KillTypeHeadshot || kt == KillTypeMelee)) {
+				const bool close =
+				  (killer.GetEye() - victim.GetEye()).GetLength() <= (float)cg_closeKillDistance;
+				bsgore::Dirt& d = dirt[killerId];
+				if (kt == KillTypeMelee)
+					d.spade = true;
+				if (close) {
+					(kt == KillTypeMelee ? d.meleeKills : d.kills)++;
+					if (killer.IsLocalPlayer() && (int)cg_bsGoreLevel >= 5)
+						bloodSplash.Spawn(d.ScreenLevel());
+				}
+			}
 
 			// The local player is dead
 			if (victim.IsLocalPlayer()) {
@@ -1571,20 +1580,13 @@ namespace spades {
 				}
 			}
 
-			if (gore >= 2 && killerId != victimId) {
-				if (kt == KillTypeMelee)
-					toolBlood[killerId] |= 1;
-				else if ((kt == KillTypeWeapon || kt == KillTypeHeadshot)
-					&& (killer.GetEye() - victim.GetEye()).GetLength() <= (float)cg_closeKillDistance)
-					toolBlood[killerId] |= 2;
-			}
-
 			if (cg_throwWeapon && victim.IsToolWeapon())
 				SpawnGunProp(victim);
 
 			// create ragdoll corpse
 			if (cg_ragdoll) {
 				auto corp = stmp::make_unique<Corpse>(*renderer, *map, victim, isChristmasOn);
+				corp->SetBloodLevel(GetDirt(victimId).BodyLevel());
 
 				if (exploded) {
 					corp->AddImpulse(MakeVector3(0, 0, -4.0F - SampleRandomFloat() * 4.0F));
@@ -1865,6 +1867,20 @@ namespace spades {
 				const bsgore::CorpseHit hit = corpse->Shoot(part, weapon, corpseShot, w,
 					bsgore::HasHoles(level), level);
 				Bleed(w.hitPos);
+
+				// mutilar de perto também suja
+				if (level >= 2
+					&& (hit == bsgore::CorpseHit::Sever || hit == bsgore::CorpseHit::Gib)
+					&& (by.GetEye() - w.hitPos).GetLength() <= (float)cg_closeKillDistance) {
+					bsgore::Dirt& d = dirt[by.GetId()];
+					if (d.lastShot != corpseShot) {
+						d.lastShot = corpseShot;
+						d.mutilations++;
+						if (by.IsLocalPlayer() && level >= 5)
+							bloodSplash.Spawn(d.ScreenLevel());
+					}
+				}
+
 				if (hit == bsgore::CorpseHit::Sever)
 					stumpEffects->Add(*corpse, part);
 				else if (hit == bsgore::CorpseHit::Gib)

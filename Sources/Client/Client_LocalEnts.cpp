@@ -134,7 +134,7 @@ namespace spades {
 			enemyHits.clear();
 			teammateHits.clear();
 			wounds.clear();
-			toolBlood.clear();
+			dirt.clear();
 			bloodSplash.Clear();
 			if (stumpEffects)
 				stumpEffects->Clear();

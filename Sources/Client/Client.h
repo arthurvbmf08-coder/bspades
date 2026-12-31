@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include "BSpadesBloodLevel.h"
 #include "BSpadesGore.h"
 #include "BSpadesWaterBlood.h"
 #include "Corpse.h"
@@ -572,18 +573,18 @@ namespace spades {
 				enemyHits.erase(playerId);
 				teammateHits.erase(playerId);
 				wounds.erase(playerId);
-				toolBlood.erase(playerId);
+				dirt.erase(playerId);
 			}
 			/** Bullet marks on living players. */
 			std::unordered_map<int, std::vector<Wound>> wounds;
 			/** The victim's wounds, with the holes of the shot that killed him. */
 			std::vector<Wound> DeathWounds(Player& killer, Player& victim, KillType kt,
 			                               const Corpse& corpse);
-			/** Bloody tools by player: 1 = spade, 2 = gun. */
-			std::unordered_map<int, int> toolBlood;
-			int GetToolBlood(int playerId) const {
-				const auto it = toolBlood.find(playerId);
-				return it == toolBlood.end() ? 0 : it->second;
+			/** Sangue acumulado por jogador. */
+			std::unordered_map<int, bsgore::Dirt> dirt;
+			bsgore::Dirt GetDirt(int playerId) const {
+				const auto it = dirt.find(playerId);
+				return it == dirt.end() ? bsgore::Dirt{} : it->second;
 			}
 			void UpdateCorpseContacts();
 			std::unique_ptr<StumpEffects> stumpEffects;

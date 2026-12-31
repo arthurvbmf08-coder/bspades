@@ -1,0 +1,694 @@
+diff --git a/Sources/Client/BSpadesBloodLevel.h b/Sources/Client/BSpadesBloodLevel.h
+new file mode 100644
+index 0000000..ce08fd4
+--- /dev/null
++++ b/Sources/Client/BSpadesBloodLevel.h
+@@ -0,0 +1,35 @@
++// Quanto cada jogador está sujo de sangue. Só lógica, sem depender do jogo.
++#pragma once
++
++#include <algorithm>
++
++namespace spades {
++	namespace client {
++		namespace bsgore {
++			constexpr int kMaxBloodLevel = 5;
++
++			/**
++			 * Níveis 1 a 3 contam kills e mutilações de cadáver próximas; o 4 e o 5 só
++			 * saem com 4 e 5 kills.
++			 */
++			inline int BloodLevel(int kills, int mutilations) {
++				if (kills >= 4)
++					return std::min(kills, kMaxBloodLevel);
++				return std::min(kills + mutilations, 3);
++			}
++
++			/** Acumulado desde que o jogador nasceu. */
++			struct Dirt {
++				bool spade = false; // matou de picareta/pá
++				int kills = 0;      // de arma, de perto
++				int meleeKills = 0; // sujam só a tela e a pá
++				int mutilations = 0;
++				unsigned int lastShot = 0; // um disparo conta uma mutilação só
++
++				/** Mãos, arma e corpo. */
++				int BodyLevel() const { return BloodLevel(kills, mutilations); }
++				int ScreenLevel() const { return BloodLevel(kills + meleeKills, mutilations); }
++			};
++		} // namespace bsgore
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/BloodSplash.h b/Sources/Client/BloodSplash.h
+index 97a7aba..a67b786 100644
+--- a/Sources/Client/BloodSplash.h
++++ b/Sources/Client/BloodSplash.h
+@@ -18,9 +18,13 @@ namespace spades {
+ 				float age, life;
+ 			};
+ 
+-			static constexpr float kLife = 8.0F; // segundos até sumir
++			static constexpr float kLife = 8.0F;         // segundos até sumir
++			static constexpr float kResidueLife = 20.0F; // sujeirinhas do nível 5
++			static constexpr std::size_t kMaxDrops = 3000;
+ 
+ 			std::vector<Drop> drops;
++			float veil = 0.0F;     // vermelhidão da tela toda (alpha)
++			float veilFade = 0.0F; // alpha por segundo
+ 			std::mt19937 rng{std::random_device{}()};
+ 
+ 			float Rand(float a, float b) {
+@@ -28,28 +32,53 @@ namespace spades {
+ 			}
+ 
+ 		public:
+-			void Spawn() {
+-				// manchas principais, nas laterais para não tampar a mira
+-				for (int i = 0; i < 14; i++) {
+-					float x = Rand(0.02F, 0.35F);
+-					if (i % 2)
++			/** `level` vai de 1 (poucos respingos) a 5 (tela quase toda vermelha). */
++			void Spawn(int level) {
++				const int i = std::min(std::max(level, 1), 5) - 1;
++				static const int kBlobs[] = {14, 24, 34, 60, 90};
++				static const int kSpecks[] = {6, 8, 9, 12, 14};
++				static const float kSize[] = {1.0F, 1.15F, 1.25F, 1.65F, 2.2F};
++				// até onde as manchas avançam a partir das laterais (0,5 = o meio)
++				static const float kSide[] = {0.35F, 0.37F, 0.40F, 0.50F, 0.50F};
++				static const float kBottom[] = {0.6F, 0.65F, 0.7F, 0.9F, 1.0F};
++				static const float kVeil[] = {0.0F, 0.0F, 0.0F, 0.2F, 0.75F};
++				static const float kVeilTime[] = {1.0F, 1.0F, 1.0F, 4.0F, 7.0F};
++
++				for (int n = 0; n < kBlobs[i]; n++) {
++					float x = Rand(0.02F, kSide[i]);
++					if (n % 2)
+ 						x = 1.0F - x;
+-					float y = Rand(0.0F, 0.6F);
+-					float size = Rand(0.015F, 0.04F);
++					float y = Rand(0.0F, kBottom[i]);
++					float size = Rand(0.015F, 0.04F) * kSize[i];
+ 					drops.push_back({x, y, size, 0.0F, Rand(0.02F, 0.09F), 0.0F, kLife});
+ 
+ 					// respingos em volta, que não escorrem
+-					for (int j = 0; j < 6; j++)
++					for (int j = 0; j < kSpecks[i]; j++)
+ 						drops.push_back({x + Rand(-0.04F, 0.04F), y + Rand(-0.06F, 0.06F),
+ 						                 Rand(0.003F, 0.01F), 0.0F, 0.0F, 0.0F, kLife});
+ 				}
+-				if (drops.size() > 300)
+-					drops.erase(drops.begin(), drops.end() - 300);
++				// o que sobra na tela depois que o resto escorre
++				if (i == 4) {
++					for (int n = 0; n < 450; n++)
++						drops.push_back({Rand(0.0F, 1.0F), Rand(0.0F, 1.0F), Rand(0.002F, 0.007F),
++						                 0.0F, 0.0F, 0.0F, kResidueLife * Rand(0.6F, 1.0F)});
++				}
++				if (drops.size() > kMaxDrops)
++					drops.erase(drops.begin(), drops.end() - kMaxDrops);
++
++				if (kVeil[i] > veil) {
++					veil = kVeil[i];
++					veilFade = kVeil[i] / kVeilTime[i];
++				}
+ 			}
+ 
+-			void Clear() { drops.clear(); }
++			void Clear() {
++				drops.clear();
++				veil = 0.0F;
++			}
+ 
+ 			void Update(float dt) {
++				veil = std::max(0.0F, veil - veilFade * dt);
+ 				for (auto& d : drops) {
+ 					d.age += dt;
+ 					if (d.age > 0.25F) { // fica parado um instante antes de escorrer
+@@ -65,6 +94,10 @@ namespace spades {
+ 
+ 			void Draw(IRenderer& r) {
+ 				float sw = r.ScreenWidth(), sh = r.ScreenHeight();
++				if (veil > 0.0F) {
++					r.SetColorAlphaPremultiplied(MakeVector4(0.4F * veil, 0, 0, veil));
++					r.DrawImage(nullptr, AABB2(0.0F, 0.0F, sw, sh));
++				}
+ 				for (const auto& d : drops) {
+ 					float a = std::min(1.0F, (d.life - d.age) / 2.0F) * 0.8F;
+ 					float x = d.x * sw, y = d.y * sh, s = d.size * sh;
+@@ -75,9 +108,11 @@ namespace spades {
+ 					s *= grow;
+ 
+ 					// rastro
+-					r.SetColorAlphaPremultiplied(MakeVector4(0.35F * a, 0, 0, a) * 0.7F);
+-					r.DrawImage(nullptr, AABB2(x + s * 0.3F, y - d.trail * sh,
+-					                           s * 0.4F, d.trail * sh));
++					if (d.trail > 0.0F) {
++						r.SetColorAlphaPremultiplied(MakeVector4(0.35F * a, 0, 0, a) * 0.7F);
++						r.DrawImage(nullptr, AABB2(x + s * 0.3F, y - d.trail * sh,
++						                           s * 0.4F, d.trail * sh));
++					}
+ 
+ 					// gota (formato de cruz, para não parecer um quadrado)
+ 					r.SetColorAlphaPremultiplied(MakeVector4(0.5F * a, 0, 0, a));
+diff --git a/Sources/Client/Client.h b/Sources/Client/Client.h
+index 5c7c47c..8af0b38 100644
+--- a/Sources/Client/Client.h
++++ b/Sources/Client/Client.h
+@@ -21,6 +21,7 @@
+ 
+ #pragma once
+ 
++#include "BSpadesBloodLevel.h"
+ #include "BSpadesGore.h"
+ #include "BSpadesWaterBlood.h"
+ #include "Corpse.h"
+@@ -572,18 +573,18 @@ namespace spades {
+ 				enemyHits.erase(playerId);
+ 				teammateHits.erase(playerId);
+ 				wounds.erase(playerId);
+-				toolBlood.erase(playerId);
++				dirt.erase(playerId);
+ 			}
+ 			/** Bullet marks on living players. */
+ 			std::unordered_map<int, std::vector<Wound>> wounds;
+ 			/** The victim's wounds, with the holes of the shot that killed him. */
+ 			std::vector<Wound> DeathWounds(Player& killer, Player& victim, KillType kt,
+ 			                               const Corpse& corpse);
+-			/** Bloody tools by player: 1 = spade, 2 = gun. */
+-			std::unordered_map<int, int> toolBlood;
+-			int GetToolBlood(int playerId) const {
+-				const auto it = toolBlood.find(playerId);
+-				return it == toolBlood.end() ? 0 : it->second;
++			/** Sangue acumulado por jogador. */
++			std::unordered_map<int, bsgore::Dirt> dirt;
++			bsgore::Dirt GetDirt(int playerId) const {
++				const auto it = dirt.find(playerId);
++				return it == dirt.end() ? bsgore::Dirt{} : it->second;
+ 			}
+ 			void UpdateCorpseContacts();
+ 			std::unique_ptr<StumpEffects> stumpEffects;
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index 6cc1bbd..482d6fa 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -130,7 +130,8 @@ namespace spades {
+ 			float inspectMirror = 1.0F;
+ 			bool inspectMagazineSeen = false;
+ 			bool inspecting = false;
+-			int blood = 0; // 1 = spade, 2 = gun
++			bool bloodySpade = false;
++			int bloodLevel = 0; // 0 a 5
+ 			std::unordered_map<IModel*, std::string> weaponModels;
+ 			std::unordered_map<IModel*, Matrix4> modelTuning; // de Profiles/P<n>/adjust.txt
+ 
+@@ -258,7 +259,10 @@ namespace spades {
+ 				return model;
+ 			}
+ 
+-			void SetBlood(int mask) { blood = mask; }
++			void SetBlood(const bsgore::Dirt& d) {
++				bloodySpade = d.spade;
++				bloodLevel = d.BodyLevel();
++			}
+ 
+ 			/** Liga a inspeção para o próximo desenho da arma em primeira pessoa. */
+ 			void SetInspect(const InspectPose* pose, const Matrix4& eye, float mirror) {
+@@ -316,9 +320,11 @@ namespace spades {
+ 				const bool gun = path.find("/Rifle/") != std::string::npos
+ 					|| path.find("/SMG/") != std::string::npos
+ 					|| path.find("/Shotgun/") != std::string::npos;
+-				if (!((spade && (blood & 1)) || (gun && (blood & 2))))
++				const int level = spade ? (bloodySpade ? 1 : 0) : gun ? bloodLevel : 0;
++				if (level == 0)
+ 					return model;
+-				Handle<IModel> stained = gore::GetBloodyModel(*base, path);
++				Handle<IModel> stained = gore::GetBloodyModel(
++				  *base, path, spade ? gore::BloodArea::Spade : gore::BloodArea::Gun, level);
+ 				return stained ? *stained : model; // the cache keeps it alive
+ 			}
+ 
+@@ -1302,7 +1308,8 @@ namespace spades {
+ 			// Nothing hides a player from their own eyes, and the flag persists on the
+ 			// sandbox between frames, so it has to be cleared and not merely not set.
+ 			sandboxedRenderer->SetPlayerXRay(false, MakeVector3(1, 1, 1));
+-			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetToolBlood(player.GetId()) : 0);
++			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetDirt(player.GetId())
++			                                                   : bsgore::Dirt{});
+ 
+ 			// This path also runs for a remote player the camera is following.
+ 			AddFlashlightToScene(eyeMatrix.GetOrigin(), true);
+@@ -1597,25 +1604,36 @@ namespace spades {
+ 			Matrix4 const torso = lower
+ 				* Matrix4::Translate(0.0F, 1.0F, -torsoPosZ);
+ 
++			const int bloodLevel =
++			  (int)cg_bsGoreLevel >= 2 ? client.GetDirt(p.GetId()).BodyLevel() : 0;
++			// desenha a peça do próprio corpo, suja se for o caso
++			const auto renderStained = [&](IModel& m, const char* file, gore::BloodArea area) {
++				Handle<IModel> stained;
++				if (bloodLevel > 0)
++					stained = gore::GetBloodyModel(
++					  renderer, TeamModelFile(modelPath, file, p.GetTeamId()), area, bloodLevel);
++				renderer.RenderModel(stained ? *stained : m, param);
++			};
++
+ 			// Legs and Torso
+ 			if (!cg_hideBody) {
+ 				model = inp.crouch
+ 					? renderer.RegisterModel((TeamModelFile(modelPath, "LegCrouch.kv6", p.GetTeamId())).c_str())
+ 					: renderer.RegisterModel((TeamModelFile(modelPath, "Leg.kv6", p.GetTeamId())).c_str());
+ 				param.matrix = legLeft * scaler;
+-				renderer.RenderModel(*model, param);
++				renderStained(*model, inp.crouch ? "LegCrouch.kv6" : "Leg.kv6", gore::BloodArea::Body);
+ 
+ 				model = inp.crouch
+ 					? renderer.RegisterModel((TeamModelFile(modelPath, "LegRightCrouch.kv6", p.GetTeamId())).c_str())
+ 					: renderer.RegisterModel((TeamModelFile(modelPath, "LegRight.kv6", p.GetTeamId())).c_str());
+ 				param.matrix = legRight * scaler;
+-				renderer.RenderModel(*model, param);
++				renderStained(*model, inp.crouch ? "LegRightCrouch.kv6" : "LegRight.kv6", gore::BloodArea::Body);
+ 
+ 				model = inp.crouch
+ 					? renderer.RegisterModel((TeamModelFile(modelPath, "TorsoCrouch.kv6", p.GetTeamId())).c_str())
+ 					: renderer.RegisterModel((TeamModelFile(modelPath, "Torso.kv6", p.GetTeamId())).c_str());
+ 				param.matrix = torso * scaler;
+-				renderer.RenderModel(*model, param);
++				renderStained(*model, inp.crouch ? "TorsoCrouch.kv6" : "Torso.kv6", gore::BloodArea::Body);
+ 			}
+ 
+ 			// Arms
+@@ -1685,11 +1703,14 @@ namespace spades {
+ 
+ 						// draw arm
+ 						param.matrix = getArmMatrix(hand, elbow);
+-						renderer.RenderModel(isLeftArm ? *armModel : *armRightModel, param);
++						renderStained(isLeftArm ? *armModel : *armRightModel,
++						              isLeftArm ? "Arm.kv6" : "ArmRight.kv6", gore::BloodArea::Hand);
+ 
+ 						// draw upper arm
+ 						param.matrix = getArmMatrix(elbow, shoulder);
+-						renderer.RenderModel(isLeftArm ? *upperModel : *upperRightModel, param);
++						renderStained(isLeftArm ? *upperModel : *upperRightModel,
++						              isLeftArm ? "UpperArm.kv6" : "UpperArmRight.kv6",
++						              gore::BloodArea::Body);
+ 					};
+ 
+ 					if (leftHandSqr > 0.01F)
+@@ -1750,7 +1771,8 @@ namespace spades {
+ 			param.xray = reveal;
+ 			param.xrayColor = xrayColor;
+ 			sandboxedRenderer->SetPlayerXRay(reveal, xrayColor);
+-			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetToolBlood(player.GetId()) : 0);
++			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetDirt(player.GetId())
++			                                                   : bsgore::Dirt{});
+ 
+ 			// ready for tool rendering
+ 			asIScriptObject* curSkin = GetCurrentSkin(false);
+@@ -1850,6 +1872,8 @@ namespace spades {
+ 			std::vector<Wound>* marks =
+ 				marksIt == client.wounds.end() ? nullptr : &marksIt->second;
+ 
++			const int bloodLevel = client.GetDirt(p.GetId()).BodyLevel();
++
+ 			// Legs
+ 			{
+ 				model = inp.crouch
+@@ -1858,7 +1882,7 @@ namespace spades {
+ 
+ 				param.matrix = legLeft * scaler;
+ 				gore::RenderWounded(renderer, *model, param,
+-					TeamModelFile(modelPath, (inp.crouch ? "LegCrouch.kv6" : "Leg.kv6"), p.GetTeamId()), marks, 1 << Wound::LegLeft);
++					TeamModelFile(modelPath, (inp.crouch ? "LegCrouch.kv6" : "Leg.kv6"), p.GetTeamId()), marks, 1 << Wound::LegLeft, bloodLevel);
+ 
+ 				model = inp.crouch
+ 					? renderer.RegisterModel((TeamModelFile(modelPath, "LegRightCrouch.kv6", p.GetTeamId())).c_str())
+@@ -1866,7 +1890,7 @@ namespace spades {
+ 
+ 				param.matrix = legRight * scaler;
+ 				gore::RenderWounded(renderer, *model, param,
+-					TeamModelFile(modelPath, (inp.crouch ? "LegRightCrouch.kv6" : "LegRight.kv6"), p.GetTeamId()), marks, 1 << Wound::LegRight);
++					TeamModelFile(modelPath, (inp.crouch ? "LegRightCrouch.kv6" : "LegRight.kv6"), p.GetTeamId()), marks, 1 << Wound::LegRight, bloodLevel);
+ 			}
+ 
+ 			// Torso
+@@ -1877,7 +1901,7 @@ namespace spades {
+ 
+ 				param.matrix = torso * scaler;
+ 				gore::RenderWounded(renderer, *model, param,
+-					TeamModelFile(modelPath, (inp.crouch ? "TorsoCrouch.kv6" : "Torso.kv6"), p.GetTeamId()), marks, 1 << Wound::Torso);
++					TeamModelFile(modelPath, (inp.crouch ? "TorsoCrouch.kv6" : "Torso.kv6"), p.GetTeamId()), marks, 1 << Wound::Torso, bloodLevel);
+ 			}
+ 
+ 			// Arms
+@@ -1885,8 +1909,20 @@ namespace spades {
+ 				model = renderer.RegisterModel((TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId())).c_str());
+ 
+ 				param.matrix = arms * scaler;
+-				gore::RenderWounded(renderer, *model, param,
+-					TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId()), marks, (1 << Wound::ArmRight) | (1 << Wound::ArmLeft));
++				// os braços usam o padrão das mãos; com furos, o do corpo
++				const bool wounded = marks && std::any_of(marks->begin(), marks->end(), [](const Wound& w) {
++					return !w.friendly && (w.part == Wound::ArmRight || w.part == Wound::ArmLeft);
++				});
++				Handle<IModel> stained;
++				if (bloodLevel > 0 && !wounded && (int)cg_bsGoreLevel >= 2)
++					stained = gore::GetBloodyModel(renderer,
++						TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId()), gore::BloodArea::Hand, bloodLevel);
++				if (stained)
++					renderer.RenderModel(*stained, param);
++				else
++					gore::RenderWounded(renderer, *model, param,
++						TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId()), marks,
++						(1 << Wound::ArmRight) | (1 << Wound::ArmLeft), bloodLevel);
+ 			}
+ 
+ 			// Head
+@@ -1903,7 +1939,7 @@ namespace spades {
+ 				gore::RenderWounded(renderer, *model, param,
+ 					!client.isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())
+ 						: p.IsZombie() ? TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())
+-						: std::string("Models/Player/XmasHat.kv6"), marks, 1 << Wound::Head);
++						: std::string("Models/Player/XmasHat.kv6"), marks, 1 << Wound::Head, bloodLevel);
+ 			}
+ 
+ 			// Headlamp, shown while the flashlight is lit
+diff --git a/Sources/Client/Client_LocalEnts.cpp b/Sources/Client/Client_LocalEnts.cpp
+index 7be71ea..46742ba 100644
+--- a/Sources/Client/Client_LocalEnts.cpp
++++ b/Sources/Client/Client_LocalEnts.cpp
+@@ -134,7 +134,7 @@ namespace spades {
+ 			enemyHits.clear();
+ 			teammateHits.clear();
+ 			wounds.clear();
+-			toolBlood.clear();
++			dirt.clear();
+ 			bloodSplash.Clear();
+ 			if (stumpEffects)
+ 				stumpEffects->Clear();
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index e72f36b..d10858e 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -1321,11 +1321,20 @@ namespace spades {
+ 					playerStats.AddKill(weapon, classify(victim));
+ 				}
+ 			}
+-			if (killer.IsLocalPlayer() && killerId != victimId
+-				&& (int)cg_bsGoreLevel >= 5
+-				&& (kt == KillTypeWeapon || kt == KillTypeHeadshot || kt == KillTypeMelee)
+-				&& (killer.GetEye() - victim.GetEye()).GetLength() <= (float)cg_closeKillDistance)
+-				bloodSplash.Spawn();
++			// sujeira de quem matou de perto
++			if ((int)cg_bsGoreLevel >= 2 && killerId != victimId && !victim.IsSpectator()
++				&& (kt == KillTypeWeapon || kt == KillTypeHeadshot || kt == KillTypeMelee)) {
++				const bool close =
++				  (killer.GetEye() - victim.GetEye()).GetLength() <= (float)cg_closeKillDistance;
++				bsgore::Dirt& d = dirt[killerId];
++				if (kt == KillTypeMelee)
++					d.spade = true;
++				if (close) {
++					(kt == KillTypeMelee ? d.meleeKills : d.kills)++;
++					if (killer.IsLocalPlayer() && (int)cg_bsGoreLevel >= 5)
++						bloodSplash.Spawn(d.ScreenLevel());
++				}
++			}
+ 
+ 			// The local player is dead
+ 			if (victim.IsLocalPlayer()) {
+@@ -1571,20 +1580,13 @@ namespace spades {
+ 				}
+ 			}
+ 
+-			if (gore >= 2 && killerId != victimId) {
+-				if (kt == KillTypeMelee)
+-					toolBlood[killerId] |= 1;
+-				else if ((kt == KillTypeWeapon || kt == KillTypeHeadshot)
+-					&& (killer.GetEye() - victim.GetEye()).GetLength() <= (float)cg_closeKillDistance)
+-					toolBlood[killerId] |= 2;
+-			}
+-
+ 			if (cg_throwWeapon && victim.IsToolWeapon())
+ 				SpawnGunProp(victim);
+ 
+ 			// create ragdoll corpse
+ 			if (cg_ragdoll) {
+ 				auto corp = stmp::make_unique<Corpse>(*renderer, *map, victim, isChristmasOn);
++				corp->SetBloodLevel(GetDirt(victimId).BodyLevel());
+ 
+ 				if (exploded) {
+ 					corp->AddImpulse(MakeVector3(0, 0, -4.0F - SampleRandomFloat() * 4.0F));
+@@ -1865,6 +1867,20 @@ namespace spades {
+ 				const bsgore::CorpseHit hit = corpse->Shoot(part, weapon, corpseShot, w,
+ 					bsgore::HasHoles(level), level);
+ 				Bleed(w.hitPos);
++
++				// mutilar de perto também suja
++				if (level >= 2
++					&& (hit == bsgore::CorpseHit::Sever || hit == bsgore::CorpseHit::Gib)
++					&& (by.GetEye() - w.hitPos).GetLength() <= (float)cg_closeKillDistance) {
++					bsgore::Dirt& d = dirt[by.GetId()];
++					if (d.lastShot != corpseShot) {
++						d.lastShot = corpseShot;
++						d.mutilations++;
++						if (by.IsLocalPlayer() && level >= 5)
++							bloodSplash.Spawn(d.ScreenLevel());
++					}
++				}
++
+ 				if (hit == bsgore::CorpseHit::Sever)
+ 					stumpEffects->Add(*corpse, part);
+ 				else if (hit == bsgore::CorpseHit::Gib)
+diff --git a/Sources/Client/Corpse.cpp b/Sources/Client/Corpse.cpp
+index fd2560a..f09b354 100644
+--- a/Sources/Client/Corpse.cpp
++++ b/Sources/Client/Corpse.cpp
+@@ -920,7 +920,7 @@ namespace spades {
+ 				if (placeOnly)
+ 					gore::PlaceWounds(m, param.matrix, path, wounds, mask);
+ 				else
+-					gore::RenderWounded(renderer, m, param, path, &wounds, mask);
++					gore::RenderWounded(renderer, m, param, path, &wounds, mask, bloodLevel);
+ 			};
+ 			const auto stump = [&](const Vector3& pos, const Vector3& dir) {
+ 				if (!placeOnly)
+diff --git a/Sources/Client/Corpse.h b/Sources/Client/Corpse.h
+index 63649e9..979c05b 100644
+--- a/Sources/Client/Corpse.h
++++ b/Sources/Client/Corpse.h
+@@ -87,6 +87,8 @@ namespace spades {
+ 			int teamId;
+ 			bool isChristmasOn;
+ 
++			int bloodLevel = 0;
++
+ 			/** `BodyPart` bits of the parts that are no longer drawn. */
+ 			int missingParts;
+ 			float age = 0.0F;
+@@ -168,6 +170,9 @@ namespace spades {
+ 
+ 			int GetPlayerId() { return playerId; }
+ 
++			/** Sangue que o jogador já tinha no corpo ao morrer. */
++			void SetBloodLevel(int level) { bloodLevel = level; }
++
+ 			/** Stop drawing the given `BodyPart` bits. */
+ 			void Dismember(int parts);
+ 			/** Like `Dismember`, but the parts are destroyed, even if already cut off. */
+diff --git a/Sources/Client/Gore.cpp b/Sources/Client/Gore.cpp
+index ffbbeb4..55f7ab9 100644
+--- a/Sources/Client/Gore.cpp
++++ b/Sources/Client/Gore.cpp
+@@ -15,6 +15,7 @@
+ 
+ #include "BSpadesGore.h"
+ #include "Gore.h"
++#include "BSpadesBloodLevel.h"
+ #include "GoreCarve.h"
+ #include "IRenderer.h"
+ 
+@@ -105,6 +106,47 @@ namespace spades {
+ 					h *= 0x5bd1e995U;
+ 					return h ^ (h >> 15);
+ 				}
++
++				/** Pinta o sangue de `level` (1 a 5); os níveis de cima cobrem os de baixo. */
++				void Stain(VoxelModel& m, BloodArea area, int level) {
++					// porcentagem coberta em cada nível
++					static const unsigned int kGun[] = {28, 36, 46, 78, 100};
++					static const unsigned int kHandTip[] = {28, 36, 46, 82, 100};
++					static const unsigned int kForearm[] = {0, 8, 18, 50, 92};
++					static const unsigned int kBody[] = {8, 16, 28, 60, 92};
++					const int i = level - 1;
++					const Vector3 origin = m.GetOrigin();
++
++					// distance from the grip (or elbow) to the farthest voxel
++					float reach = 0.0F;
++					for (int x = 0; x < m.GetWidth(); x++)
++					for (int y = 0; y < m.GetHeight(); y++)
++					for (int z = 0; z < m.GetDepth(); z++) {
++						if (m.IsSolid(x, y, z))
++							reach = std::max(reach, (MakeVector3(x, y, z) + origin).GetLength());
++					}
++
++					for (int x = 0; x < m.GetWidth(); x++)
++					for (int y = 0; y < m.GetHeight(); y++)
++					for (int z = 0; z < m.GetDepth(); z++) {
++						if (!m.IsSolid(x, y, z))
++							continue;
++						const bool tip = (MakeVector3(x, y, z) + origin).GetLength() > reach * 0.55F;
++						unsigned int chance = kBody[i];
++						switch (area) {
++							case BloodArea::Gun: chance = kGun[i]; break;
++							// the blade gets soaked, the handle barely
++							case BloodArea::Spade: chance = tip ? 75 : 6; break;
++							case BloodArea::Hand: chance = tip ? kHandTip[i] : kForearm[i]; break;
++							case BloodArea::Body: break;
++						}
++						if (Hash(x / 2, y / 2, z / 2) % 100 >= chance)
++							continue;
++						const uint32_t red = 75 + Hash(x, y, z) % 60;
++						uint32_t& color = m.GetColor(x, y, z);
++						color = (color & 0xff000000U) | red;
++					}
++				}
+ 			} // namespace
+ 
+ 			void Init(IRenderer& r) {
+@@ -125,8 +167,12 @@ namespace spades {
+ 			}
+ 
+ 			void RenderWounded(IRenderer& r, IModel& model, const ModelRenderParam& param,
+-			                   const std::string& path, std::vector<Wound>* wounds, int partMask) {
++			                   const std::string& path, std::vector<Wound>* wounds, int partMask,
++			                   int bloodLevel) {
+ 				IModel* drawn = &model;
++				if ((int)cg_bsGoreLevel < 2)
++					bloodLevel = 0;
++				bool carved = false;
+ 
+ 				if ((int)cg_bsGoreLevel >= 1 && wounds) {
+ 					try {
+@@ -163,7 +209,7 @@ namespace spades {
+ 							std::stable_sort(carvings.begin(), carvings.end(),
+ 								[](const Carving& a, const Carving& b) { return a.hole < b.hole; });
+ 
+-							std::string key = path;
++							std::string key = path + "|" + std::to_string(bloodLevel);
+ 							for (const Carving& c : carvings) {
+ 								key += ":" + std::to_string(c.x) + "," + std::to_string(c.y) + ","
+ 									+ std::to_string(c.z) + "," + std::to_string(c.hole);
+@@ -176,16 +222,25 @@ namespace spades {
+ 							Handle<IModel>& painted = woundedModels[key];
+ 							if (!painted) {
+ 								Handle<VoxelModel> m = LoadModel(path);
++								if (bloodLevel > 0)
++									Stain(*m, BloodArea::Body, bloodLevel);
+ 								Carve(*m, carvings);
+ 								painted = r.CreateModel(*m);
+ 							}
+ 							drawn = painted.GetPointerOrNull();
++							carved = true;
+ 						}
+ 					} catch (const std::exception&) {
+ 						// draw the clean model
+ 					}
+ 				}
+ 
++				if (!carved && bloodLevel > 0) {
++					Handle<IModel> stained = GetBloodyModel(r, path, BloodArea::Body, bloodLevel);
++					if (stained)
++						drawn = stained.GetPointerOrNull(); // the cache keeps it alive
++				}
++
+ 				r.RenderModel(*drawn, param);
+ 			}
+ 
+@@ -228,48 +283,26 @@ namespace spades {
+ 				Box(r, m, MakeVector3(0.025F, 0.02F, 0.34F), MakeVector3(0.04F, 0.04F, 0.08F), bone);
+ 			}
+ 
+-			Handle<IModel> GetBloodyModel(IRenderer& r, const std::string& path) {
+-				const auto cached = bloodyModels.find(path);
++			Handle<IModel> GetBloodyModel(IRenderer& r, const std::string& path, BloodArea area,
++			                              int level) {
++				if (level <= 0)
++					return {};
++				level = std::min(level, bsgore::kMaxBloodLevel);
++				const std::string key = path + "|" + std::to_string(static_cast<int>(area)) + "|"
++					+ std::to_string(level);
++				const auto cached = bloodyModels.find(key);
+ 				if (cached != bloodyModels.end())
+ 					return cached->second;
+ 
+ 				Handle<IModel> result;
+ 				try {
+ 					Handle<VoxelModel> m = LoadModel(path);
+-					const Vector3 origin = m->GetOrigin();
+-					const bool spade = path.find("/Spade/") != std::string::npos;
+-
+-					// distance from the grip to the farthest voxel
+-					float reach = 0.0F;
+-					for (int x = 0; x < m->GetWidth(); x++)
+-					for (int y = 0; y < m->GetHeight(); y++)
+-					for (int z = 0; z < m->GetDepth(); z++) {
+-						if (m->IsSolid(x, y, z))
+-							reach = std::max(reach, (MakeVector3(x, y, z) + origin).GetLength());
+-					}
+-
+-					for (int x = 0; x < m->GetWidth(); x++)
+-					for (int y = 0; y < m->GetHeight(); y++)
+-					for (int z = 0; z < m->GetDepth(); z++) {
+-						if (!m->IsSolid(x, y, z))
+-							continue;
+-						// the blade gets soaked, a gun only gets splashes
+-						unsigned int chance = 28;
+-						if (spade) {
+-							const float d = (MakeVector3(x, y, z) + origin).GetLength();
+-							chance = d > reach * 0.55F ? 75 : 6;
+-						}
+-						if (Hash(x / 2, y / 2, z / 2) % 100 >= chance)
+-							continue;
+-						const uint32_t red = 75 + Hash(x, y, z) % 60;
+-						uint32_t& color = m->GetColor(x, y, z);
+-						color = (color & 0xff000000U) | red;
+-					}
++					Stain(*m, area, level);
+ 					result = r.CreateModel(*m);
+ 				} catch (const std::exception&) {
+ 					// keep the clean model
+ 				}
+-				bloodyModels[path] = result;
++				bloodyModels[key] = result;
+ 				return result;
+ 			}
+ 		} // namespace gore
+diff --git a/Sources/Client/Gore.h b/Sources/Client/Gore.h
+index 32ed2fc..5f7bed0 100644
+--- a/Sources/Client/Gore.h
++++ b/Sources/Client/Gore.h
+@@ -46,7 +46,7 @@ namespace spades {
+ 			 * `partMask` (bits of `Wound::Part`) painted on it. `wounds` may be null.
+ 			 */
+ 			void RenderWounded(IRenderer&, IModel&, const ModelRenderParam&, const std::string& path,
+-			                   std::vector<Wound>* wounds, int partMask);
++			                   std::vector<Wound>* wounds, int partMask, int bloodLevel = 0);
+ 
+ 			/** Só posiciona nos voxels as marcas novas das partes em `partMask`. */
+ 			void PlaceWounds(IModel&, const Matrix4&, const std::string& path,
+@@ -55,8 +55,15 @@ namespace spades {
+ 			/** Torn flesh and a broken bone sticking out towards `dir`. */
+ 			void DrawStump(IRenderer&, const Vector3& pos, const Vector3& dir);
+ 
+-			/** A copy of the weapon model at `path` stained with blood. May return null. */
+-			Handle<IModel> GetBloodyModel(IRenderer&, const std::string& path);
++			/** Onde o sangue vai: cada área suja de um jeito. */
++			enum class BloodArea { Gun, Spade, Hand, Body };
++
++			/**
++			 * A copy of the model at `path` stained with blood, `level` 1 to 5. May
++			 * return null.
++			 */
++			Handle<IModel> GetBloodyModel(IRenderer&, const std::string& path, BloodArea,
++			                              int level);
+ 		} // namespace gore
+ 	} // namespace client
+ } // namespace spades

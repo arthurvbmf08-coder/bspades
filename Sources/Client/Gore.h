@@ -46,7 +46,7 @@ namespace spades {
 			 * `partMask` (bits of `Wound::Part`) painted on it. `wounds` may be null.
 			 */
 			void RenderWounded(IRenderer&, IModel&, const ModelRenderParam&, const std::string& path,
-			                   std::vector<Wound>* wounds, int partMask);
+			                   std::vector<Wound>* wounds, int partMask, int bloodLevel = 0);
 
 			/** Só posiciona nos voxels as marcas novas das partes em `partMask`. */
 			void PlaceWounds(IModel&, const Matrix4&, const std::string& path,
@@ -55,8 +55,15 @@ namespace spades {
 			/** Torn flesh and a broken bone sticking out towards `dir`. */
 			void DrawStump(IRenderer&, const Vector3& pos, const Vector3& dir);
 
-			/** A copy of the weapon model at `path` stained with blood. May return null. */
-			Handle<IModel> GetBloodyModel(IRenderer&, const std::string& path);
+			/** Onde o sangue vai: cada área suja de um jeito. */
+			enum class BloodArea { Gun, Spade, Hand, Body };
+
+			/**
+			 * A copy of the model at `path` stained with blood, `level` 1 to 5. May
+			 * return null.
+			 */
+			Handle<IModel> GetBloodyModel(IRenderer&, const std::string& path, BloodArea,
+			                              int level);
 		} // namespace gore
 	} // namespace client
 } // namespace spades

@@ -15,6 +15,7 @@
 
 #include "BSpadesGore.h"
 #include "Gore.h"
+#include "BSpadesBloodLevel.h"
 #include "GoreCarve.h"
 #include "IRenderer.h"
 
@@ -105,6 +106,47 @@ namespace spades {
 					h *= 0x5bd1e995U;
 					return h ^ (h >> 15);
 				}
+
+				/** Pinta o sangue de `level` (1 a 5); os níveis de cima cobrem os de baixo. */
+				void Stain(VoxelModel& m, BloodArea area, int level) {
+					// porcentagem coberta em cada nível
+					static const unsigned int kGun[] = {28, 36, 46, 78, 100};
+					static const unsigned int kHandTip[] = {28, 36, 46, 82, 100};
+					static const unsigned int kForearm[] = {0, 8, 18, 50, 92};
+					static const unsigned int kBody[] = {8, 16, 28, 60, 92};
+					const int i = level - 1;
+					const Vector3 origin = m.GetOrigin();
+
+					// distance from the grip (or elbow) to the farthest voxel
+					float reach = 0.0F;
+					for (int x = 0; x < m.GetWidth(); x++)
+					for (int y = 0; y < m.GetHeight(); y++)
+					for (int z = 0; z < m.GetDepth(); z++) {
+						if (m.IsSolid(x, y, z))
+							reach = std::max(reach, (MakeVector3(x, y, z) + origin).GetLength());
+					}
+
+					for (int x = 0; x < m.GetWidth(); x++)
+					for (int y = 0; y < m.GetHeight(); y++)
+					for (int z = 0; z < m.GetDepth(); z++) {
+						if (!m.IsSolid(x, y, z))
+							continue;
+						const bool tip = (MakeVector3(x, y, z) + origin).GetLength() > reach * 0.55F;
+						unsigned int chance = kBody[i];
+						switch (area) {
+							case BloodArea::Gun: chance = kGun[i]; break;
+							// the blade gets soaked, the handle barely
+							case BloodArea::Spade: chance = tip ? 75 : 6; break;
+							case BloodArea::Hand: chance = tip ? kHandTip[i] : kForearm[i]; break;
+							case BloodArea::Body: break;
+						}
+						if (Hash(x / 2, y / 2, z / 2) % 100 >= chance)
+							continue;
+						const uint32_t red = 75 + Hash(x, y, z) % 60;
+						uint32_t& color = m.GetColor(x, y, z);
+						color = (color & 0xff000000U) | red;
+					}
+				}
 			} // namespace
 
 			void Init(IRenderer& r) {
@@ -125,8 +167,12 @@ namespace spades {
 			}
 
 			void RenderWounded(IRenderer& r, IModel& model, const ModelRenderParam& param,
-			                   const std::string& path, std::vector<Wound>* wounds, int partMask) {
+			                   const std::string& path, std::vector<Wound>* wounds, int partMask,
+			                   int bloodLevel) {
 				IModel* drawn = &model;
+				if ((int)cg_bsGoreLevel < 2)
+					bloodLevel = 0;
+				bool carved = false;
 
 				if ((int)cg_bsGoreLevel >= 1 && wounds) {
 					try {
@@ -163,7 +209,7 @@ namespace spades {
 							std::stable_sort(carvings.begin(), carvings.end(),
 								[](const Carving& a, const Carving& b) { return a.hole < b.hole; });
 
-							std::string key = path;
+							std::string key = path + "|" + std::to_string(bloodLevel);
 							for (const Carving& c : carvings) {
 								key += ":" + std::to_string(c.x) + "," + std::to_string(c.y) + ","
 									+ std::to_string(c.z) + "," + std::to_string(c.hole);
@@ -176,14 +222,23 @@ namespace spades {
 							Handle<IModel>& painted = woundedModels[key];
 							if (!painted) {
 								Handle<VoxelModel> m = LoadModel(path);
+								if (bloodLevel > 0)
+									Stain(*m, BloodArea::Body, bloodLevel);
 								Carve(*m, carvings);
 								painted = r.CreateModel(*m);
 							}
 							drawn = painted.GetPointerOrNull();
+							carved = true;
 						}
 					} catch (const std::exception&) {
 						// draw the clean model
 					}
+				}
+
+				if (!carved && bloodLevel > 0) {
+					Handle<IModel> stained = GetBloodyModel(r, path, BloodArea::Body, bloodLevel);
+					if (stained)
+						drawn = stained.GetPointerOrNull(); // the cache keeps it alive
 				}
 
 				r.RenderModel(*drawn, param);
@@ -228,48 +283,26 @@ namespace spades {
 				Box(r, m, MakeVector3(0.025F, 0.02F, 0.34F), MakeVector3(0.04F, 0.04F, 0.08F), bone);
 			}
 
-			Handle<IModel> GetBloodyModel(IRenderer& r, const std::string& path) {
-				const auto cached = bloodyModels.find(path);
+			Handle<IModel> GetBloodyModel(IRenderer& r, const std::string& path, BloodArea area,
+			                              int level) {
+				if (level <= 0)
+					return {};
+				level = std::min(level, bsgore::kMaxBloodLevel);
+				const std::string key = path + "|" + std::to_string(static_cast<int>(area)) + "|"
+					+ std::to_string(level);
+				const auto cached = bloodyModels.find(key);
 				if (cached != bloodyModels.end())
 					return cached->second;
 
 				Handle<IModel> result;
 				try {
 					Handle<VoxelModel> m = LoadModel(path);
-					const Vector3 origin = m->GetOrigin();
-					const bool spade = path.find("/Spade/") != std::string::npos;
-
-					// distance from the grip to the farthest voxel
-					float reach = 0.0F;
-					for (int x = 0; x < m->GetWidth(); x++)
-					for (int y = 0; y < m->GetHeight(); y++)
-					for (int z = 0; z < m->GetDepth(); z++) {
-						if (m->IsSolid(x, y, z))
-							reach = std::max(reach, (MakeVector3(x, y, z) + origin).GetLength());
-					}
-
-					for (int x = 0; x < m->GetWidth(); x++)
-					for (int y = 0; y < m->GetHeight(); y++)
-					for (int z = 0; z < m->GetDepth(); z++) {
-						if (!m->IsSolid(x, y, z))
-							continue;
-						// the blade gets soaked, a gun only gets splashes
-						unsigned int chance = 28;
-						if (spade) {
-							const float d = (MakeVector3(x, y, z) + origin).GetLength();
-							chance = d > reach * 0.55F ? 75 : 6;
-						}
-						if (Hash(x / 2, y / 2, z / 2) % 100 >= chance)
-							continue;
-						const uint32_t red = 75 + Hash(x, y, z) % 60;
-						uint32_t& color = m->GetColor(x, y, z);
-						color = (color & 0xff000000U) | red;
-					}
+					Stain(*m, area, level);
 					result = r.CreateModel(*m);
 				} catch (const std::exception&) {
 					// keep the clean model
 				}
-				bloodyModels[path] = result;
+				bloodyModels[key] = result;
 				return result;
 			}
 		} // namespace gore

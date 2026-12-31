@@ -920,7 +920,7 @@ namespace spades {
 				if (placeOnly)
 					gore::PlaceWounds(m, param.matrix, path, wounds, mask);
 				else
-					gore::RenderWounded(renderer, m, param, path, &wounds, mask);
+					gore::RenderWounded(renderer, m, param, path, &wounds, mask, bloodLevel);
 			};
 			const auto stump = [&](const Vector3& pos, const Vector3& dir) {
 				if (!placeOnly)

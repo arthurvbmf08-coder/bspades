@@ -130,7 +130,8 @@ namespace spades {
 			float inspectMirror = 1.0F;
 			bool inspectMagazineSeen = false;
 			bool inspecting = false;
-			int blood = 0; // 1 = spade, 2 = gun
+			bool bloodySpade = false;
+			int bloodLevel = 0; // 0 a 5
 			std::unordered_map<IModel*, std::string> weaponModels;
 			std::unordered_map<IModel*, Matrix4> modelTuning; // de Profiles/P<n>/adjust.txt
 
@@ -258,7 +259,10 @@ namespace spades {
 				return model;
 			}
 
-			void SetBlood(int mask) { blood = mask; }
+			void SetBlood(const bsgore::Dirt& d) {
+				bloodySpade = d.spade;
+				bloodLevel = d.BodyLevel();
+			}
 
 			/** Liga a inspeção para o próximo desenho da arma em primeira pessoa. */
 			void SetInspect(const InspectPose* pose, const Matrix4& eye, float mirror) {
@@ -316,9 +320,11 @@ namespace spades {
 				const bool gun = path.find("/Rifle/") != std::string::npos
 					|| path.find("/SMG/") != std::string::npos
 					|| path.find("/Shotgun/") != std::string::npos;
-				if (!((spade && (blood & 1)) || (gun && (blood & 2))))
+				const int level = spade ? (bloodySpade ? 1 : 0) : gun ? bloodLevel : 0;
+				if (level == 0)
 					return model;
-				Handle<IModel> stained = gore::GetBloodyModel(*base, path);
+				Handle<IModel> stained = gore::GetBloodyModel(
+				  *base, path, spade ? gore::BloodArea::Spade : gore::BloodArea::Gun, level);
 				return stained ? *stained : model; // the cache keeps it alive
 			}
 
@@ -1302,7 +1308,8 @@ namespace spades {
 			// Nothing hides a player from their own eyes, and the flag persists on the
 			// sandbox between frames, so it has to be cleared and not merely not set.
 			sandboxedRenderer->SetPlayerXRay(false, MakeVector3(1, 1, 1));
-			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetToolBlood(player.GetId()) : 0);
+			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetDirt(player.GetId())
+			                                                   : bsgore::Dirt{});
 
 			// This path also runs for a remote player the camera is following.
 			AddFlashlightToScene(eyeMatrix.GetOrigin(), true);
@@ -1597,25 +1604,36 @@ namespace spades {
 			Matrix4 const torso = lower
 				* Matrix4::Translate(0.0F, 1.0F, -torsoPosZ);
 
+			const int bloodLevel =
+			  (int)cg_bsGoreLevel >= 2 ? client.GetDirt(p.GetId()).BodyLevel() : 0;
+			// desenha a peça do próprio corpo, suja se for o caso
+			const auto renderStained = [&](IModel& m, const char* file, gore::BloodArea area) {
+				Handle<IModel> stained;
+				if (bloodLevel > 0)
+					stained = gore::GetBloodyModel(
+					  renderer, TeamModelFile(modelPath, file, p.GetTeamId()), area, bloodLevel);
+				renderer.RenderModel(stained ? *stained : m, param);
+			};
+
 			// Legs and Torso
 			if (!cg_hideBody) {
 				model = inp.crouch
 					? renderer.RegisterModel((TeamModelFile(modelPath, "LegCrouch.kv6", p.GetTeamId())).c_str())
 					: renderer.RegisterModel((TeamModelFile(modelPath, "Leg.kv6", p.GetTeamId())).c_str());
 				param.matrix = legLeft * scaler;
-				renderer.RenderModel(*model, param);
+				renderStained(*model, inp.crouch ? "LegCrouch.kv6" : "Leg.kv6", gore::BloodArea::Body);
 
 				model = inp.crouch
 					? renderer.RegisterModel((TeamModelFile(modelPath, "LegRightCrouch.kv6", p.GetTeamId())).c_str())
 					: renderer.RegisterModel((TeamModelFile(modelPath, "LegRight.kv6", p.GetTeamId())).c_str());
 				param.matrix = legRight * scaler;
-				renderer.RenderModel(*model, param);
+				renderStained(*model, inp.crouch ? "LegRightCrouch.kv6" : "LegRight.kv6", gore::BloodArea::Body);
 
 				model = inp.crouch
 					? renderer.RegisterModel((TeamModelFile(modelPath, "TorsoCrouch.kv6", p.GetTeamId())).c_str())
 					: renderer.RegisterModel((TeamModelFile(modelPath, "Torso.kv6", p.GetTeamId())).c_str());
 				param.matrix = torso * scaler;
-				renderer.RenderModel(*model, param);
+				renderStained(*model, inp.crouch ? "TorsoCrouch.kv6" : "Torso.kv6", gore::BloodArea::Body);
 			}
 
 			// Arms
@@ -1685,11 +1703,14 @@ namespace spades {
 
 						// draw arm
 						param.matrix = getArmMatrix(hand, elbow);
-						renderer.RenderModel(isLeftArm ? *armModel : *armRightModel, param);
+						renderStained(isLeftArm ? *armModel : *armRightModel,
+						              isLeftArm ? "Arm.kv6" : "ArmRight.kv6", gore::BloodArea::Hand);
 
 						// draw upper arm
 						param.matrix = getArmMatrix(elbow, shoulder);
-						renderer.RenderModel(isLeftArm ? *upperModel : *upperRightModel, param);
+						renderStained(isLeftArm ? *upperModel : *upperRightModel,
+						              isLeftArm ? "UpperArm.kv6" : "UpperArmRight.kv6",
+						              gore::BloodArea::Body);
 					};
 
 					if (leftHandSqr > 0.01F)
@@ -1750,7 +1771,8 @@ namespace spades {
 			param.xray = reveal;
 			param.xrayColor = xrayColor;
 			sandboxedRenderer->SetPlayerXRay(reveal, xrayColor);
-			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetToolBlood(player.GetId()) : 0);
+			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetDirt(player.GetId())
+			                                                   : bsgore::Dirt{});
 
 			// ready for tool rendering
 			asIScriptObject* curSkin = GetCurrentSkin(false);
@@ -1850,6 +1872,8 @@ namespace spades {
 			std::vector<Wound>* marks =
 				marksIt == client.wounds.end() ? nullptr : &marksIt->second;
 
+			const int bloodLevel = client.GetDirt(p.GetId()).BodyLevel();
+
 			// Legs
 			{
 				model = inp.crouch
@@ -1858,7 +1882,7 @@ namespace spades {
 
 				param.matrix = legLeft * scaler;
 				gore::RenderWounded(renderer, *model, param,
-					TeamModelFile(modelPath, (inp.crouch ? "LegCrouch.kv6" : "Leg.kv6"), p.GetTeamId()), marks, 1 << Wound::LegLeft);
+					TeamModelFile(modelPath, (inp.crouch ? "LegCrouch.kv6" : "Leg.kv6"), p.GetTeamId()), marks, 1 << Wound::LegLeft, bloodLevel);
 
 				model = inp.crouch
 					? renderer.RegisterModel((TeamModelFile(modelPath, "LegRightCrouch.kv6", p.GetTeamId())).c_str())
@@ -1866,7 +1890,7 @@ namespace spades {
 
 				param.matrix = legRight * scaler;
 				gore::RenderWounded(renderer, *model, param,
-					TeamModelFile(modelPath, (inp.crouch ? "LegRightCrouch.kv6" : "LegRight.kv6"), p.GetTeamId()), marks, 1 << Wound::LegRight);
+					TeamModelFile(modelPath, (inp.crouch ? "LegRightCrouch.kv6" : "LegRight.kv6"), p.GetTeamId()), marks, 1 << Wound::LegRight, bloodLevel);
 			}
 
 			// Torso
@@ -1877,7 +1901,7 @@ namespace spades {
 
 				param.matrix = torso * scaler;
 				gore::RenderWounded(renderer, *model, param,
-					TeamModelFile(modelPath, (inp.crouch ? "TorsoCrouch.kv6" : "Torso.kv6"), p.GetTeamId()), marks, 1 << Wound::Torso);
+					TeamModelFile(modelPath, (inp.crouch ? "TorsoCrouch.kv6" : "Torso.kv6"), p.GetTeamId()), marks, 1 << Wound::Torso, bloodLevel);
 			}
 
 			// Arms
@@ -1885,8 +1909,20 @@ namespace spades {
 				model = renderer.RegisterModel((TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId())).c_str());
 
 				param.matrix = arms * scaler;
-				gore::RenderWounded(renderer, *model, param,
-					TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId()), marks, (1 << Wound::ArmRight) | (1 << Wound::ArmLeft));
+				// os braços usam o padrão das mãos; com furos, o do corpo
+				const bool wounded = marks && std::any_of(marks->begin(), marks->end(), [](const Wound& w) {
+					return !w.friendly && (w.part == Wound::ArmRight || w.part == Wound::ArmLeft);
+				});
+				Handle<IModel> stained;
+				if (bloodLevel > 0 && !wounded && (int)cg_bsGoreLevel >= 2)
+					stained = gore::GetBloodyModel(renderer,
+						TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId()), gore::BloodArea::Hand, bloodLevel);
+				if (stained)
+					renderer.RenderModel(*stained, param);
+				else
+					gore::RenderWounded(renderer, *model, param,
+						TeamModelFile(modelPath, "Arms.kv6", p.GetTeamId()), marks,
+						(1 << Wound::ArmRight) | (1 << Wound::ArmLeft), bloodLevel);
 			}
 
 			// Head
@@ -1903,7 +1939,7 @@ namespace spades {
 				gore::RenderWounded(renderer, *model, param,
 					!client.isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())
 						: p.IsZombie() ? TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())
-						: std::string("Models/Player/XmasHat.kv6"), marks, 1 << Wound::Head);
+						: std::string("Models/Player/XmasHat.kv6"), marks, 1 << Wound::Head, bloodLevel);
 			}
 
 			// Headlamp, shown while the flashlight is lit
