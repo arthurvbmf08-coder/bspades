@@ -532,6 +532,10 @@ namespace spades {
 			void SpawnGunProp(Player& victim);
 			/** A limb of `corpse` bursts into chunks of meat. */
 			void BurstLimb(Corpse& corpse, Corpse::BodyPart part, bool byLocalPlayer);
+			/** Um tiro (ou bago) de `by`, de `from` até `to`, contra os cadáveres. */
+			void ShootCorpses(Player& by, const Vector3& from, const Vector3& to);
+			/** Número do disparo atual, para os bagos contarem uma vez. */
+			unsigned int shotSerial = 0;
 
 			// drawings
 			Handle<FontManager> fontManager;

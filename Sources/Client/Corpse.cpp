@@ -587,6 +587,9 @@ namespace spades {
 				g.length = (g.n[1].pos - g.n[0].pos).GetLength();
 				g.side = side;
 				g.front = front;
+				g.last = g.n[0].pos;
+				g.trail = 0.0F;
+				g.blood = 7.0F;
 
 				// fling it away from the body
 				Vector3 out = g.n[1].pos - center;
@@ -600,6 +603,120 @@ namespace spades {
 				gibs.push_back(g);
 			}
 			missingParts |= parts;
+			for (int i = 0; i < 5; i++) {
+				if (parts & (1 << i))
+					limbDamage[i].MarkSevered();
+			}
+		}
+
+		void Corpse::Destroy(int parts) {
+			missingParts |= parts;
+			for (int i = 0; i < 5; i++) {
+				if (parts & (1 << i))
+					limbDamage[i].severed = limbDamage[i].gibbed = true;
+			}
+			gibs.erase(std::remove_if(gibs.begin(), gibs.end(),
+			                          [parts](const Gib& g) { return (g.part & parts) != 0; }),
+			           gibs.end());
+		}
+
+		bool Corpse::Trace(const Vector3& from, const Vector3& to, float& t, BodyPart& part) const {
+			bool found = false;
+			const auto test = [&](BodyPart p, const Vector3& a, const Vector3& b, float radius) {
+				float hit;
+				if (bsgore::RayCapsule(from, to, a, b, radius, hit) && (!found || hit < t)) {
+					found = true;
+					t = hit;
+					part = p;
+				}
+			};
+
+			const Vector3 shoulders = (nodes[Torso1].pos + nodes[Torso2].pos) * 0.5F;
+			const Vector3 hips = (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F;
+			test(PartTorso, shoulders, hips, 0.38F);
+
+			const struct {
+				BodyPart part;
+				NodeType root, tip;
+				float radius;
+			} attached[] = {
+				{PartHead, Torso1, Head, 0.3F},
+				{PartArmRight, Torso1, Arm1, 0.2F},
+				{PartArmLeft, Torso2, Arm2, 0.2F},
+				{PartLegRight, Torso3, Leg1, 0.22F},
+				{PartLegLeft, Torso4, Leg2, 0.22F},
+			};
+			for (const auto& l : attached) {
+				if (missingParts & l.part)
+					continue;
+				const Vector3 base = l.part == PartHead ? shoulders : nodes[l.root].pos;
+				test(l.part, base, nodes[l.tip].pos, l.radius);
+			}
+			for (const Gib& g : gibs)
+				test(g.part, g.n[0].pos, g.n[1].pos, g.part == PartHead ? 0.3F : 0.22F);
+			return found;
+		}
+
+		bsgore::CorpseHit Corpse::Shoot(BodyPart part, bsgore::CorpseWeapon weapon,
+		                                unsigned int shot, Wound w, bool holes, bool canBreak) {
+			int limb = -1;
+			for (int i = 0; i < 5; i++) {
+				if (part == (1 << i))
+					limb = i;
+			}
+			w.part = limb < 0 ? Wound::Torso
+				: part == PartHead ? Wound::Head
+				: part == PartArmRight ? Wound::ArmRight
+				: part == PartArmLeft ? Wound::ArmLeft
+				: part == PartLegRight ? Wound::LegRight : Wound::LegLeft;
+
+			const bool firstPellet = lastShot[w.part] != shot;
+			lastShot[w.part] = shot;
+
+			w.placed = false;
+			w.friendly = false;
+			w.through = false;
+			w.hole = Wound::Mark;
+			if (holes) {
+				if (weapon == bsgore::CorpseWeapon::Smg) {
+					w.hole = Wound::SmgHole;
+					w.through = SampleRandomFloat() < 0.25F;
+				} else if (firstPellet) { // um buraco grande por disparo basta
+					w.hole = weapon == bsgore::CorpseWeapon::Rifle ? Wound::RifleHole
+					                                              : Wound::ShotgunHole;
+				}
+			}
+			constexpr std::size_t kMaxCorpseWounds = 48;
+			if (wounds.size() >= kMaxCorpseWounds)
+				wounds.erase(wounds.begin());
+			wounds.push_back(w);
+			PlaceWounds(); // antes de o membro sair, para a marca ir junto
+
+			// o tiro empurra o que acertou
+			const Vector3 push =
+				w.dir * (weapon == bsgore::CorpseWeapon::Rifle ? 2.0F : 0.8F);
+			bool loose = false;
+			for (Gib& g : gibs) {
+				if (g.part == part) {
+					loose = true;
+					g.n[0].prev -= push * kStep;
+					g.n[1].prev -= push * kStep;
+				}
+			}
+			if (!loose) {
+				const NodeType tips[] = {Head, Arm1, Arm2, Leg1, Leg2};
+				AddVelocity(limb < 0 ? Torso1 : tips[limb], push);
+				if (limb < 0)
+					AddVelocity(Torso2, push);
+			}
+
+			if (limb < 0 || !canBreak || !firstPellet)
+				return bsgore::CorpseHit::Mark;
+
+			const bsgore::CorpseHit result = limbDamage[limb].Shoot(weapon);
+			if (result == bsgore::CorpseHit::Sever)
+				Dismember(part);
+			return result;
 		}
 
 		void Corpse::SetWounds(std::vector<Wound> w, int lost) {
@@ -611,8 +728,7 @@ namespace spades {
 					&& (lost & bits[wound.part]))
 					wound.hole = Wound::Mark;
 				// the arms of a living player are a single model: find the spot again
-				if (wound.hole != Wound::Mark
-					&& (wound.part == Wound::ArmRight || wound.part == Wound::ArmLeft))
+				if (wound.part == Wound::ArmRight || wound.part == Wound::ArmLeft)
 					wound.placed = false;
 			}
 			wounds = std::move(w);
@@ -775,7 +891,7 @@ namespace spades {
 			}
 		}
 
-		void Corpse::AddToScene() {
+		void Corpse::AddToScene(bool placeOnly) {
 			Handle<IModel> model;
 			ModelRenderParam param;
 			param.customColor = color;
@@ -795,6 +911,17 @@ namespace spades {
 			const Vector3 tY2 = nodes[Torso4].pos + nodes[Torso3].pos;
 			const Vector3 center = tY1 * 0.5F;
 
+			const auto draw = [&](IModel& m, const std::string& path, int mask) {
+				if (placeOnly)
+					gore::PlaceWounds(m, param.matrix, path, wounds, mask);
+				else
+					gore::RenderWounded(renderer, m, param, path, &wounds, mask);
+			};
+			const auto stump = [&](const Vector3& pos, const Vector3& dir) {
+				if (!placeOnly)
+					gore::DrawStump(renderer, pos, dir);
+			};
+
 			// Torso
 			{
 				model = renderer.RegisterModel((TeamModelFile(modelPath, "Torso.kv6", teamId)).c_str());
@@ -807,8 +934,7 @@ namespace spades {
 				torso = Matrix4::FromAxis(tX, -tZ, -tY, center);
 
 				param.matrix = torso * scaler * Matrix4::Scale(-1, -1, 1); // rotate
-				gore::RenderWounded(renderer, *model, param, TeamModelFile(modelPath, "Torso.kv6", teamId), &wounds,
-				                    1 << Wound::Torso);
+				draw(*model, TeamModelFile(modelPath, "Torso.kv6", teamId), 1 << Wound::Torso);
 			}
 
 			// Head
@@ -816,7 +942,7 @@ namespace spades {
 			if ((missingParts & PartHead) && !headGib) {
 				// the head was blown apart: only the neck is left
 				const Vector3 hips = (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F;
-				gore::DrawStump(renderer, center, (center - hips).Normalize());
+				stump(center, (center - hips).Normalize());
 			}
 			if (!(missingParts & PartHead) || headGib) {
 				if (!isChristmasOn)
@@ -856,11 +982,11 @@ namespace spades {
 				const std::string headPath = !isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", teamId)
 					: isZombiePlayer ? TeamModelFile(modelPath, "XmasHat.kv6", teamId)
 					: std::string("Models/Player/XmasHat.kv6");
-				gore::RenderWounded(renderer, *model, param, headPath, &wounds, 1 << Wound::Head);
+				draw(*model, headPath, 1 << Wound::Head);
 				if (headGib) {
-					gore::DrawStump(renderer, headBase, -aZ);
-					gore::DrawStump(renderer, center,
-					                (center - (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F).Normalize());
+					stump(headBase, -aZ);
+					stump(center,
+					      (center - (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F).Normalize());
 				}
 			}
 
@@ -870,7 +996,7 @@ namespace spades {
 				const bool missing = (missingParts & part) != 0;
 				if (missing) {
 					const Vector3 out = (nodes[tip].pos - nodes[root].pos).Normalize();
-					gore::DrawStump(renderer, socket, out);
+					stump(socket, out);
 					if (!gib)
 						return;
 				}
@@ -884,9 +1010,9 @@ namespace spades {
 				Handle<IModel> limb = renderer.RegisterModel((TeamModelFile(modelPath, file, teamId)).c_str());
 				param.matrix = (isArm ? Matrix4::FromAxis(aY, -aX, aZ, base)
 					: Matrix4::FromAxis(aX, aY, aZ, base)) * scale;
-				gore::RenderWounded(renderer, *limb, param, TeamModelFile(modelPath, file, teamId), &wounds, 1 << wound);
+				draw(*limb, TeamModelFile(modelPath, file, teamId), 1 << wound);
 				if (gib)
-					gore::DrawStump(renderer, base, -aZ);
+					stump(base, -aZ);
 			};
 
 			// Arms
@@ -927,6 +1053,8 @@ namespace spades {
 		}
 
 		Vector3 Corpse::GetPartPosition(BodyPart part) const {
+			if (const Gib* g = FindGib(part))
+				return (g->n[0].pos + g->n[1].pos) * 0.5F;
 			NodeType tip;
 			switch (part) {
 				case PartHead: return nodes[Head].pos;

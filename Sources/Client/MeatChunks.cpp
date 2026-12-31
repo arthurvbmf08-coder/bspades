@@ -240,27 +240,46 @@ namespace spades {
 			c.vel.y *= keep;
 
 			// arrasta o sangue
-			const Vector3 moved = c.pos - last;
-			const float distance = moved.GetLength2D();
-			c.trail += distance;
-			if (c.trail >= kSmearSpacing && c.blood > 0.0F) {
-				Smear s;
-				s.pos = MakeVector3(c.pos.x, c.pos.y, floorf(c.pos.z + kHalfHeight + 0.5F));
-				s.angle = atan2f(moved.y, moved.x);
-				s.length = c.trail * 1.6F + 0.08F; // sobrepostas, para o rastro ficar contínuo
-				s.width = c.scale * (2.0F + 4.0F * c.blood / kTrailLength);
-				s.age = 0.0F;
-				if (FitRadius(map, s.pos, s.width * 0.5F) > 0.0F) {
-					smears.push_back(s);
-					if (smears.size() > kMaxSmears)
-						smears.pop_front();
-				}
-				c.blood -= c.trail;
-				c.trail = 0.0F;
-			}
+			Vector3 from = last;
+			Drag(c.pos, from, c.trail, c.blood, c.scale);
 
 			if (c.vel.GetSquaredLength() < 0.05F)
 				Settle(c, map);
+		}
+
+		void MeatChunks::Drag(const Vector3& pos, Vector3& last, float& trail, float& blood,
+		                      float scale) {
+			GameMap& map = *client.GetWorld()->GetMap();
+			const Vector3 moved = pos - last;
+			last = pos;
+			trail += moved.GetLength2D();
+			if (trail < kSmearSpacing || blood <= 0.0F)
+				return;
+
+			// o chão logo abaixo; no ar não suja
+			const int x = static_cast<int>(floorf(pos.x)), y = static_cast<int>(floorf(pos.y));
+			int z = static_cast<int>(floorf(pos.z));
+			const int lowest = static_cast<int>(floorf(pos.z + 0.3F));
+			while (z <= lowest && !map.IsSolidWrapped(x, y, z))
+				z++;
+			if (z > lowest) {
+				trail = 0.0F;
+				return;
+			}
+
+			Smear s;
+			s.pos = MakeVector3(pos.x, pos.y, static_cast<float>(z));
+			s.angle = atan2f(moved.y, moved.x);
+			s.length = trail * 1.6F + 0.08F; // sobrepostas, para o rastro ficar contínuo
+			s.width = scale * (2.0F + 4.0F * blood / kTrailLength);
+			s.age = 0.0F;
+			if (FitRadius(map, s.pos, s.width * 0.5F) > 0.0F) {
+				smears.push_back(s);
+				if (smears.size() > kMaxSmears)
+					smears.pop_front();
+			}
+			blood -= trail;
+			trail = 0.0F;
 		}
 
 		void MeatChunks::Update(float dt, float lifeTime) {

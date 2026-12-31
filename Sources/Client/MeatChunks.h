@@ -70,6 +70,11 @@ namespace spades {
 			}
 
 			void Spawn(const Vector3& pos, int count);
+			/**
+			 * Rastro de algo solto que se arrasta em `pos`. `last`, `trail` e `blood`
+			 * são o estado de quem arrasta; `scale` controla a largura.
+			 */
+			void Drag(const Vector3& pos, Vector3& last, float& trail, float& blood, float scale);
 			void Update(float dt, float lifeTime);
 			void Draw(float lifeTime);
 		};

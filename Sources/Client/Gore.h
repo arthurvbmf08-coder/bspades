@@ -48,6 +48,10 @@ namespace spades {
 			void RenderWounded(IRenderer&, IModel&, const ModelRenderParam&, const std::string& path,
 			                   std::vector<Wound>* wounds, int partMask);
 
+			/** Só posiciona nos voxels as marcas novas das partes em `partMask`. */
+			void PlaceWounds(IModel&, const Matrix4&, const std::string& path,
+			                 std::vector<Wound>&, int partMask);
+
 			/** Torn flesh and a broken bone sticking out towards `dir`. */
 			void DrawStump(IRenderer&, const Vector3& pos, const Vector3& dir);
 

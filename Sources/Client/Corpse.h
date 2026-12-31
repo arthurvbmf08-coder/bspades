@@ -25,6 +25,7 @@
 
 #include <Core/Math.h>
 
+#include "BSpadesCorpseDamage.h"
 #include "Gore.h"
 
 namespace spades {
@@ -100,8 +101,19 @@ namespace spades {
 				Node n[2];
 				float length;
 				Vector3 side, front; // orientation at the moment of the cut
+				// rastro de sangue (ver `MeatChunks::Drag`)
+				Vector3 last;
+				float trail, blood;
 			};
 			std::vector<Gib> gibs;
+
+			/** Dano nos membros, na ordem dos bits de `BodyPart`. */
+			bsgore::LimbDamage limbDamage[5];
+			/** Último disparo que contou em cada `Wound::Part`. */
+			unsigned int lastShot[6] = {};
+
+			/** Posiciona nos voxels as marcas novas, na pose atual. */
+			void PlaceWounds() { AddToScene(true); }
 
 			void Integrate(Node&, float worldTime, bool disableGravity);
 			const Gib* FindGib(BodyPart) const;
@@ -158,9 +170,28 @@ namespace spades {
 
 			/** Stop drawing the given `BodyPart` bits. */
 			void Dismember(int parts);
-			/** Like `Dismember`, but the parts are destroyed: nothing is flung away. */
-			void Destroy(int parts) { missingParts |= parts; }
-			/** The middle of the given limb or head, before it is cut off. */
+			/** Like `Dismember`, but the parts are destroyed, even if already cut off. */
+			void Destroy(int parts);
+
+			/**
+			 * O primeiro ponto do segmento `from`-`to` que acerta o corpo ou um membro
+			 * decepado. `t` vai de 0 a 1 ao longo do segmento.
+			 */
+			bool Trace(const Vector3& from, const Vector3& to, float& t, BodyPart& part) const;
+			/**
+			 * Um tiro (ou bago) no cadáver. `shot` identifica o disparo: bagos do mesmo
+			 * disparo contam uma vez só. Em `Sever` o membro já sai aqui; em `Gib` quem
+			 * chama deve estourá-lo com `Destroy`.
+			 */
+			bsgore::CorpseHit Shoot(BodyPart, bsgore::CorpseWeapon, unsigned int shot, Wound,
+			                        bool holes, bool canBreak);
+			/** Membros decepados que arrastam no chão deixam rastro. */
+			template <class F> void ForEachSeveredLimb(F f) {
+				for (Gib& g : gibs)
+					f(g.n[0].pos, g.n[1].pos, g.last, g.trail, g.blood);
+			}
+
+			/** The middle of the given limb or head. */
 			Vector3 GetPartPosition(BodyPart) const;
 
 			float GetAge() const { return age; }
@@ -181,7 +212,8 @@ namespace spades {
 			/** Unlike the address, this is never reused by another corpse. */
 			unsigned int GetSerial() const { return serial; }
 
-			void AddToScene();
+			/** Com `placeOnly`, só posiciona as marcas, sem desenhar. */
+			void AddToScene(bool placeOnly = false);
 
 			Vector3 GetCenter();
 			bool IsVisibleFrom(Vector3 eye);

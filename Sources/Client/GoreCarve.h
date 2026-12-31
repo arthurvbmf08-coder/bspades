@@ -103,7 +103,8 @@ namespace spades {
 				inline void Chest(VoxelModel& m, const Carving& c) {
 					const int w = m.GetWidth(), h = m.GetHeight(), d = m.GetDepth();
 					// entra pelo lado de onde veio o tiro (de frente, se veio de lado)
-					const int dy = (c.axis == 1 && c.sign < 0) ? -1 : 1;
+					// (a frente do modelo é o lado +y)
+					const int dy = (c.axis == 1 && c.sign > 0) ? 1 : -1;
 					const float cx = w * 0.5F;
 					const int x0 = w > 4 ? 1 : 0, x1 = w - x0;
 					const int z0 = d > 4 ? 1 : 0, z1 = d - std::max(1, d / 5);

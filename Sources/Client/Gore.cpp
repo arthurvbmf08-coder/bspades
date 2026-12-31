@@ -189,6 +189,22 @@ namespace spades {
 				r.RenderModel(*drawn, param);
 			}
 
+			void PlaceWounds(IModel& model, const Matrix4& matrix, const std::string& path,
+			                 std::vector<Wound>& wounds, int partMask) {
+				try {
+					for (Wound& w : wounds) {
+						if (w.placed || w.friendly || !(partMask & (1 << w.part)))
+							continue;
+						Handle<VoxelModel>& clean = cleanModels[path];
+						if (!clean)
+							clean = LoadModel(path);
+						PlaceWound(w, *clean, matrix, model.GetBoundingBox());
+					}
+				} catch (const std::exception&) {
+					// sem o modelo, a marca é posicionada depois
+				}
+			}
+
 			void DrawStump(IRenderer& r, const Vector3& pos, const Vector3& dir) {
 				if ((int)cg_bsGoreLevel < 2)
 					return;

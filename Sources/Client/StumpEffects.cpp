@@ -192,6 +192,16 @@ namespace spades {
 			const float poolLifeTime = BSpadesLifetime((float)cg_bsPoolLifetime);
 			meat.Update(dt, BSpadesLifetime((float)cg_bsGibLifetime));
 
+			// membros decepados também arrastam sangue
+			if ((int)cg_bsGoreLevel >= 2) {
+				for (const auto& c : corpses) {
+					c->ForEachSeveredLimb([this](const Vector3& cut, const Vector3&, Vector3& last,
+					                             float& trail, float& blood) {
+						meat.Drag(cut, last, trail, blood, 0.045F);
+					});
+				}
+			}
+
 			for (auto it = stumps.begin(); it != stumps.end();) {
 				Stump& s = *it;
 				s.age += dt;
