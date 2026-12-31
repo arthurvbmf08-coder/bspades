@@ -1,0 +1,2136 @@
+diff --git a/Profiles/TeamA/P1/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamA/P1/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..734379d503b1328bda3a41fb833b2daa02605502
+GIT binary patch
+literal 2580
+zcmZ{lYpB~~7{{Nyd6On-nkH$IrfC{;vYe3SbfMO+)>`O5{UAd)qQeW`=KL^m!Vovb
+zYrP^OIs};v1@9=Lh~gI&M3i|$8Gca&!4LYuIp<~b0$z}(?|Wb#<|&+C|IhP(pZEXf
+zyzSYt=f<510B8VE0sOgQGr-=>00%c8SZJ72*mN}j%n7(JAw`h(ASnpvBPG~4Lki%&
+zfg~V2iWEV(3rS&V8|z!|^Zv8Ezt{JDoO2OUg5^`!`CjF|o7a4C9M2^X&O|N4#)SD>
+zZzBl^k8}Th+<z{cyEJ8e>k;0c;~Wa=Wo%w|iX_l_3MoSO8s>LjXMX86Bn5g2QiA0P
+zQULdJHa{Mq25`S&S}2e*EO%Jl`i|)(_rE$0m~I_m{jQB#fYy6EpZQ`=K|7nx%ZFGe
+zVD3kX5Z}1Ex{7)C^Ss*`-FuM~mak%S+>h8g`aDvCbR!bLJ<Rj@Oq+*sKN(_^>z}#C
+zt1$;Kf8$!>`pAwa4$dhkLte-0GY4oL#kvUbc9z@k@pCn?FF@-pqzLgYmfydJ<t}z1
+z3AnE?O&?_ENH1XPoX?OFq??cc&M`JOtuk#M<2gjG|KS>MFy{Z0Yr^$WuIo(u-=n6W
+zp2l)3DVv|C*cZV65Gg{=bB-TodA+B3-aB~S%bDN#5-CBNBLSQrd0v@m^LM`gn*NJx
+zf%pIB8b6Yl{|~O$<<(C9pS<tjIuY_6Ea&)EmeaeQ<;-|a?-TS9pf4gNNc(I*?-0wI
+z8BCjp`2K797p_&_|CMWfP4oNF<#mVEgP-{Q*v)eLA={@2u`fXIDN=-ZH@_eEv)tVs
+zSSR4U#`^LtNDA~~qy*VnNCCVL*xY!G8o>LCX|lrh$vjrKzhyeHxc-6ZxW#nvHPgis
+zY5{@+cn%8c7OYE<kFZX_+=mn)zLVt*_OZOhZmd%nE%FiYo?|}wZdNB(A|)u#K?>l#
+zi6lT?Mv6dgKvGDyvcCN;??1`=4`2=oWGl;)ox*(|uk+o`eV1Y`3CQWFWhgV|57zuI
+z@VVD<|0<iClx&{;81LW2?vHjMn^&BHBoI7=6rs5GBmlsNj9)Cs<KJTsKmZC9B#=P@
+z3iyG91w|l>*Lo5V7kwmiu-~{=IAQI0=i1s6?Qx<k=dEtr2>^r;N~tW%ilS(mrt7+4
+z7^Z33w(U5M=Xt*G2SE^qVH8Di94ASVrfHUCd7c+V(d+ffvh4T!gTY`p9F9h#@pwF$
+zOs3Q6Y=-|U1%Zen-=R{`R8`kBL)Xn(&92uS%kpg7cbvd=!)7z`{Wu7cc028KvM9>q
+zxJZ)Th7INNazD!kc|PoRM=LAiUT;#C(|#Z46G5ONk*TQ2RI5n3DjQnG)D^p?I(5yn
+zs=loUPAznes9BGFGYPD;ZD*ZE9yvwq_7bn$(Cjb!gRC{ogHg9VUI{0?&a{kXef&}-
+z0#G8zB2lQQNun-OqavA#Y^$=PRlKU=>uONbLPLw{)!5V%tCrfetYPF%y>QK*XO&H>
+z@7se`V;DH2wlfahNynQ;%~_0BhX7DPkO@&lQ4>X-QbUqVS+-@_sZ=~g@l`d@v{2Kc
+zYBkpNq*hC7wahT`dc82so@JGm)wk_IqcL=xk>iYAcj9@|W^?A_d_lm!uqeuuDw3qh
+zvR<heiejp&t!YlR>gl>)s|AJ;*6WdJ#+H@XcG_rUj+47?;d#Agv-JIbt2GFMVY@vF
+z!*QoGiK1y7<MYS6Nd+Pkad7~uQ^}Cz#Q`c#Me!8XSGC0fs!>&s_1fY9MrPFWx>=ak
+z;sAEvZVVdE;sEa0^(J0(+Vp3O=OYkGs4U6~RWwP{W!<P4refNv?P!iy^?cnAYC&j(
+uQ9X*yII)t{PP0aqJ9*(2J+D_b%f8<qv<AaqIBJi^;ds)SOrz;6p8X2|v1c;?
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P1/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamA/P1/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..10dab2bb151e25ef2ed581352d7292c2efe52826
+GIT binary patch
+literal 2156
+zcmZ{hU92Nz8ONXZb7nd-otaMOtJCSUr)N&vQ+s-v(v+suu13KGB8!CO0*GvaaWzYf
+zfsjqSIq{BUy-<PmW6{0v!bB56K?uPMy#fRRh#>?6MvMs;+>odt#Kb&(-}Ni8&E(hL
+z^Zfh1&y%_FfeYtN05J3eaB>RZ)G2^Jp1K48?KC~%5S>K|sBS_MC|*ZWaDR?u;694v
+zK)%*)w@(C+PoYbwma3lJhZJDlqUyct6xY{ao<j5_l7aX(l7slFI;Xl5Ng#RyNrC(Z
+z$$(rzav)zq3LrNiB~%rXK=2171@a7%0r`&V_X@lhpm<MtcMnM*dlN~4JcVRH9#;L~
+zK-IIKsk-%z^H*L!;b31t7ce@b_Sk*`oj~-0%JW~TJpVD01HT6;fZvRiP)(2o{5SAC
+z3EfotpSAmH&i3E5ySo3EbC+K{;b5N8^-|TdSCJIVXORqs-@AD6;)#Itv*;2=A5*#J
+zYbwVdQ#t;9BnN&wQUL!XQo?>0Nx*+c-xF&8P&?D}eWac0{@dC;<>~WC3g#0?2IjZ0
+z&%wF_U4Xg5IVBADRlfO>%JZjHo<D-*z(0=^z&A(<`$HrF|4;h9tMmO`yVUdjL%X5#
+z?`pp~-><Pw!Q7F7`9th;sGY;Q0Q36)o-e*S-%qg5fIo=j!0%Ui{yC(CgJUEC|M&X7
+zzV;8aTYA2~YIk)1E&YD)*7c^Uw_Zk4Fn@|<FubJS@5j+49L`if{)OtxA0Ro%FCqmT
+zd>Tn0ehx{2>Ky&1%F(Z=9K9AP;Xu#Zctz)TWI(^G`g<KUf9HMW-3&>f^*fz^9La!Q
+zR{g`Cs<(cm>b0-qejMz3(FGjdi05&Lzl;=ca2t|9=eI}-^<N?x)E`1}pm(YN(a)eu
+zI66@E))$Zh4o^D(kO4sRf1VToYM?$8BrqTVz(E2B3LH2PkU)1|1_Iz;hUx!jD*2zM
+z{QCyF`+4i>v*!sRj4>gEVHlQW*|zPvuIG6{5QJeEMNyI@S(fE_UKB-Hmc3rD-|tsd
+zH5d#=qtSRgo=hgw>2x-m&FAyQVzFE<SF6=}z20m#+wE4J&$*CN-%zW$j^nv*;CZ3%
+zM~y}jhFKKlaa^QnnPt5^@3-4kr!y$aQLi`N+nem~PpfJ+7|e&m#o^&{JYG#E>!YL1
+z@v%Ce3eF74EkoFrbZds^n1O4BUM=$Nq~T<tn@9B`_R7@nWkEl0RPAukX^zTh+>0lB
+z$#g%RRoQ&dS`72$VS6<$)|1ZWsN5cR2?0ilVASBu63mv|HH2r%z>;Cjh-@=)tjx9Y
+zdady6(sz1+({H#{SRXXKQRIzdf06{#v@y#X^H#XXo6B~zDx!5K-jvC<n-Ty<h@jM9
+z%wo*u+!ex;GLSMfjL0+-%gQV(uhk0ME*+=mIDOZx>h*!=jXZDc`;#D;HX5@=V;+W!
+zW^)-ut0-E>@g_;OX-Wv86yGrCh7gvNwqdxY=~-4#tA(~5IZoobS-qZnUg7&?5cC?2
+zei&BG<{*kjaXe0vNt#ZxY}RVc^L){6FN<Q;>8#6g)9r470AYj*%61EIn+sRS-2z5v
+zn2~Ai7O3SlyRe<z0&d@}S9Nc<fIs$wNzm9W5YEHqq8aTLh}UtlNzyIO&nOd27~HUg
+zWlP&NT+j3ZD+p_0WJigUWNwz%^TI1izw8CQexqN7)u1^TMWb;%o+OiLI-O;+d27DN
+T7t8i?Rjk&X^`_ixyW4*P)tX5J
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P1/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamA/P1/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..507af0147575605a20d0fa47848fcd02fb5c4559
+GIT binary patch
+literal 2188
+zcmb8tTZrRS7zgn0TymPENt&cdnx<*UWZIbN)@~`Kc59`p;00E6bx{!%T~<(W#rp+)
+znO7ghyXy^EQ1C?*MMVWg#5>+sK~Pjg5nluq5kbD5Ga$Y>L+3aD^L;tzJ8k#feCuHy
+z0BY(5u)P;x?_Pj!_8tL%IF7eDga=U#`e&j9x}TyH>}OC0_QNO#a(kZV+ZvDyF$?IQ
+zAlJPcPz{W8<od>L?BlR!Tjmp&m??zMp$xRUWL>)s)u4Y7N+3LjQXsFR49H_B2XZB<
+z0XZEN(C?!JysuCS<Rz2=xnI^dx_B-?_a~Y20wvJ?5~V=iLm7~JWW730uD9Qi>&D~w
+zJO}+M%o=Q*FKr)^_t||iW&+_mC<Xos%78zKa^RPt8t}7G0sZ4q0`9THN59w>kjE;2
+zud*xWO@CL}R`nlL_GNB=gi_F7Mj7Z2syPo~7O*u$HCUX55(qv<De$LJ2K)%hfnR`X
+zz)wL1^m3Gd`?Wf+sq&vHGd15|DpOVeS>=Yz@!Kc`eJun13CtSkdt_gQ2jTbPTG=1G
+zFZ=lmC<A`4tn*7y4fsi@fL?_XaKBaO?acRw%0kWex5_*7eW&uye4pb!6!h0n2Ku9@
+z2Ks5TZ)d*674p1jXTGOoKfeRzz;Be#@pDlD<rpR4ex}abRQXqx4K?3yDqE`lqsoEI
+z$p<I}{Y8|4exLe$Z^A5Ku!U-{=YZ^so|S##5tM_tT-M7|Q3BChC<Ute=$*2UUL*VH
+z92HQidHoMn|5^t00a-6HIe+$x%y}CnkbI*0Uqu<vhh%-QA=i^P<+^!P-Q#M^8Wj7a
+zi%aEtbPK9Mc^*n2dl#kPJdZMP?nXJ#i{*3l49o&XrCj%~M>QDi$2y0_Z8iWT01*7=
+z)dqk%$R7#<7*GJ<Ab<k}zWytKs$UJr|49Gdg{+Uj6X^Q?1N#pi1^`Ma=UfP(>$+*0
+zmSs7P<GQZz`#}&yQ545<k|b%GW?7c!c~KO-Uau_6s;UNq!EiVnjYi|~cruwxr_<SN
+zHlNQIi^X!eT&-3BKnP__olvWphGCheV_B|k`;A86d6DnOL6C%D+G=HSoF_@q>GZnY
+zGRvww9~8xKb92=1kIQmWRnx7l*{)sl;czh;EyrWrpAy0u6`bjUn>Eccgk#oROZROf
+zXqb^#k9{i%>@;+;RwIwyBJp}1zw9=vEEweBu!u&Rt#Ln|l<jGi%(go7UFl-jU5>KV
+zIA8A%oD#vP&Y7t(OK_*Axw`NT5ty~8uE&;<*k<aOS)-o2R^iz_-!7X@6*LB+JB++h
+z%Nxi3q}`k*!K@R^({Ry^mRW0+$GATLCqz)HGiEYoaqeiED}*mZP^(3{9ventnyG1K
+z^?Ghug>Cn2yL6nY(HOYy(DO!~H}?HWvpEfdSrE*_a1lkzR%;dG{)FHs%$VR@*ECZI
+zt5$P#-8Br~G=q9QvaHy)6URv#jm&j(&ntYt*KC$SP=(<jiiWM$D2~VN_9RKBoz5&x
+z=iTli%a(bL?>~N<IH7{F^#!=aHAfTc3)F&|9_dDGnClDFv$~aA_WA-&=`^Z_J8-@A
+z1^lt!oHT>=1;Tk4Euz-46|dIs522iL!Gz9rQ!_1LIW@=CUElBnGl=R@Y{iM4q)wVO
+tvfRxJuju)`vRPI^H3$d8XgF$(#_@R4o=lVJtTUUZ^F?>D%$BQs^$+O$M{588
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P2/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamA/P2/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..92088e85bcff14daf187ac3905ba81a30b7b56f3
+GIT binary patch
+literal 2636
+zcmb7_S*YV=6vt1#eEFKDX_}--nx?%m)9H=5xwY0(ORbe&_lHp#8GUfXWn4$NFTTjA
+zDA#>=5Yz`19dulA!5!Rj1w|2rQ544waYRK_6h#I3dd`gVpoq7WKmT)n=j5CuU+<c8
+zHZAJ_P@pfs$`ZiR62PZR@4@VEMFIawnP8x88I49ODrgr<<)ED<RfGA%WnKa2W#p8H
+zkW;QfPB{iSQ~~pS;-4Y@ZsIQ?egpAGNENUuC;koMA0z&J;*TT#5aL_JzexN8#9vAL
+z8N?rr{KDSI*PkZ-CgN9?w|=m~p>!hh3lq%O@5KDV3f6gVVw~THaelc}4*YDa<724;
+z=J%2ufd4-FWFEcq19_kP*W}CS>z{4h^6m-;o#ss<8CSr5RmN3Fu9K>PJ;1t!JuzQ@
+zL@ERQ78zF|+ay(k{SL&w{wK)s=aJ*LBFE2_%7LGTJU>XPfOdj)_P6rB2uMQmzmb=(
+z(h7k63we$FPvl+n&UWcJ6i>yz$sQQ5Z<nfo{+v_>#=SDHLUtL>5gvv7LI-*8L*)5u
+z$n(39=hsW+z?ZR(?~8T2=KqT3sbU}d5AuTi@8snHko){f-XQ;tR0jGJ*f*(RJlrN#
+zfqWKMA-n+RC?1b<=!YSnwUPhd^JiFRfBzrz|M@TT%VRG0`2y$EXY(@9@1Q*@m>+MG
+z{_pvXjsHA<@HY10GiAVU#yWnHR1W+ktm6kr6|igm&uP8}&GRGqBKe=mbMiaLo9LsD
+zq$;4lBb9;vpv-eHPR8pbO{pr3uEy(!>oA`0gLU3ZSjTTij$b8}13wdaekk&3PjUdk
+z$LN#Q=-n^L$K<~wUq>J9p!0hA?r{ae*JYl8zLn1HW;(Y+<nmQgRTy0?RfF*w$tw^%
+zj&<S&%%gG;>yb;>Bj-Mg9J>cOcBxbj>=fkKkx~Vui^RV|{KLdwOZ>6KFCpKW?WutK
+z7V%FJe<SfH5Whe1DfNGW`1^^!g812e(SWT*KJOwQJ&L?>8}Xa*xt7k8UW5E#jE^_V
+z10)Zf`~lkel|BFf`H(aa^wEHU05<!mz=1=790L`^zd8=uZaHnn?(8Ca?tTRY)~(&J
+z3;>KV&bbgm*LA}%Ow+V1%eHOTbv@4uf*=gTD2kfRW*o;!lC)Z_cDtRXX_jSqo_9K(
+zZnxX(_4@t(U@#aC<$Ez6k0+DKbUFn9MPaH+S11&WV$n1V%QWqB*{xJO#|d0F^t{OT
+zo3&aThDj8)8jbecTpGt&lH{#cXZ7mt{CqD>`&l+vSQsuYjyj!jw>#<eWPhe8TxEi*
+zy5L4ZGmFA93bv`c<)T+H0;d$ZX5^Kdz7^LhNocnsr`>SVxoQ@BdE$3kL3eenHy`%X
+z`XGyj3yslYbKIGmbmM7H{+KcaI8%hmbgmkjY6@-@G+P&LQFulnDCwbDjLJsSGU7@p
+zvCWoKZoB2QYGqy}_w7#LbZbs8bo=${Ao7L{Z`Ab1bHOC8O=tg$7ywrk!I-Y9hN_yJ
+zTbgDI;R@ju3W2VN#bRU_O~Z&wrNlH_<#M}RPAw~|RC3$yI8N7bdam2ARtKIp^t_Sp
+zkAq-Rt4%}snkkBW!m27b*EP)$!YmXlUAK!x*D$<NDKO2jT#hWOS*gUfoj6X*b=%cy
+z>Uo*(=Rwe^)w*HWtJnKcG-x!2&E{xsZXCyxB$4+Y7${s}f~m6wxXCq36SD;hUO^A^
+zVpue03zXuLnV99-0#<5OvWlJC&TIj<=T`ewZ?=Fx@`G_uo7BRooS!L-GcHu2bKTGk
+zQ<zr4vUS@nx}M<$r64rJs2nw|W?YFAJ83zsw%bmtY360QpLc>zx7O{2y?(tvhz7&P
+QaMT=)=f;zGGEJs`0iS%K3IG5A
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P2/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamA/P2/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..443cd4733559e9ff9c6656bf06188b70ac4f624f
+GIT binary patch
+literal 2940
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P2/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamA/P2/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf6c7f1aab3f3083cd5902ed3ef188d932e22921
+GIT binary patch
+literal 2844
+zcmaKrYs}<i6~|B8r%x}_>9n1;)9K9AZg<{h-tJ@=$L^#%3_H67B4j_X1Vn=29#NA0
+zfC1NK4RJ)HqNveCO%!A!%QZmwz-J&tK(0YT2+AGA3pb;|YgR*^Ip<y7H?Hqw^3OTv
+z_niL!Pv_mU|G+*I0CWH_K>Qur1+d%&0K0z+0G~bd%#y+OZ=rs4Kj~LUzexHG)Ez%S
+z-TpZMSSk=4>X)Z2RZuS%%3<x}VlF}O8=*3&4<RSrjhuA$zQZppIY<+s8m#q@cV9wY
+zdX)HE#9RgGV&V(rw-m%bNBjfC-$?vr#GgWZhJ5>V<c%kZzmxbYi9d5N-@DXc%LzDd
+z{|x7~rRZ}oPRIHBT<l@6<J+j^*KmLED(+Vw$MfuV%*)Qedto#5vlb!myo+_}Q2i&W
+z={}r4P#w_xeW5Do7od+c#(w)(LS-<1j?dM}SGrOT4*5<?!7-=~V4lu7lxH{g%d2sp
+zPdV7Ll;bCq<CB!*Wc1Zfkw2PaBiBDR<@zhtb>iO_&(&c~rCR(1mkQ`V7Mu#kr9wIA
+zyOG=S5yx?s610CQREG82#5o4l73e=EZheUT@;kWK|D8}7*u#|L=1n=aqpzbmJ|Le>
+zJntN#x<>WCsb2lRNZ|Y({q<#<za!=<=vQ2I@9&oy=zW~0E#VuW_sWqYN0t)kj|r7Q
+zzfbfPFupI&GZ<VWcn&*0h3Be1_RBBhe*f1(|3{vE^j<dS`Qvf&aNOtoi{=v5oAbO$
+zd9K-%r-6BrH!08a$L29_68rv>XLh_iZ&046=>7bV-p_@U=Opyk?~uQZJR9}j$iGeV
+ze^Sk;{tMn?Zc+Ur{my=bxy;WC<)H6GF7rh$3F4=P%23=T&M~OIDdrlqi7VEzUtWcK
+zL(0J)q#Qq`9G{^aWAv48_<oywhUDwdo9g$dc4_{aP!;rZ(MQ_Ge*B_P8O%p0*I`jJ
+zNUs&j!P!In6#Lb+qUO-K2>ZoO>`$-5^Wpc<H$M-3=ckIf1mVj<W#GR+PQDd6`4Zui
+zgIuBCd>iuKTgc1L5Py%Ds~~@Z_>Uo<CB(l#{1e3ALHzl|pGbU;e7w338O-~Mzk&Eq
+z6TcVpWh0!&-^F?DAm%se9t*mc+3LO+Ous7jGnjmV^m@`Sk$xR@c8~+W7653|HwIXJ
+zH)=5x41n}sA5kg5>BCkN4)W?F`U*%#YZ+8fkEt1G|F=Gt-`IET^EUfAYwyMT06>;y
+z#u(>Z*LBl0Ez7cP+i@Jv^L*bA!!U}XIF7sBZjvNvnr2zn@AvaO9}EUXQ4EK}(P%Ut
+zk0+B!S(el3w5qDvY&M_I7mI~>s3a>2Jwek<!>~-#wk)S!_Zkh~bwkgKd_N9?ZmX3<
+zQ5wftr_=BC@+29gX^~~aty@QHYvVkh3<l-;`gGg2YB-#YM)UDl?3X2pDKck@&Y7vH
+zmceaPb1dDf8-BwK-CE>Xv0v{7cG7C3k(0%4zvJb-<{<HlG#F;#XlrY{7ESVYIf$q0
+zooZWmHtfwu$zq(Y_5+h8uE;u5OjWTsvo+Pxxo2?S)WVt`Sw>tpySAA$YN=yoZoTi-
+z^QJxU8%5v@LwD42$B{Q_H_O<ccKoUv%zEKGX)V%7><3_y#AR7m6jM<w#%xt}IQKaB
+zH7(Tj$S`8l?3!j$tEHBe)$9FwJ-6*aqft1{&~-<yJNCRuvswE7)c30(n1$iI)mlVi
+zza)t_tSFo@T~$raElsm^-7yT$H2qpFw5+IJk8Qi#Xe5r4x^Cuq{bn=w{Xq~EVK{8H
+zMo~0ww<mF2b~@8;x9as~Nit7UasMEL#3Y%^$|?Y}m};wh6+rVfJ=BfJFjoO;NzF>F
+z`YM2(+l@iPDI9kdz#DtbNz-2i2&y2Qg{^rjTCDCzl9|l7!gZ#bs%de{)@(<2Jj3%%
+zKdgn36~*<qYj=}Ik~(STW__=pH}io%D1u@b4o9ugI2updlQJ%+ooUsrX1&=wnJ?1C
+Ehex!EiU0rr
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P3/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamA/P3/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..6b0fb11603d7c975e8fc25e7b92157fc85c3fe82
+GIT binary patch
+literal 2476
+zcmZ9KX~-*g6~@oZ{AbNfX8q5a$z+nun@q;MxiN+q(wNqzqW7u=w|)^UZdETXxS|()
+z-L)=A)qW^d+hXg!A(mF`2N98CskB}}Q1OEw1QqwH;DVf-xl|+!Pk!fl@}K8q=KP!A
+zdQk&_D;L0vucqsdSKki+K@gmYz`t_g!i6&l<PRY;kY9-^L-joJ-EWgGyqkRC2J-6*
+zr~>dG0Kl0D!d=J`2p_{dgZee(Czo6QQ{<O#M-{>SV#^;OPCiLoA5{eY`L@@`an3+~
+zJ*o`Vb13h8>&Dw2Jd<JYbYubekB}9p9#8E2oP1$Jb76+6Ld9GEGW8T*jw*xjR8$3o
+z1?9>i<&p=H83=D^b5~uw{qmUt`c=p()Dz5!;M|FG2KuWhS3ZO0$=6UNs6V1<+L;Wy
+z7tlPoA9E70_aQT2FGZDM{A5%C_%Eq<HAe>EziazD#O|N)eku&KmjBkWMV$Pe`b|A#
+z0o;c#UAlB8gLVz|FP}j3<U6P$Xt$zDpuHD+GN@mIs=)3V%JD}i$G%QE_E9{a0ec~`
+z4CA8$@LyB!@c`!l&R?nbxYP1~+MZI&|7=-q`7bRS#K~__MGzmL-rD16uR6lH0PzF#
+zercaWmO#6i`fIPF|GR!R<-+gNIqY7_v3IupFCxn@ekLkF_=mRtl-T)u+h1w<Uu{33
+z<$t%#TK)&B2--vKT%~#XD^vjnN0q?2soiHu`^<Xe$KR!W%+DZ8pxxB&b0h6DyB6mn
+z1Yg46Nx*JFX29NvD#Lh>DnR%X+T-LLGC=qn+T)~4?ESgzr?>oQ%O-L9DD|3_$O3pj
+zLlr@|uYHfsQ~zO2e)<sk+Luu!(B4G7XGc|F_aySePg8H@gUAe&SD?yp@-*_DZ(>gw
+z22Vs5ApAwUM?>uVlzeeTb5a#f`d55BpMm%yR2jq_ssiE(=2aLbluLh%%s_lun|liF
+zW1J$ZFgwMZ2+lWf&cL{ya>MIso_-cpg4w(1x$Mr<JiHro5-9IMW}v(lRfdyik?(z#
+zeDTBNi*F%+_Iy+U!tc@Z7w<rpKzs-08O&Zqe)_}KzlZ$cCs0N3zR>dfiPPJNXK(WX
+zpa%dU0K@>00zlNx&;ww{j|3u!M?z&FgA5W#z>bVF5v1dkzCV__!sPyM9#0{D?7aWK
+z-*d0K;UWMCf*^__V@#H1MNw2$wQbvVUElXP=TQ_TNs?t*p65kTlw~;@jjF1eOeS?*
+zH%&92&liiua=BcsR_pb8v)OF7+ud%r-|r8HgCGc!Brzr*57u?PV;Gic+Lq<ow(mIH
+z^CI6*IM2c`kK-aq$}Ai8dR4zaDT=x*o8fRi9xtkDIhm}c)Aek&X`1bPzB@hLpF2nA
+zi!zf`h3Tr?(G|;3ZBuhC-M0<ybRy48d@JMKJhY40DHC^;c~#G!^n<$KO&QLI(PA7g
+zt7J7v*VAk>>usBSH}CIHi^I8rAb=zavLvcZ(q*ZmFiVwfO>uR_H&ouyB2!N+J?k2|
+z-6<Tibj^`xRepC8*fqDC(3wZ>BKDSvw@UqW7HoQaoAX^i+!xVd5XX_5r9nTB%0W6F
+z<&%@atRC5l;wp--s$A0|T~Bm9GmN~`DNM68&5>nQ-R{J;Yuj!dXYRTS&s%!l%J<hn
+zu;F~m`7R9iQFMr7QBh^x&`hgiJ6+Frc^JfrrrEmg8iwELaMO$|E9rJK+s+-QaNW}L
+zM!sJK!G!ZV44WvL$MGUbmT9`mvURVw$@6W$zblIUU~o{ok>Ms*&~u`~PlsV%C4;GQ
+zTtM|zjcfXG0V6XydB;31V2!M9)wPccIE~}ZUGKPnzw(21z>f=ryD-{E@gWX8h`5x-
+zN}lP1zBwxGld<O~N!aTpMbR4$i>ew<r&ZJBc3wC|>6RmJRQc5;nAE&(!e$=L7x7}5
+YELZ7jovk;$%{Jfe`n!FxKMW541=7-?*#H0l
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P3/Models/Player/SMG/Head.kv6 b/Profiles/TeamA/P3/Models/Player/SMG/Head.kv6
+index b12848b07677dc7a8200f2611de9a2937f29bfa0..caffccba3213794d0b34b42232e4f09a1ac9a8cb 100644
+GIT binary patch
+delta 143
+zcmX>jd`5UfJfpzWoCQ}JSQt37Gv=IWU}eyroX^<Ekuv2-11kfE$>a}=Vw@UbASG-J
+zmXpPq_A_!$zRt9Ok$rLnvmGPX<n7D~j9rs&FgFN5wV3(%_%yIHXoyTsU=icgNPuXy
+nn%vHEg3)Yp0IM9M_T+rl@65~$%#$<OjG37kST@gR(`5z#9?mN4
+
+delta 177
+zcmX>jd`5UfJfpy(oCQ}JSQt37Gv=IWU}eypoX^;(?&IUrz|No{526_v1aCsraD;Ji
+za5S(oa5#eaYz&%{#hLaqa!kI?w1AOias{&;Bgf?J%nFS2C*NRh(1)6#2r)zGn23l-
+z0}}(|5~x`TP_yhHW@$}sXF0*BH#vY+j!|oJKI?a8CI*(tnQX?)Obo1>=d<ZD0{~-#
+BF=YS%
+
+diff --git a/Profiles/TeamA/P3/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamA/P3/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c61225f930d7875e443e0115f62d9d8fe33273e
+GIT binary patch
+literal 2444
+zcmZ9KX~-*Q701uaJkM;I$*j+;nM@|hyjjNF+!$kwX-u_h(Owr&@td?*wd!@nr6}U-
+zzDv<+LF!5u7ZgDhEBc|Rh*%W$Dt=J>;0Hm)y(+jMCudq0hT+HW{LegdPBPcM>gLNj
+z06cI5Tz@s)zrXq(00_hITn6!3qyqe1NCy1*NDlSWDfhlYx%4K=r5h-pT|!DAz6Aj1
+zGDvr}eYa5G?8TI)SK9o;lvl4s%HVyv^|zC!A0VHdlZ#K1^Y<ee@RuPu)K8(@{o+lx
+z-*?Voa4ot7;(O>S)DI<he@eNurMfgnYEX+dzjEo)rE><-bCDdR$0Ajbmef~e)R*3e
+z&Omw=l7n>B<&RxCSHZXn`!$$Nuulf}6If?pypZ~uCr~|o4^n~I&E(<N$k|(w4A_lG
+z4&%olB@jQy=T)c|=m6q3=o-{6x%UTrj|Kz1^}n=klc&GE@z!sgbI>0~^G!>vOW=K<
+z=9@knslx8jR8PN(ltKRxQi17Ps4jj$b@q9xv-ctyuxBDUj86m*zodD`1FQqMf2MiI
+zo!0-=&Zo5g_ttsqe`-A@Pk)V+LB1Q$VW2-5a}LIdD(JiRcYg@>NsxS-zAycK=n70<
+zO7-ZQbPoG6)!7@64A^BPhw&4U0MYN-`KRRWU)%ZB*8kDYC$;|1*0t9EhLl0Sx2^Z6
+zp8WzT!QjV81>ASG``kqPn2$%Qps#43`HK3Jdubo*qx9VLbx0Y)&yceZA{nq(AUTW=
+zNC~1J(H>_P(E*}g(H>`Aa{rI*d`9c{w{DSV_qX58!`tts!ny?hcabtkw_!hn>Gd@C
+zBOgV1b`RzHZAb;CuOyE?Lax38$v}M`lEc~KD0jbr^KlqF0$qaWXYKqAx%(5!<u%ob
+z8l3eX$Z<{v^2?DN<ULXa`2zN9Fifd0`yo05`8n-**U<dtHMHmaw5JU29kieMA|!|A
+zI(%M+><**?^EZ-5caf`aMlw)eg5+@aB+C8IQ7*rma{1Mi&!2&mAo@D}zw*c1zSmRV
+z`~{R}-)ZwNQ9isCDTDv1*55{+-A+D#O#lEn00;m`03ZW^sI6fJz)qI}GRP-GGT^{Z
+zHFk2WDW{7+=rX9F{Ff`Bf$~57>_Pv}dH?^ur#<zC%K#urk}S)NG0wTFs+y)bj^lY=
+z5ClSqIF8da&GWn{in1)Lsv3<(bzM&;li6(6G|ghMST2{V)oQ(7Z#J9lcDvi{_WS+e
+za5x^1k|ZgL!WcgtY#2tzG;ParY}<33z;%W1$3c(^kw;OHBxRabc|Pj(>VAJxmb0pA
+zhQq~pysYchWU`)4H}m<nX?Ban{=$XB#fx;l%$cI8%+PqpP;FClEZwt>z%hl}iG3>#
+z>|At<$SD)IO1)9;*S%oU4`-!ls%SBcm*Zqrr|U_!ndaMhZ`Tz2MgMT2JYF0~5-767
+z6<K47!Ih56Y>hj*>KSTaYNDgZmXX><-ZcxSQ@U2=StH-BgYG1BX2NMAcM*Hb#9yWU
+zItw;=xb2BuA@=>~P{zkWlEhw~h5aI~2HAL2OwI=L*~n2<PgMg=6S^K7Mrs(jX%?MM
+zX<3zJjcmK_b|;QAbDYL?7oNBD{gv;pgJ2VeTOoEr?4#%q$Hyd*RgD{_ZrL5j?fQWy
+zqA*Ey-7yT$G=ok@SXOM?X}6m@PT{(x=T*Kx3W7QeCqm4ksEOl6k}T77m1XNZ-}HLh
+zqS*EO`?5R?21l(Mn_g;%JvT0cY#0@FI+&`b1++lZg>IY{Fmtn0bga_?_Q>wmUFWob
+z+qmAs^G^!|>mb~O;<P}tkK#j|9Fx$8SSVSd7P&F#TcgT38~Z_;M!jBImc8Mytn1-)
+zS~pGM6s22MUN!PZbx=>j$xO_es9D5|WwKnQt97>C<eP18yDN74{{B!Nj)UXB0kqYl
+A+W-In
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P4/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamA/P4/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e9421038575cd82a7afddf041592185be8653b1
+GIT binary patch
+literal 2596
+zcmbW2YpCqh6~|Y0cJ^d4NhZncWHOmd%*oA(Ik|JwaXJojr=xSlN);<utkg%Vy;4Ep
+zez^GIYHh3I3q<hor4)(}6t%RXR6$!TD%jGNf?@?9DEgsVAJo=D>syPg+56mHANavJ
+z%=w-F`meqATFFk%i3cv)rvpF}02+Xw@9zP)VGqC)d;YT4u%h6f4*)9-Hot*Xz<(4;
+zK)V~Mf_4B&LHRaPgRLb}0rx>90p$*)3d$8o3R`=n|EJYzb%?)lgN)y|fB$}r-z3-l
+zNUXC?M{2O^>oV^VBmw1DSVx78t5GvJ>MO$U{YLsfMXI2zur3AbEX>zn*FyNc+l0S$
+zt<e7cLTi^GDbVjCHOS{k0RI`J0`!?M3|9;`2O{pij9LSw67h}g`0J=CDBqNRCVgM7
+zTl)+)BB}o+^S>qY4;T5V^n0&}{q;YTWx1lDpCJ6L!!b@E{5evE@*<p9gWbnCj<Zt1
+z{~?mX<`2Yr|4ETgA3|!7??M9bH$=VM5!!iU-|f$?7^HYqRsha>pVDtjZAt$>QhP#&
+zFJe6f^uNk}j}i6D!_X%X{sO5&d6npQzFYLmuM_>|-$7pizTNMyQEQMNi3H%U%6?ly
+zJO7pYt5W~(Q~Cp`HR*5nYhWFK@E;ggKz|yw26`_0?IH<;x1g_r{u6PYw$7COUMBn9
+zC)V@lkOb&&ks9PB5`e!c>g7ym=N;M4w*F9RMfx8}O{IQU>IT;Nf_~%A@3%Tn^c%>2
+zi?gw=0>NWQ0`xAV2Kh+r$Nwh#wS_*|FTOVLJiIUa+177KZA$;&pVZ+?SWf}{ad{q2
+z5%tR$^Z$Q+%WLHMJwn8Tn~^H8A0sKyGmskO#~}fNr;rNJKZ|-rAmZK&s5KxvMLbJn
+z{O_nKkmIHQRq4CZ|EJVFsb7=%$IAR#_^I@x=P^$K{f~04(}Z7bV4OhsGo%XT<?@^#
+zjhaFr=O|7R>x18ke0HbEXIF|mat>01Y7bHYPv(((L>{?N<W;9i|M%kkN^TW?cBza%
+zfcuk!ak7q6u)l}C2KCou-or=&<d@?8nq7dJ!O^wwqkE-)BT@x&v3MTrbH)3$K34eA
+z^}?^N#|z&F0K74Weldm~009jssO#Sv5P-E(fdT=#{+oab<lqnHe!0kJD}Q$PQ%>HC
+z&oUu|Qpy<9b=@!w(==_{b{xm^JkEI#1YsCPQ545<k|b%GW?7c!c~KN)Syojw91iQc
+z9*suh@pv+sOsCV?Y&M_I7mLMmiT^7Vg{Z3Bq0um!P17)J({wD$Yqz=U2A&sk9{GOU
+z?IvNEMp4%9=Yv6!BxRabSvK6Uqu$&c6~(wLCtF+7ojYg4;k>RFqY>68ib7SwsH!t+
+zG&HlxY@^|rx@R?c+X&oN=$R3>V&6`>?KE_<$j$p+G3b;DuTp=Q1@(^ZXfqray-68O
+zxB9c4@q9Q~)X8#`uImFO3R8(rRYOxvM(u{?=*(*}ZZv|H9-7U_GGg0E+O5<vGuO&J
+ztLWGzZ&$uE4BWcwjzVwT>r5g(?ekge&j-OG=`Pc7eOrJk3L`{URYO%xN^MPZ81oq8
+zjYgpBVY3+-Mr;^KtCgB&W?8vq6}DZr+m+)CUAK1Kk>`y&oeAet&S$<q4}wLvy9}|u
+zqTn4?RYs|<X$E6vqhag1(`<T%!CS4sG(*dZY&&kZ6URwiH}kx_(<wMFeZLBVVYgd{
+z;i%UeN71C;pT_ZQFqkLFB2Dr70|A99gb{T;05z#*YivD0gE#a*Z-z}{JwPjInW<^5
+z2e1pfUACRdan}QQBd;^=@bv)x%n#;4chL=(>+7QsN+?sAPIW^wOlH~*+tD4b>2ZSx
+ztspeR$ckb+PTEQ8q?w!LUS4#Hl9!cV4TE9btw-T#+#64#$+SP6#k2WfzDO3!bontL
+Cb86rK
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P4/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamA/P4/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e9421038575cd82a7afddf041592185be8653b1
+GIT binary patch
+literal 2596
+zcmbW2YpCqh6~|Y0cJ^d4NhZncWHOmd%*oA(Ik|JwaXJojr=xSlN);<utkg%Vy;4Ep
+zez^GIYHh3I3q<hor4)(}6t%RXR6$!TD%jGNf?@?9DEgsVAJo=D>syPg+56mHANavJ
+z%=w-F`meqATFFk%i3cv)rvpF}02+Xw@9zP)VGqC)d;YT4u%h6f4*)9-Hot*Xz<(4;
+zK)V~Mf_4B&LHRaPgRLb}0rx>90p$*)3d$8o3R`=n|EJYzb%?)lgN)y|fB$}r-z3-l
+zNUXC?M{2O^>oV^VBmw1DSVx78t5GvJ>MO$U{YLsfMXI2zur3AbEX>zn*FyNc+l0S$
+zt<e7cLTi^GDbVjCHOS{k0RI`J0`!?M3|9;`2O{pij9LSw67h}g`0J=CDBqNRCVgM7
+zTl)+)BB}o+^S>qY4;T5V^n0&}{q;YTWx1lDpCJ6L!!b@E{5evE@*<p9gWbnCj<Zt1
+z{~?mX<`2Yr|4ETgA3|!7??M9bH$=VM5!!iU-|f$?7^HYqRsha>pVDtjZAt$>QhP#&
+zFJe6f^uNk}j}i6D!_X%X{sO5&d6npQzFYLmuM_>|-$7pizTNMyQEQMNi3H%U%6?ly
+zJO7pYt5W~(Q~Cp`HR*5nYhWFK@E;ggKz|yw26`_0?IH<;x1g_r{u6PYw$7COUMBn9
+zC)V@lkOb&&ks9PB5`e!c>g7ym=N;M4w*F9RMfx8}O{IQU>IT;Nf_~%A@3%Tn^c%>2
+zi?gw=0>NWQ0`xAV2Kh+r$Nwh#wS_*|FTOVLJiIUa+177KZA$;&pVZ+?SWf}{ad{q2
+z5%tR$^Z$Q+%WLHMJwn8Tn~^H8A0sKyGmskO#~}fNr;rNJKZ|-rAmZK&s5KxvMLbJn
+z{O_nKkmIHQRq4CZ|EJVFsb7=%$IAR#_^I@x=P^$K{f~04(}Z7bV4OhsGo%XT<?@^#
+zjhaFr=O|7R>x18ke0HbEXIF|mat>01Y7bHYPv(((L>{?N<W;9i|M%kkN^TW?cBza%
+zfcuk!ak7q6u)l}C2KCou-or=&<d@?8nq7dJ!O^wwqkE-)BT@x&v3MTrbH)3$K34eA
+z^}?^N#|z&F0K74Weldm~009jssO#Sv5P-E(fdT=#{+oab<lqnHe!0kJD}Q$PQ%>HC
+z&oUu|Qpy<9b=@!w(==_{b{xm^JkEI#1YsCPQ545<k|b%GW?7c!c~KN)Syojw91iQc
+z9*suh@pv+sOsCV?Y&M_I7mLMmiT^7Vg{Z3Bq0um!P17)J({wD$Yqz=U2A&sk9{GOU
+z?IvNEMp4%9=Yv6!BxRabSvK6Uqu$&c6~(wLCtF+7ojYg4;k>RFqY>68ib7SwsH!t+
+zG&HlxY@^|rx@R?c+X&oN=$R3>V&6`>?KE_<$j$p+G3b;DuTp=Q1@(^ZXfqray-68O
+zxB9c4@q9Q~)X8#`uImFO3R8(rRYOxvM(u{?=*(*}ZZv|H9-7U_GGg0E+O5<vGuO&J
+ztLWGzZ&$uE4BWcwjzVwT>r5g(?ekge&j-OG=`Pc7eOrJk3L`{URYO%xN^MPZ81oq8
+zjYgpBVY3+-Mr;^KtCgB&W?8vq6}DZr+m+)CUAK1Kk>`y&oeAet&S$<q4}wLvy9}|u
+zqTn4?RYs|<X$E6vqhag1(`<T%!CS4sG(*dZY&&kZ6URwiH}kx_(<wMFeZLBVVYgd{
+z;i%UeN71C;pT_ZQFqkLFB2Dr70|A99gb{T;05z#*YivD0gE#a*Z-z}{JwPjInW<^5
+z2e1pfUACRdan}QQBd;^=@bv)x%n#;4chL=(>+7QsN+?sAPIW^wOlH~*+tD4b>2ZSx
+ztspeR$ckb+PTEQ8q?w!LUS4#Hl9!cV4TE9btw-T#+#64#$+SP6#k2WfzDO3!bontL
+Cb86rK
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P4/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamA/P4/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..f8898d0103f98668125c7fa507a3623e3ae1df5b
+GIT binary patch
+literal 2596
+zcmbW2YpCNy6vs~{lj$@~(<GgwX>J>{+1{Aj?bcdr?bd3qsQ6(~7S{KBMG$2_>-xgF
+zDvB=_L<I4HvMMTyeh@`bK}AJT)&*Tr^n-74eSq&LayoNyxd?){T>kx^^UIn4Ow)AZ
+zh1<4r04M@L0r2naWq=*a0K1l7n|qj1@XzO*&kR^R1^{Ln_%EOmFdjkG!MFjHf_A**
+z)=VYmJ}o)zKFMiUDQ?Ru?v+*C4#l0KxI@ru;6AUoJ5hDeE|pwSaZ5+7;vSORn(J^5
+zgToGx{rZ!r1hiXaUz=f{LitR&-uj8`*YB16rJJPppOD_T1(gClUGl9ldH{b9ss?mV
+z7=|+ji;J@Eej@#vrt)7Z@2~Qa^50;ef;K@lK-*vPiR#xsLrw$!lH~Y_j^oT2EbWJN
+z0^#kbI^^4Az70oUUkCqUR0@md%Ip2zlBdtAeXK_hAoj}jTA}pL-mN>|oiRx8R+#}f
+zzpnB>DQ~F$_sV<HhaaM9z~54NkCS=xmAnsNUx)k}nPa>`<`p-~yseYu^<p=A0`xJJ
+z_h30+e6I4Aq<4N$>+8z@r99rznE!X>iSjFXO`HP|eue93z~4bNfVWT?<TdOQ2=B)0
+zbl{g`4hl=BVP6MvB`Ss1R_tpa-a}7-KD8?Ew<<4F>;J6stoT2a*Hr({Re66=zVIJ;
+zEB~Iit?~vcZ+4c<8@z!^fIh79_T>8FBbC=yc~<h`V*}6gH<f3_|ERpB`rj!pqz^wv
+z)quZ=b1Cr6>U<km|L1)3>t&7&2g-VI7pe~IGE@rmJeBik^Z>!zs2b2$W!@~1b?*b|
+z(-r@z@~-NCt$bbiFVGu6y0V_Ek@e_(R1NscSf{`@%G~WGtP==tL)9VQE_00!M^7O*
+zRr+isuMeJ)JiA}=>}tu8b0n7@D>-kM<jA9vBNr*|1jQ{Y?nTAjqqrLtcY)##QrzpS
+zxGNNQhUD6ZD(*SOJ&39UxmI%NCgd0#-j!VRxZ>_m+$GqjV4f`Jb&r(&Xs7JAx8p(L
+zLj^yGegA6!kj{T^2pH-`!2tY%QqY0SUsSzc@mQ7J|5Mp_vOb>!`>c*B2yEW81;5LL
+z5K1XyjB{?9re#^SZ99(Rd7cm=2!b#SqbO=L8gU#aNs^{%tJTV~EYI_HyWQz@y4`NC
+z*X#HDgTY`p9F9h#@pwF$Or}%(t<*H4>uQBU!7LUn)3hziDVM!UMYwL@d7%)I?>B0-
+zI1H00N*5Md&1M$Id6Kl#w6k_?cX6?oW&J!KEG-S!ts8YZ<8F7->*0K&X;deS>YP!t
+zU|2<Fn+3<>Ub!eLX5f}W&x%C3;oEVol7vngxvd2+YgY4Ev=hIR2Hmx_-eTC#>VrHQ
+zE-j4KHO8Ihq#I9r_)sMpP@*xNaH^YzZZT>X42LtX$b?x4N<6fRQQ2(RW?U&Hj+MIQ
+zmRHWIb}lMy-{}Nyx90XjuV1eYA~9SLqlQ0j29vlpP4IRh094Z$Azar@UAHK;4Z~r~
+zV@wnZ0q0?{7@20nG~-e!v8=RQZk5ZKZReFr+i^Os+jZTZ=k=@Afe=F>M!r7|f=R75
+z4ROAv;U}!?j8bkGCSz8iU~}#ii=JtUQYo;kuw0I8yHTmcj+3}<>UphdH4`HD{dN#^
+zYPD_{_UiS16b%*@hK<Ik*&N65BuVi6fq+Ie!iYZK0JW%L8*ILTf++BS7sH}C-#{rY
+zS&3DiZ@|v%N?vi=jyvCg*Ym3Vs+e!UANj#Js7-3&bbdY>p@cG>amr1@w3uZVY==8u
+z(G#W!N<nCaQ8{YZjkppgPLjH5%WGxTEEjp(Z+C)Dx7O{2y?(tvhz7%j;ixehH^-BB
+IGEJs`1D|YE%>V!Z
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P5/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamA/P5/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..03960d27144ee7a5e90765d61abf1017fd388d01
+GIT binary patch
+literal 2228
+zcmai!S*YVw7{|YyB|S;gG)Yg=G)-fs(_7QtT05mvI<?plpL7(&^}!v~8FW;985Be=
+zf+&J7;sP$?AS!~Wh=>cgi?}oH^B@X7h%buEgNO+7<s8Q4#X|V?|NZ~pIp@piy?YK^
+zzh3|VJ{7>vCA-ygc=tg7$n$)Q!_Ko6cdU^N!fTWsoQ9+jKB(%0E0o@Go8qp!ksNkj
+zfHWX{4oQHQq`(iMX25US|HzRo6E-$f&VNJYjFJ?LCsockpmN(fI`@^%y@aG-JgWUr
+z`=4q5RUyO{2jh683EL9wf1v&6y%^77T!j4`jFn#JSe0wNrE=E8SZ7eZO69CmRBkXs
+zpTe#?kQ`>0sXqCh>SHe}pFNIbz^+q$z2j8Q`%>xL)B0zvh1Nf+bLWB9-|ahec#DBJ
+zSLbv+{uq4%;%W3L<oBV^AwEgvieu2Hu($=uVRoKcPky5Mj-K;=)C|}Ss;`%;ocE31
+zuZkKV{9S9Rbn6d&PFv@H)qYdy_-iBq@h;XGSmz@-h+QgIlsO8EJ2A&$cB<-=AF4j~
+z0+Ir|2g!h4tonL|%6Z=^ox7+3qTjSOlurKC=d0-aPuj059e;r&AYR8h1A8BmgV>>R
+zMT$O!#Y0FAvolqnd`<PSk`&kzs2Q-ms;@UuIq!3&^GNGow6?VVL7&gj`g?uPdvs2!
+zdi)WRfOt{g^S$VEh)-0xqvyOGa~$S-RbTXu>NB53QZNr98JIV!zWzex0-YlzDUioh
+zj$Es9-A$c4j3hwbL{cD6X+P8c5$(T^b8#RisQJ1r?SHEMSJdAhxg7gBkdyT~+f*)j
+zTjlI$u+E@*waVH0y$lEFQ&`@N<S;*7ak?AHAi7fN;W<bO(Os%Oyin=st%}PB@c&>2
+z03iTK{or@3p$A}q0R%`%R2(=kU?tJxrAvSU|Cc8JqyNtTbG`rWch(t~?gs!u2xH7N
+zO(BGB+m7S7uIqVT5Cl@nD2n1ZPLd=|(=5Zg=ytokUa#Np7ez4~4o9QWcs!m=Ce!J3
+zHk-}o^TlGZTrO9u)q1_gO$|b+-l0;lEz7ZO*KxdBEvVO}??*upOPPdW+H7WVoF_@Q
+z-R^Zd{VXf;eAw-dwr?MAY)tz7X;I7ugZbv>Vl-Ng$E(Q%*C&R-C@~ooCbKKtu}s&l
+zc#a5amaN;6UyTDNk+n2*vt~Vyy>8<7+Cjh5C^9+B!%;UHZ*NXE;%UD%E0X!3z1U2b
+zqt0rattWZ8J}_dKln6#`P92lE748W$uuN%JqN<1;E2-J3YiIRp?m1n*)(dL=hFi$`
+zF!V-|KW_SyIGDB?vqa9@a*>A1PPEFJ>paHw0hnQ!ga}G)N*%^r&OOr%OjA}Wkr1(E
+zCAOW~c2=$Cj?=BxdbL{Lb&Gm^=y@aGAN&3!2&Rq3Ov<^Gi!fY9(W=>8$GE;>;0;r1
+zGA1~;P1C7VTp>Km3T#_etC8cxwOZo3X}z9#UhezdAm}w3eJP7D97fTo*&N65q}7@x
+z$*kR;r|F{8S!UTP&++}^@0S_GB(xlWIgGp9EC;B_iim_2TXs1>HLE(gQ!58>`)<9c
+zdqdAJ2M8uXW7?4A0O2BxmQi!njMwG+F$g2fq^4lP=C)%xZpHP47g&L`WmJt~Cr)Zf
+x>ZVye%e}nocY8sv-{=>z7>2`9G#WR@lXx<1O=rn$-kvYg#j>+pWvg|*{tLgvcjN#7
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P5/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamA/P5/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..03960d27144ee7a5e90765d61abf1017fd388d01
+GIT binary patch
+literal 2228
+zcmai!S*YVw7{|YyB|S;gG)Yg=G)-fs(_7QtT05mvI<?plpL7(&^}!v~8FW;985Be=
+zf+&J7;sP$?AS!~Wh=>cgi?}oH^B@X7h%buEgNO+7<s8Q4#X|V?|NZ~pIp@piy?YK^
+zzh3|VJ{7>vCA-ygc=tg7$n$)Q!_Ko6cdU^N!fTWsoQ9+jKB(%0E0o@Go8qp!ksNkj
+zfHWX{4oQHQq`(iMX25US|HzRo6E-$f&VNJYjFJ?LCsockpmN(fI`@^%y@aG-JgWUr
+z`=4q5RUyO{2jh683EL9wf1v&6y%^77T!j4`jFn#JSe0wNrE=E8SZ7eZO69CmRBkXs
+zpTe#?kQ`>0sXqCh>SHe}pFNIbz^+q$z2j8Q`%>xL)B0zvh1Nf+bLWB9-|ahec#DBJ
+zSLbv+{uq4%;%W3L<oBV^AwEgvieu2Hu($=uVRoKcPky5Mj-K;=)C|}Ss;`%;ocE31
+zuZkKV{9S9Rbn6d&PFv@H)qYdy_-iBq@h;XGSmz@-h+QgIlsO8EJ2A&$cB<-=AF4j~
+z0+Ir|2g!h4tonL|%6Z=^ox7+3qTjSOlurKC=d0-aPuj059e;r&AYR8h1A8BmgV>>R
+zMT$O!#Y0FAvolqnd`<PSk`&kzs2Q-ms;@UuIq!3&^GNGow6?VVL7&gj`g?uPdvs2!
+zdi)WRfOt{g^S$VEh)-0xqvyOGa~$S-RbTXu>NB53QZNr98JIV!zWzex0-YlzDUioh
+zj$Es9-A$c4j3hwbL{cD6X+P8c5$(T^b8#RisQJ1r?SHEMSJdAhxg7gBkdyT~+f*)j
+zTjlI$u+E@*waVH0y$lEFQ&`@N<S;*7ak?AHAi7fN;W<bO(Os%Oyin=st%}PB@c&>2
+z03iTK{or@3p$A}q0R%`%R2(=kU?tJxrAvSU|Cc8JqyNtTbG`rWch(t~?gs!u2xH7N
+zO(BGB+m7S7uIqVT5Cl@nD2n1ZPLd=|(=5Zg=ytokUa#Np7ez4~4o9QWcs!m=Ce!J3
+zHk-}o^TlGZTrO9u)q1_gO$|b+-l0;lEz7ZO*KxdBEvVO}??*upOPPdW+H7WVoF_@Q
+z-R^Zd{VXf;eAw-dwr?MAY)tz7X;I7ugZbv>Vl-Ng$E(Q%*C&R-C@~ooCbKKtu}s&l
+zc#a5amaN;6UyTDNk+n2*vt~Vyy>8<7+Cjh5C^9+B!%;UHZ*NXE;%UD%E0X!3z1U2b
+zqt0rattWZ8J}_dKln6#`P92lE748W$uuN%JqN<1;E2-J3YiIRp?m1n*)(dL=hFi$`
+zF!V-|KW_SyIGDB?vqa9@a*>A1PPEFJ>paHw0hnQ!ga}G)N*%^r&OOr%OjA}Wkr1(E
+zCAOW~c2=$Cj?=BxdbL{Lb&Gm^=y@aGAN&3!2&Rq3Ov<^Gi!fY9(W=>8$GE;>;0;r1
+zGA1~;P1C7VTp>Km3T#_etC8cxwOZo3X}z9#UhezdAm}w3eJP7D97fTo*&N65q}7@x
+z$*kR;r|F{8S!UTP&++}^@0S_GB(xlWIgGp9EC;B_iim_2TXs1>HLE(gQ!58>`)<9c
+zdqdAJ2M8uXW7?4A0O2BxmQi!njMwG+F$g2fq^4lP=C)%xZpHP47g&L`WmJt~Cr)Zf
+x>ZVye%e}nocY8sv-{=>z7>2`9G#WR@lXx<1O=rn$-kvYg#j>+pWvg|*{tLgvcjN#7
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P5/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamA/P5/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..03960d27144ee7a5e90765d61abf1017fd388d01
+GIT binary patch
+literal 2228
+zcmai!S*YVw7{|YyB|S;gG)Yg=G)-fs(_7QtT05mvI<?plpL7(&^}!v~8FW;985Be=
+zf+&J7;sP$?AS!~Wh=>cgi?}oH^B@X7h%buEgNO+7<s8Q4#X|V?|NZ~pIp@piy?YK^
+zzh3|VJ{7>vCA-ygc=tg7$n$)Q!_Ko6cdU^N!fTWsoQ9+jKB(%0E0o@Go8qp!ksNkj
+zfHWX{4oQHQq`(iMX25US|HzRo6E-$f&VNJYjFJ?LCsockpmN(fI`@^%y@aG-JgWUr
+z`=4q5RUyO{2jh683EL9wf1v&6y%^77T!j4`jFn#JSe0wNrE=E8SZ7eZO69CmRBkXs
+zpTe#?kQ`>0sXqCh>SHe}pFNIbz^+q$z2j8Q`%>xL)B0zvh1Nf+bLWB9-|ahec#DBJ
+zSLbv+{uq4%;%W3L<oBV^AwEgvieu2Hu($=uVRoKcPky5Mj-K;=)C|}Ss;`%;ocE31
+zuZkKV{9S9Rbn6d&PFv@H)qYdy_-iBq@h;XGSmz@-h+QgIlsO8EJ2A&$cB<-=AF4j~
+z0+Ir|2g!h4tonL|%6Z=^ox7+3qTjSOlurKC=d0-aPuj059e;r&AYR8h1A8BmgV>>R
+zMT$O!#Y0FAvolqnd`<PSk`&kzs2Q-ms;@UuIq!3&^GNGow6?VVL7&gj`g?uPdvs2!
+zdi)WRfOt{g^S$VEh)-0xqvyOGa~$S-RbTXu>NB53QZNr98JIV!zWzex0-YlzDUioh
+zj$Es9-A$c4j3hwbL{cD6X+P8c5$(T^b8#RisQJ1r?SHEMSJdAhxg7gBkdyT~+f*)j
+zTjlI$u+E@*waVH0y$lEFQ&`@N<S;*7ak?AHAi7fN;W<bO(Os%Oyin=st%}PB@c&>2
+z03iTK{or@3p$A}q0R%`%R2(=kU?tJxrAvSU|Cc8JqyNtTbG`rWch(t~?gs!u2xH7N
+zO(BGB+m7S7uIqVT5Cl@nD2n1ZPLd=|(=5Zg=ytokUa#Np7ez4~4o9QWcs!m=Ce!J3
+zHk-}o^TlGZTrO9u)q1_gO$|b+-l0;lEz7ZO*KxdBEvVO}??*upOPPdW+H7WVoF_@Q
+z-R^Zd{VXf;eAw-dwr?MAY)tz7X;I7ugZbv>Vl-Ng$E(Q%*C&R-C@~ooCbKKtu}s&l
+zc#a5amaN;6UyTDNk+n2*vt~Vyy>8<7+Cjh5C^9+B!%;UHZ*NXE;%UD%E0X!3z1U2b
+zqt0rattWZ8J}_dKln6#`P92lE748W$uuN%JqN<1;E2-J3YiIRp?m1n*)(dL=hFi$`
+zF!V-|KW_SyIGDB?vqa9@a*>A1PPEFJ>paHw0hnQ!ga}G)N*%^r&OOr%OjA}Wkr1(E
+zCAOW~c2=$Cj?=BxdbL{Lb&Gm^=y@aGAN&3!2&Rq3Ov<^Gi!fY9(W=>8$GE;>;0;r1
+zGA1~;P1C7VTp>Km3T#_etC8cxwOZo3X}z9#UhezdAm}w3eJP7D97fTo*&N65q}7@x
+z$*kR;r|F{8S!UTP&++}^@0S_GB(xlWIgGp9EC;B_iim_2TXs1>HLE(gQ!58>`)<9c
+zdqdAJ2M8uXW7?4A0O2BxmQi!njMwG+F$g2fq^4lP=C)%xZpHP47g&L`WmJt~Cr)Zf
+x>ZVye%e}nocY8sv-{=>z7>2`9G#WR@lXx<1O=rn$-kvYg#j>+pWvg|*{tLgvcjN#7
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P6/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamA/P6/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..5bece735ba38862f193c580d83044c4f0155da69
+GIT binary patch
+literal 2484
+zcmaKqS*YVw7{|XPCuy1{X_B6#X`04NZ*C^Hx7JuoskP8S#cdP^^~ndhgWIU%ipz)(
+zUPQrNaYIp1Py|77-?s-Je4Q6jA4CyX)KPF36*>LBdl_cHmhjL2|2z54|D@f1^`6~2
+z0Envs;<L65uf5ye0e~<o*Cp_u5h{avn@|OoFW_;pE`j?7=F)?hZ`n!t`$A=q?xy?_
+z%3nAjzmD>EY0k~G{yd=)v|gqBe#*~6-?{_+%0=k?d(kgnE)>B3P^bj#<?@8Jbq4D3
+zyPx=IT_x3Ed0FfW;C_KzIs>^h6sp0N4)Je^pG>?*+~45BGmwrYei-qH_&(w@;#)U3
+z_H2EOymlh;>InJDR_xz;R;Ua*owwM7x&Joi>|vn_WakJ4;Gbe&b}G(ehvK{}#6HgV
+z=u?OMpX7D&zmd1d@7wj*-gO2#^-4Y5C;Up}3Z!R?^(usYe6Bb|a0$Y<gvy}bBvgUo
+zGR*mNn6o=E&#n~;z`v&6N8`NB-YNC?g?iP<|4Uvuz^mkcCT`&T@H^odRF4#@g1*tW
+zDYyjTOL4qI^t}grZT5Xlcp2E^m}k3%0`MQH?@2h16}Vs4ru~0MpW5XACSN805BUoD
+zKgic{{zhNpIFYNMACA0;1>djlqu8t1g?X^i_W{haD}@5^&#CWeIFFS$@1VW`_4y0=
+zX5S5O691L{7h_t-ai8!f`d_T!KH&=T&E8Lobu#F;V!z@l^uaCY^YeuQ1Rn^MfW3&l
+zwKH*^Ho<xM687*uK`x(yTwX=qT_ye{@omJ9Af6EaL3jr8QN(lNE#jXMKZf{#_!jIL
+zeS^HV9l1g8qqpD^M6Zi=GUzu5RiIeIa|KUguHA@veyP|`0`E=C<%cluUPJkNLS>L|
+zr~E?7U!nXy%CD#VDVnp9Um?5%(eso)LhH{(AKit%cQFTm1OS=<5YQ#=MJ5=4vfoz*
+z8B}1KU%}WSl^1vWdl}gOdhw)k(7XfpJAKE_-2foVGGk2BG+oyX!!S+Lwr$68JkR5t
+z2SE^qVH8Di94ASVrfIj^&9W@d^P(tvy<WfH9}EU%Sq_K8(P%Utk0+DKbUK~QX7l+R
+z03=CP6xyLuF{)M5Fl^IwEX%9cx$6d=7jho?e%x#(VVFiyx82S<ojgg3H0^b}{iUVB
+z@^YEy!=f0itc+JzC;k3(FqoC4m@i8bQ)G=Py2gx(YF0Jds5qwXSyf&)0=E`=X2h-7
+zx07Z)4V`Y}W^FI;G>U}xQor8~220IyIUMG#Q4x(-+LP6I+V9K;$-GP#^MT2drpP)|
+z3{^2TW>-{4*SxC6jY?3{L$exLMr<2Ny_Py=*R?Xw${TjU>pkD;2kxNhmZ3LnHAWF1
+zxA`RYr=4JyH0Nn3<^wQE(qvgz6hl!=#%xt}G|kgAUa17S9#*T7VZ?@!)M}||b}cKj
+ztlYMXdcEg3eb*hhZs~c$Mq|YJnDdG6PlI6AY|cY5Uy{TxtSA~|x~dwQW>zY;t~=GL
+zXBfOz3rsV#tjM<GdOdNR)OEX_mo*wW=Y{Y0f}r1Q4#Kc(wT4kNYPZL6Jn3|%Nis`Q
+z@%}*uiAl01D~kg#lc~0<Ee=rO6+O_aVbxe1pqA9k)U*}{uyea!)SaH=E)L+8USrtc
+ziv#!*KbQv1Su>n3-j5_RnQ4lqGu==PQ#0*~?dXnI^|--<S`eCHWJR$ZC-o$C(yrUh
+nyex0z1uuGjuOIXW%|RKK!`5&VjmGWqB%Vw=(^)c`r}O^+ri;tk
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P6/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamA/P6/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..5bece735ba38862f193c580d83044c4f0155da69
+GIT binary patch
+literal 2484
+zcmaKqS*YVw7{|XPCuy1{X_B6#X`04NZ*C^Hx7JuoskP8S#cdP^^~ndhgWIU%ipz)(
+zUPQrNaYIp1Py|77-?s-Je4Q6jA4CyX)KPF36*>LBdl_cHmhjL2|2z54|D@f1^`6~2
+z0Envs;<L65uf5ye0e~<o*Cp_u5h{avn@|OoFW_;pE`j?7=F)?hZ`n!t`$A=q?xy?_
+z%3nAjzmD>EY0k~G{yd=)v|gqBe#*~6-?{_+%0=k?d(kgnE)>B3P^bj#<?@8Jbq4D3
+zyPx=IT_x3Ed0FfW;C_KzIs>^h6sp0N4)Je^pG>?*+~45BGmwrYei-qH_&(w@;#)U3
+z_H2EOymlh;>InJDR_xz;R;Ua*owwM7x&Joi>|vn_WakJ4;Gbe&b}G(ehvK{}#6HgV
+z=u?OMpX7D&zmd1d@7wj*-gO2#^-4Y5C;Up}3Z!R?^(usYe6Bb|a0$Y<gvy}bBvgUo
+zGR*mNn6o=E&#n~;z`v&6N8`NB-YNC?g?iP<|4Uvuz^mkcCT`&T@H^odRF4#@g1*tW
+zDYyjTOL4qI^t}grZT5Xlcp2E^m}k3%0`MQH?@2h16}Vs4ru~0MpW5XACSN805BUoD
+zKgic{{zhNpIFYNMACA0;1>djlqu8t1g?X^i_W{haD}@5^&#CWeIFFS$@1VW`_4y0=
+zX5S5O691L{7h_t-ai8!f`d_T!KH&=T&E8Lobu#F;V!z@l^uaCY^YeuQ1Rn^MfW3&l
+zwKH*^Ho<xM687*uK`x(yTwX=qT_ye{@omJ9Af6EaL3jr8QN(lNE#jXMKZf{#_!jIL
+zeS^HV9l1g8qqpD^M6Zi=GUzu5RiIeIa|KUguHA@veyP|`0`E=C<%cluUPJkNLS>L|
+zr~E?7U!nXy%CD#VDVnp9Um?5%(eso)LhH{(AKit%cQFTm1OS=<5YQ#=MJ5=4vfoz*
+z8B}1KU%}WSl^1vWdl}gOdhw)k(7XfpJAKE_-2foVGGk2BG+oyX!!S+Lwr$68JkR5t
+z2SE^qVH8Di94ASVrfIj^&9W@d^P(tvy<WfH9}EU%Sq_K8(P%Utk0+DKbUK~QX7l+R
+z03=CP6xyLuF{)M5Fl^IwEX%9cx$6d=7jho?e%x#(VVFiyx82S<ojgg3H0^b}{iUVB
+z@^YEy!=f0itc+JzC;k3(FqoC4m@i8bQ)G=Py2gx(YF0Jds5qwXSyf&)0=E`=X2h-7
+zx07Z)4V`Y}W^FI;G>U}xQor8~220IyIUMG#Q4x(-+LP6I+V9K;$-GP#^MT2drpP)|
+z3{^2TW>-{4*SxC6jY?3{L$exLMr<2Ny_Py=*R?Xw${TjU>pkD;2kxNhmZ3LnHAWF1
+zxA`RYr=4JyH0Nn3<^wQE(qvgz6hl!=#%xt}G|kgAUa17S9#*T7VZ?@!)M}||b}cKj
+ztlYMXdcEg3eb*hhZs~c$Mq|YJnDdG6PlI6AY|cY5Uy{TxtSA~|x~dwQW>zY;t~=GL
+zXBfOz3rsV#tjM<GdOdNR)OEX_mo*wW=Y{Y0f}r1Q4#Kc(wT4kNYPZL6Jn3|%Nis`Q
+z@%}*uiAl01D~kg#lc~0<Ee=rO6+O_aVbxe1pqA9k)U*}{uyea!)SaH=E)L+8USrtc
+ziv#!*KbQv1Su>n3-j5_RnQ4lqGu==PQ#0*~?dXnI^|--<S`eCHWJR$ZC-o$C(yrUh
+nyex0z1uuGjuOIXW%|RKK!`5&VjmGWqB%Vw=(^)c`r}O^+ri;tk
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P6/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamA/P6/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..5bece735ba38862f193c580d83044c4f0155da69
+GIT binary patch
+literal 2484
+zcmaKqS*YVw7{|XPCuy1{X_B6#X`04NZ*C^Hx7JuoskP8S#cdP^^~ndhgWIU%ipz)(
+zUPQrNaYIp1Py|77-?s-Je4Q6jA4CyX)KPF36*>LBdl_cHmhjL2|2z54|D@f1^`6~2
+z0Envs;<L65uf5ye0e~<o*Cp_u5h{avn@|OoFW_;pE`j?7=F)?hZ`n!t`$A=q?xy?_
+z%3nAjzmD>EY0k~G{yd=)v|gqBe#*~6-?{_+%0=k?d(kgnE)>B3P^bj#<?@8Jbq4D3
+zyPx=IT_x3Ed0FfW;C_KzIs>^h6sp0N4)Je^pG>?*+~45BGmwrYei-qH_&(w@;#)U3
+z_H2EOymlh;>InJDR_xz;R;Ua*owwM7x&Joi>|vn_WakJ4;Gbe&b}G(ehvK{}#6HgV
+z=u?OMpX7D&zmd1d@7wj*-gO2#^-4Y5C;Up}3Z!R?^(usYe6Bb|a0$Y<gvy}bBvgUo
+zGR*mNn6o=E&#n~;z`v&6N8`NB-YNC?g?iP<|4Uvuz^mkcCT`&T@H^odRF4#@g1*tW
+zDYyjTOL4qI^t}grZT5Xlcp2E^m}k3%0`MQH?@2h16}Vs4ru~0MpW5XACSN805BUoD
+zKgic{{zhNpIFYNMACA0;1>djlqu8t1g?X^i_W{haD}@5^&#CWeIFFS$@1VW`_4y0=
+zX5S5O691L{7h_t-ai8!f`d_T!KH&=T&E8Lobu#F;V!z@l^uaCY^YeuQ1Rn^MfW3&l
+zwKH*^Ho<xM687*uK`x(yTwX=qT_ye{@omJ9Af6EaL3jr8QN(lNE#jXMKZf{#_!jIL
+zeS^HV9l1g8qqpD^M6Zi=GUzu5RiIeIa|KUguHA@veyP|`0`E=C<%cluUPJkNLS>L|
+zr~E?7U!nXy%CD#VDVnp9Um?5%(eso)LhH{(AKit%cQFTm1OS=<5YQ#=MJ5=4vfoz*
+z8B}1KU%}WSl^1vWdl}gOdhw)k(7XfpJAKE_-2foVGGk2BG+oyX!!S+Lwr$68JkR5t
+z2SE^qVH8Di94ASVrfIj^&9W@d^P(tvy<WfH9}EU%Sq_K8(P%Utk0+DKbUK~QX7l+R
+z03=CP6xyLuF{)M5Fl^IwEX%9cx$6d=7jho?e%x#(VVFiyx82S<ojgg3H0^b}{iUVB
+z@^YEy!=f0itc+JzC;k3(FqoC4m@i8bQ)G=Py2gx(YF0Jds5qwXSyf&)0=E`=X2h-7
+zx07Z)4V`Y}W^FI;G>U}xQor8~220IyIUMG#Q4x(-+LP6I+V9K;$-GP#^MT2drpP)|
+z3{^2TW>-{4*SxC6jY?3{L$exLMr<2Ny_Py=*R?Xw${TjU>pkD;2kxNhmZ3LnHAWF1
+zxA`RYr=4JyH0Nn3<^wQE(qvgz6hl!=#%xt}G|kgAUa17S9#*T7VZ?@!)M}||b}cKj
+ztlYMXdcEg3eb*hhZs~c$Mq|YJnDdG6PlI6AY|cY5Uy{TxtSA~|x~dwQW>zY;t~=GL
+zXBfOz3rsV#tjM<GdOdNR)OEX_mo*wW=Y{Y0f}r1Q4#Kc(wT4kNYPZL6Jn3|%Nis`Q
+z@%}*uiAl01D~kg#lc~0<Ee=rO6+O_aVbxe1pqA9k)U*}{uyea!)SaH=E)L+8USrtc
+ziv#!*KbQv1Su>n3-j5_RnQ4lqGu==PQ#0*~?dXnI^|--<S`eCHWJR$ZC-o$C(yrUh
+nyex0z1uuGjuOIXW%|RKK!`5&VjmGWqB%Vw=(^)c`r}O^+ri;tk
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P7/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamA/P7/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..660ab103da35d2aac571039046ff96f83d495268
+GIT binary patch
+literal 1908
+zcmZWoORMBW82##zXD8_-T}i6b>6ppw8*_7G8=IzS+LpfRh{*W3FfPQM8x>~8H{$~t
+z?hjFMF+TBe!G((8bK$7Caib!LA|kjE7b4<Ds;dMU3B}2&@6`Fumm;UmKXFzEfPWW2
+zaUj?6!36-gbm`I&hUj^L1hfkRDQGtrMRBCT?o4n5(Z>LAgaN%SkN`R_b?8p1JE3&J
+zr%LyN(mkMbw{~53q``^i`1tq;LGXb<4Cq-=CxGr%x|2$GwLk>Jw*_LbUKM%*=uv?b
+z(E8xuK=@rL>I6n-1X8eWIXpZ((qL~c{18N+%RcmF*@r$X`_MaN?#Wex14LhQ&W|)G
+zb|nvfS3DBu0fHYDPemVq;kR-=^NiZRLU07bH|6|$Tcp6R7kUlqR`?)bU&%T>7WoO#
+zCq-Tg^aeT4q>%mDFUpro?*Dc6;x{56k$L>T71v}Q{=L#CG6(-m_Ay@)NWgkXAO-XG
+z%kq3Fb@UyT=P{M%I+dqZd45y=BbDb*)!$Ni{!rXdd45v*O!y<<AIU!EYXS+__Y0(8
+zo>qCT5xxlG4}~8F`kded=zRhy(3{kKb+Ui_tMcEGJp5VlSmp_TP<$x!q~FQD<~g;0
+zLU07>y8<yZ7iAuPO6A!Tz8K=S1QO7n7Dz$ATjr>if+L9Eljre^0tw&;r4HXFb>+U)
+zg`X(h8%p=M(jCZtWiE0f2)~f?<5xtT0DeU2u2s59AcFLLff(#(gq{F?N+1P%qrA6r
+zD(VDA=LAx)?~?yTvlszDc-azr6g2e^&;V~AvfY*Mcw7DdyU_gi?CHaM&H@0&m{O|i
+zx@nrWZ99(Rd7kh4VHh&T;yC7<r)ipHS)S)bQIuslnM|sxs_VLGnzn7HQ!&GAHk;4q
+zi^XEOT&`BD^?JS8YybcuOo-}W7`A0Ow(U8N@48{X&w?NhL(W(lMOl*MoEK?Yjz*L5
+zxXSaoD4MctcXp<`yIoby>UzGnx7gobw(V*<U3Z=E#|Tk^bxKT~+J@#>x@Q}{V}`E9
+z`gR=jc<7|e%_1*P`UUsPG?<LSYCNcO))Y}&#?zgo+vT%rIIq*i-e|d>t=jQ=ns2&d
+z>kkwoonVs^TO*E6Jwx+NJ+yRY8*$I%j+MH0=Gl3_SNKjDxRcPW242njP2{(6FinDv
+zhqK{ep0dS=EwgAfj@NmzDY)<lpa|(0n}pbeIFx#t=IeT>>&!4>)8v+w+ID8!d9PPE
+zPU*T6*R4FS?)MwtZ-ZbO1YH=;27@_c3&xgFw2I?(l5Du}M@ZZ-Av&d|rrEmg7=~w>
+zzGa2B&3e7qak%TIo|pCex$hT2P=?`TFsK--qo|4FHc6(Ocf;W<P3NQ0BFmQJ@hZ>P
+zMIpXFU_caM9h2<<)S;TE>DvJeW|*;Qam(Hg(93&H;kerYyvpm>eZTR8?EqmH4rT+k
+z9Uxjp@hVQ%3EynL55g2vo#-YtZOwLc$1^<N^g}CTHj8^PcX;ZinV04Lyzq-MC@0~h
+k8dNo_o2Y5ycA88(-pz)yc{*Q=7Rzk88n4#*dQ)uv0Z^)1{{R30
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P7/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamA/P7/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..660ab103da35d2aac571039046ff96f83d495268
+GIT binary patch
+literal 1908
+zcmZWoORMBW82##zXD8_-T}i6b>6ppw8*_7G8=IzS+LpfRh{*W3FfPQM8x>~8H{$~t
+z?hjFMF+TBe!G((8bK$7Caib!LA|kjE7b4<Ds;dMU3B}2&@6`Fumm;UmKXFzEfPWW2
+zaUj?6!36-gbm`I&hUj^L1hfkRDQGtrMRBCT?o4n5(Z>LAgaN%SkN`R_b?8p1JE3&J
+zr%LyN(mkMbw{~53q``^i`1tq;LGXb<4Cq-=CxGr%x|2$GwLk>Jw*_LbUKM%*=uv?b
+z(E8xuK=@rL>I6n-1X8eWIXpZ((qL~c{18N+%RcmF*@r$X`_MaN?#Wex14LhQ&W|)G
+zb|nvfS3DBu0fHYDPemVq;kR-=^NiZRLU07bH|6|$Tcp6R7kUlqR`?)bU&%T>7WoO#
+zCq-Tg^aeT4q>%mDFUpro?*Dc6;x{56k$L>T71v}Q{=L#CG6(-m_Ay@)NWgkXAO-XG
+z%kq3Fb@UyT=P{M%I+dqZd45y=BbDb*)!$Ni{!rXdd45v*O!y<<AIU!EYXS+__Y0(8
+zo>qCT5xxlG4}~8F`kded=zRhy(3{kKb+Ui_tMcEGJp5VlSmp_TP<$x!q~FQD<~g;0
+zLU07>y8<yZ7iAuPO6A!Tz8K=S1QO7n7Dz$ATjr>if+L9Eljre^0tw&;r4HXFb>+U)
+zg`X(h8%p=M(jCZtWiE0f2)~f?<5xtT0DeU2u2s59AcFLLff(#(gq{F?N+1P%qrA6r
+zD(VDA=LAx)?~?yTvlszDc-azr6g2e^&;V~AvfY*Mcw7DdyU_gi?CHaM&H@0&m{O|i
+zx@nrWZ99(Rd7kh4VHh&T;yC7<r)ipHS)S)bQIuslnM|sxs_VLGnzn7HQ!&GAHk;4q
+zi^XEOT&`BD^?JS8YybcuOo-}W7`A0Ow(U8N@48{X&w?NhL(W(lMOl*MoEK?Yjz*L5
+zxXSaoD4MctcXp<`yIoby>UzGnx7gobw(V*<U3Z=E#|Tk^bxKT~+J@#>x@Q}{V}`E9
+z`gR=jc<7|e%_1*P`UUsPG?<LSYCNcO))Y}&#?zgo+vT%rIIq*i-e|d>t=jQ=ns2&d
+z>kkwoonVs^TO*E6Jwx+NJ+yRY8*$I%j+MH0=Gl3_SNKjDxRcPW242njP2{(6FinDv
+zhqK{ep0dS=EwgAfj@NmzDY)<lpa|(0n}pbeIFx#t=IeT>>&!4>)8v+w+ID8!d9PPE
+zPU*T6*R4FS?)MwtZ-ZbO1YH=;27@_c3&xgFw2I?(l5Du}M@ZZ-Av&d|rrEmg7=~w>
+zzGa2B&3e7qak%TIo|pCex$hT2P=?`TFsK--qo|4FHc6(Ocf;W<P3NQ0BFmQJ@hZ>P
+zMIpXFU_caM9h2<<)S;TE>DvJeW|*;Qam(Hg(93&H;kerYyvpm>eZTR8?EqmH4rT+k
+z9Uxjp@hVQ%3EynL55g2vo#-YtZOwLc$1^<N^g}CTHj8^PcX;ZinV04Lyzq-MC@0~h
+k8dNo_o2Y5ycA88(-pz)yc{*Q=7Rzk88n4#*dQ)uv0Z^)1{{R30
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P7/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamA/P7/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..660ab103da35d2aac571039046ff96f83d495268
+GIT binary patch
+literal 1908
+zcmZWoORMBW82##zXD8_-T}i6b>6ppw8*_7G8=IzS+LpfRh{*W3FfPQM8x>~8H{$~t
+z?hjFMF+TBe!G((8bK$7Caib!LA|kjE7b4<Ds;dMU3B}2&@6`Fumm;UmKXFzEfPWW2
+zaUj?6!36-gbm`I&hUj^L1hfkRDQGtrMRBCT?o4n5(Z>LAgaN%SkN`R_b?8p1JE3&J
+zr%LyN(mkMbw{~53q``^i`1tq;LGXb<4Cq-=CxGr%x|2$GwLk>Jw*_LbUKM%*=uv?b
+z(E8xuK=@rL>I6n-1X8eWIXpZ((qL~c{18N+%RcmF*@r$X`_MaN?#Wex14LhQ&W|)G
+zb|nvfS3DBu0fHYDPemVq;kR-=^NiZRLU07bH|6|$Tcp6R7kUlqR`?)bU&%T>7WoO#
+zCq-Tg^aeT4q>%mDFUpro?*Dc6;x{56k$L>T71v}Q{=L#CG6(-m_Ay@)NWgkXAO-XG
+z%kq3Fb@UyT=P{M%I+dqZd45y=BbDb*)!$Ni{!rXdd45v*O!y<<AIU!EYXS+__Y0(8
+zo>qCT5xxlG4}~8F`kded=zRhy(3{kKb+Ui_tMcEGJp5VlSmp_TP<$x!q~FQD<~g;0
+zLU07>y8<yZ7iAuPO6A!Tz8K=S1QO7n7Dz$ATjr>if+L9Eljre^0tw&;r4HXFb>+U)
+zg`X(h8%p=M(jCZtWiE0f2)~f?<5xtT0DeU2u2s59AcFLLff(#(gq{F?N+1P%qrA6r
+zD(VDA=LAx)?~?yTvlszDc-azr6g2e^&;V~AvfY*Mcw7DdyU_gi?CHaM&H@0&m{O|i
+zx@nrWZ99(Rd7kh4VHh&T;yC7<r)ipHS)S)bQIuslnM|sxs_VLGnzn7HQ!&GAHk;4q
+zi^XEOT&`BD^?JS8YybcuOo-}W7`A0Ow(U8N@48{X&w?NhL(W(lMOl*MoEK?Yjz*L5
+zxXSaoD4MctcXp<`yIoby>UzGnx7gobw(V*<U3Z=E#|Tk^bxKT~+J@#>x@Q}{V}`E9
+z`gR=jc<7|e%_1*P`UUsPG?<LSYCNcO))Y}&#?zgo+vT%rIIq*i-e|d>t=jQ=ns2&d
+z>kkwoonVs^TO*E6Jwx+NJ+yRY8*$I%j+MH0=Gl3_SNKjDxRcPW242njP2{(6FinDv
+zhqK{ep0dS=EwgAfj@NmzDY)<lpa|(0n}pbeIFx#t=IeT>>&!4>)8v+w+ID8!d9PPE
+zPU*T6*R4FS?)MwtZ-ZbO1YH=;27@_c3&xgFw2I?(l5Du}M@ZZ-Av&d|rrEmg7=~w>
+zzGa2B&3e7qak%TIo|pCex$hT2P=?`TFsK--qo|4FHc6(Ocf;W<P3NQ0BFmQJ@hZ>P
+zMIpXFU_caM9h2<<)S;TE>DvJeW|*;Qam(Hg(93&H;kerYyvpm>eZTR8?EqmH4rT+k
+z9Uxjp@hVQ%3EynL55g2vo#-YtZOwLc$1^<N^g}CTHj8^PcX;ZinV04Lyzq-MC@0~h
+k8dNo_o2Y5ycA88(-pz)yc{*Q=7Rzk88n4#*dQ)uv0Z^)1{{R30
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P8/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamA/P8/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c736721f16bc8559b195803a5cff09161ad2673
+GIT binary patch
+literal 3128
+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
+M-Cb|;&9=AwH$W#@_5c6?
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P8/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamA/P8/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..c5dab00a6e95d8e711d96d19f422b050f49678ce
+GIT binary patch
+literal 3180
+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
+XHD~kIe6h7ywwJ5z)w;9ZbT|J6%kyPS
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P8/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamA/P8/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf31c7ec1d7953467fec44ad28dc398407d7c566
+GIT binary patch
+literal 3004
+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
+SuJ%^z&U(|`Y<t^XfA=4?5$uKl
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P9/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamA/P9/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..55c49424f9b70decc0930d8683da01900c13cc15
+GIT binary patch
+literal 2484
+zcmZ{lTc|758OOghYpuCtGMQV}OeT}rliA7a>?F+2iD^u8a?%{BeGpL;?^atZz6j^h
+z8}+t(??dTBp-@VpmfpOz6ifS{qKKll;)@7^A}C%!tCqIf7PLjathG^3>E3L9`}eK?
+zto2`HAm`qA^C=SmEC4V7e-2Lq+<6k<<&zI>ogFfmUkAVrH4wi+Qs6ft8IX&S9I6eH
+zfOr6@0r?S<0{KS2-#=tfTqD>0C)N5dagOWg49FEo4&_4S9#OgbRqmFf+^IXCJLEvl
+zM(R-Q%6xK^zenZ2tMV7hd~rhVm;4Y(!8+`8I)@CbFCjS$&ynlm4|1K~j%2{DLUJgN
+zBMFG-rFYLj0*KdCpONfSW^(SoDZLP%_O2s6c}1=d+vo(6$4{I%amc{DRPNXP49+!3
+zevG6ryjk{Ko`s|!zAgKg*UIO`pJkrih2+q$kO1Osqz+|Ey7#s`x9chYn{re6Kb3Rk
+z?<x<ZCvT{pXUX|6$2o!IA*2T8uaOk?za{$~KOd=q_?_&{zAt<CFO$zTpG9)$&yfJl
+z_mDdDZRy^7>U^sFzsf=R2g)_&|4?4T_W+>v7jzD0U(WYqoD*pM3G*75KR{A2Z<D=-
+zUzB~LpR2xKQ+>aTIRecWkR1B^NPy;FkvjBs>E6H8`A7bta-!D%qx`7vzm>bH@2lva
+z=)0X0Xg!M0YheBq`ElRTwl9U~df9VN^^Bg8d3G<7L;n~OAbJa_!(KzW_m(>U$p5a~
+zQtR(4XQz2ndizE7K3pVoqYlmqw2%7UhfZPt2JFXS`8jkAqTkE8ek+mzyAsJ^?+Zu*
+z(Nog9pG5*hFX8?iw6Q#AFOu`%b?Ljl@^_?n6Y1@jrH=}90_`VM-*a)!p?fCIHE90=
+zNn!ML+4K0eCxbJ$y)=k^CD-+DA{l63L2@`a4@n?;5UGLoTO<YTCj2}Z>|P?*gU8hR
+z&u~sb`yQUpK)Xct*qf=`(<=8zmAgabu9i7%h1B6-Pv+YXtNh(6{~eXTK<0N>a=rZ%
+zB!${n<$F@QT;6l^`3wLA07R$#;SARR2ryv4K?e>@ej|Ve6twLx-TrrEIHSNm<^ON;
+z@g7G{0i3?`|DJx)1=pM+giuO3=Z0ZemSx+v<2bJC`o15Ap%5aD<0MJaG|jRs&-0=v
+zdc9s*mV?1yI2?}0<EpAAlgV^Coy}(R`FychESJmGYPDXkH=B*zpE0iM>V#U&sn=b{
+z@m)9cJP`zO7$!obQIxe>d6E=q+Us=6ot;6R4~t^FyIb}9ld_x+2DAPB`DnBlkC#=o
+zIyhJ#J0|znIHQKnEQ8yY?$ivoZu*WDx;5e1aZpb}Cl!q>a`To~Bz`Xq%1$`gX%2HS
+zE~08Tp7dMOGMNq9^Zj%&>MY0Es@ho}<eOt%LV#+7Q_W!1;?&leV{q5heM=8(hOo`J
+zZY7SDHfot`=U%<=>%G7!!^WWL4uw08yejr5tzeo2vvxR7n~RQEW@5Dyt@C)(Z4m%U
+z2-h@&Qj1cXF^6+k*L__N4MUh_Y*~qArL|gS+j+fS)ayORDI1M}>keIa?0J>%Pl8|?
+z1hX)lH=7F~mO`weXdTC!R*Mj#Y4`~<W^iulx@{PaX}Xr>*J`0{i+VkFoTSl6T{rW*
+z-1mzh=!Id~Yz~ANM$tHqt5$20B-3_#mZtMgXOU&got;&lue;q15FnIjT%+3yFq?6Q
+z>)Q($p<xQs+FqcR*6hr#Z!h5VoJQGjw-@lno?rRF_5$H7Y|fivdx2;b#p}4W!TwaE
+zoN|L17PoBOb_~ZgUElJ<S}1H0*W<)V(ngxOS?=Y9U-W`r8J2_QU?_&;Xk5kBq&1l)
+Y(^-2qPv?uyVwo*hJF9iR-gGw~0d{YEod5s;
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P9/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamA/P9/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..8708a2dcc54cd9ece4747f4e0a0127830a0be741
+GIT binary patch
+literal 3036
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamA/P9/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamA/P9/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..e94c4e360151999cb5f6e43bd31777408c544654
+GIT binary patch
+literal 2860
+zcmZ{lYp5$%701`?y=P};GMP*!Gn0KL$vAiJoMBFG3}eiVxiOdvRlx_fwH6;$+lm!!
+zZ(F5Wu8MdRMG!&pfo*+(RzXX()>bX(2L(YtiQtD)ZLOAK@mU}EKm}Q|S5A-jVutX~
+zf34r%`@fUynHSx9{+t5<7QF#Jau(p4vj9(?eFB=-p#i7w20(qrPQOV0Ued2<Jwtl>
+ze(me;qjHGegeqXaQGn>j=oy%|>ArER?i<&hyYs<A6U>*PO4#3G9iaDf%^S_S9E_WY
+zze)4Pi#31ZS;YU8_|KqnFy2Z08;E};@z2%#-Y<#&1o5{Je+%)K6TiW_0sgl%Z+~9%
+z_95}F)qJ~A2?sCG{F$%m{+S!JUwjvpL-ZD1-)|Hk`UQFh=Eqb~<M;4ty{@@NZNdIN
+z_5u9gX@6o&{!bV9zmZR<|A*J#_QOLHtR`0rcJ;lVV4s6^9{U2a8*rQiwb0`ao`!t`
+z)OS!B9Nd8_V0B*C7x$oY2;Z*jMWX=WuhBCQpVIpfFVXXgr|WqOg?#}3ui9rj|4;Jx
+zcf|g`$eZN<LO#%5J%Y-?dOy}purEcGU`;hw?ehN!IR@27Q3b5tjB3E*2YP&XPS=Y@
+zkLACI^1ocqD^BZqiwyZ=`P=0Gt@{}#{~z*<{6EO!kvjxXzeVL>y-U}t0eS<}eW*|6
+zRZZUn`zqul96VohNBQ4_UR<323zYwbdYq{AIz=CO0RNBLXFI>kFRB0k@^^LrqWlHc
+zkLCXydU2HBq5P9w{%>QS!%_aL^}OLjs0_qil>eoazoz^{%^l_U$p4-8W0T+Icga6V
+z{ZM=L7%B(rZCE$KxdK&!^&HJrBkUWXzK6=7`XH)+)f;tvaTh9w_^rBLHVP2`3Oxh)
+zS<3$^J+FA4p0_-SeE|PA+UGI(Ka)?%|DOCF`6uWcUqba0x}N+Dm4o$OI>$F+UxHd{
+zZqjfDs0WZ^F!>~^fYmjq1}wj!wQiI{e6#M$n{m7elJb`;tOLXkqcV`UqjF&H(>!~f
+z=Cw-5&uTt+T=VQh#9vSR^~7I^Dj|O+@edOJapK=i{A-ABR6_o2%_ol%{{iB!BmO$#
+zFQfS{!MXwd*ER2aSo6+1h<}CV+l@+?5Wl`t_t!U~8nFD5*7;X2&~K9evexyd@gU)$
+zz#kBAa>w6TD**r*0OQz&j)Oe97;rFwH5Y#3$2_~pYhuUiu}_V^kk_;U=Fw^r@OJgT
+zd9JwZTD&(h#)J@3O3Shw$8lZP^E}`8gCGdQFpguTRFWj4(I`#REX(pdFN&fp%c`m-
+zlgV^Coy}%-UC-z9#bU8sE?2A7dcEFkHrp*e>kWf(PAjxpj%~Y+<GHTi=>*+w*z3hX
+zpu#YTqS0WGDwQQkJ{%U~ahax7mQC_}dh+CKf4?rvc~vbA4wk1*t)|oUY__RuoSzwn
+z;7kf`N#V3i*Os2s@?9(F*kRX+du<iCN!S@hUOMPz%FmNtF$~Iaze>YN7ESYbc5+bf
+zt9iM%sFLNuaCK_5o{l%ObX(&yff*o}Avv=IcTDa|;k8WPl7THlrxmv?<=RQd8F^0H
+zZD+ol_c}$;Df?a(b|;ZPjeD~}uU5f)ufIsb<uF{0qV+i5q=RkqjAQ`9FeGCZ=MLwt
+z5T0rJQU+3ntyXMV%C-~7897ecZfCBWcREF<Q+i(2?M{4u+Uw1Fy*dcy{r(~hmtnYy
+zqIDc^27|4_zouc}FU+|V!ZJ-qO1IVWEX%j;z;VKMJ9b^w=_H;v>ULA#&w9N)2#S8c
+z48tmlCUHC+3}#BzdwcUFSqz8E(P%XuuhVpsW%&IA149^0GTv-JxWe>I*=(Q{wyfB)
+zmF+YeXs2yAb34rjywdAdU4P>DnhgYX(4Y6iW&_bGir4XAGf-R1&kQD*kX%~Aa!kjS
+zuGjK>%Ma`zbi%kDD_13*WaN#~ZkqX7-ph-iDEnm<R+DHlji<B0tXB1WZ@x$t%i(f0
+OTCK<HO}g1;+y4R*Wa5qh
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P1/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamB/P1/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..649eb5651ff20b6f38c331a9ea59aec71cceda7d
+GIT binary patch
+literal 2604
+zcmaKtYp5$%701`!v-dnQnanGD9+^yL<|K1+a&mKW(lj?WHx0QTT2Mr2QE4p|sq}-w
+z75w16UaZt(eST08Q50!u#kN#SMG*a<qLh|a1^rM8g@VvR6@0%RU=>-}``+7Lq$eDH
+z`Tf^Ad#^>poHt#(blwC28vqQzpObR{51s>f@!T^zXD196?*U*Z6vX354fsVQ1M*fR
+zhshR6Kzt8LfqWUM0r@DBL3O9B`_HKQ!>azdZj#_RZ%1;dm)G>&ulnx3(%0>ta3D9L
+z>rn5>{`5yk3gjEA|5LKxx<#IA-5~p`sq9O?DEq1tnXiY^S0}PAz9XIAgJi(&Kys+h
+zA_<7+rI*(s0mRGF$>I42pToIwnft$%UWwOw*^!>UB<lwOI)U^lbO!btksL<XV@@Ic
+z3{r#glAL#YO8V-Or1%7qL46mJfcPnr0(%t6VK6}gh~LTk>O{Jyy!4d+S=LKa`9G9%
+z<$t*A3s0ReFt1m6L+0tPFvs~Y=a8I|^-+v<0_hKs6wI$6H7GwWdHg=f)s7Uzx1_Vr
+zA{h*BMG|N~i{vm^AOYHcljjd?>7MdZQ~qByA1ME~a;p5V%3bNnZ_yc8D<lVVAnOMM
+ztP@Cnf}~)69;rd8=Ds}t88v_OHCbmLK{6P;6G@=`0+Pev0143kqdb40OZWaMy}azN
+zC?~4^ALWMfe<{Ca{>BXRSIytWeger8NDAfyNDaz&OCBqpQH<V?IfH#Qcl0y)ckD4F
+zhruxtAo`8Gf4?Q&Q(j*7zo_{vRsXy4=4DskqthyH%e?a^^*y?PIfrB<>xXKO&d;%r
+zg83z+2IU3GW5u((Jt#!qmbv~RBm;IklEeN@NCMH1rI%-r0MRd`)3Lm7KazRyOX+*Q
+z^507@Q|X--)qE8?fzH$D4D8#G91c%oPNDM<QiJkd$+Nq88JynDMIm}b=K9Bw4CuR%
+z9FE?MBoKWcNr8S7sR8`}lEL2FWIcFN)xWChpT_3|1NsIehyA(g`|dS;A69+ukk3`R
+zmd}@?ec9jnq3ZuSQUm%)+26QXo_lyC>z(^#eeZ*kXW!ccfCvCm07%p?z83({-Thx7
+zz<>b<9dyuu>@olb6f~f_m!|To3BF^ylw9eOy|17C{}ZmgjjAcGPR6ffZ@Kx-^Mnvh
+z(>UjbVOW-B+qUC4uIu`~ABLe2B97xUO|vY^^SmgEs;c_^eqGnY;czq>jmP83WHOyj
+zXS3OSK3^;r%jI&lTCLaX&1SRRZsqxmaa~t8G#XB`={k<@x}oQZAc(^-6(WnGJV}Z)
+zt+K4&?bf~CuqZ}VHQw8s3<lG>o(+fdgM-E4;c`4)O(yH3qs{TLJfCu=89K8JZd<z3
+zFx;l;J67m6glES=GYy?gwDQO;60b`Aeiqc-aM){)3Nfyt$zD7iB(pl54?By4Y<bvS
+zjq~-Sw>c`d$0Z@4QNlH9FwNqctux2quBrQ$9ySbNn{m@h9V=@!a@Q`rX5}~gfm4UA
+zVcQ)EcN}?>*q<iBEDh$JaFMl_U9rl=x)*JVcv~g}KqG`xYG|6JX*OdH=dP~%x*i&a
+zFwNMqQp?I3joh}2X0vKG`;Jq$T0_?zx$fBWCcZxnf>{vE!*J1VFNIhMv5ulm9B-3^
+z5JD+_!i*W5Te@x=hGUwpW%-RpXxpOMj2$O!wKCVuJ+JWnDhT>vShw3lAx2R&j^jy^
+zOw)AM>CCfi(d{nteAVl%i(*rjTOdF*LOIoT3ox5;hwHlqjL<NJY3&whWDPsFo4W;^
+zzSF8(?rs5Z?D-Qv*ewvw!}g*rb_+!7DBi@$7U$Qf#x-s*!{U~$+m7M5rt4dN*a(F!
+z;%1yWY1YbeH!r-R@~eK(ufuxS9*)Fl9E~UOWSUH8>1^JaFS5n5yIkd~b#J{XHrsOh
+EKioos{{R30
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P1/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamB/P1/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb7057ff506ed372bcf4ca0c71d3cfc615f7a335
+GIT binary patch
+literal 2580
+zcmZ{lZK&H+7{{NSoTN#brb(KlX`05|EH|WC7i#Tlt%VNM4>E)+I()&mxqX;8VThZ<
+z*ZPWx=n!OM=m%d>L=nX=Du^g^DvJ0;5d=Tz2j`qGn=jxC^7Nbw^D=MY{`!BO|9Q^;
+z<ev6!-m`b70stBSQ~-aj*#xj}6TqjN4lOjyDQvtB0OkbTmyjYzdyo`_i;)s+m>~sl
+z-#`)&4j@Gk?m<#m+RFOY`@H`w@9*<{ALm?#lwkSHHNIE5@77gc9LIABgmY2Lupwdo
+z*4sz|!V}#80QX<W<}OWH-+GMq=QxLgdKH`3ogxXeo<fSyy`K5q*O_0s14)5ifs|l*
+zf)v30oXw91r~%w>m=+4849gu>x4vU~$^Ea61EyQYSiftd7NGUs&S$=uQ_#+5^YS6q
+z377|wBE)-FR#q_YL7sOTqkBJ+!t!=D$NiA4qt7EHNH-t>+@n07&$M|I_md$ux&E1J
+zyc%-=^Ea*~u8(a$aClBZ8S*+_pE*G5IMzjox3S!QkDsfFeF0i;Aw`IHvHbphEO)UB
+zNx*%DY5FibM|ufc=X{2gAl--ra89tfX_aa71kWLI{SVi8gE9Y~TobO3b6scJ{~k33
+z^(>ZKN!k27#l8Uk2S^ceo^$*t%j-SO^WMetUd{Z@mq-cH90}n3$n(lfo4@n@SM^_9
+z3%vg~*Z7gd{C{x0Ca-q-|KxoK*NKqtU^&OPvz*>dEN8}ZdLN^Y0DTcDLE2~gc}G~@
+z%wXC)!uMa*zi_Sc{;yo?tD4`BF0VVR9{j}b$8MI}57|CNh<yQqPmm(SyZQZikmc^~
+zz&Zi%HP)AJLsFoZBPGbrLki#>W^>~)Y5?ymrpbD?Pv)_@{Vmgp#q|$N$1SFVubD2E
+zPzw+o!gEkiH)CCbe1vrZ=6<9I@!c$Mu%G2Ec4M8wXpxVA_Z;)d_p&;<7AZk_0a5_(
+zO(X&GGExL`Gm=8Gh4t-sdH+e?e+Y9>AX`|T><sSvXpQeq?z<9mNkGm<Ekl_xf3WI*
+zfzQ2>`&Zc9q-68#$9ex2c7L=>*}UQ$B!S=&qzJ_grvU&yWc*@5p8Otr00K~;Ab|`L
+zP{0o)EGPn5yw;L{xacF9gZ;*}!YOMfJ6G49YL8Q8xoBnUP5>Z;P)cQ4Ruo0kG+oyX
+z!!S+Lwr$68JkRreKL~;_45KKD<2Xr@G)=QC%k#V_ie9f*mSw-+9}EV=;czq>jmP83
+zWHOyjXEXd?DF{Rq`3{wermDK88M<!PYIeQuSe9qozT*V08#bGf@5e!qwA*Q?lSNS;
+z$3>F#)~zd-m-|^Z$n#;hJ6gYf-0Mxsa@z0Xd?E-`Br+8hnQ9eDS7k%1n7U%uRHv?a
+zR@Jxlz^R3<5jE?vZzh42w(YFb$RnqS-Cp9A>ze&#e~`6?c`)j>$LqsMuQM&9Ss%Yt
+zi2#%cvPcvvYLckS)Tl_NBHOC$Xce!j__`X@w9wF^dNnrn#HyusEo&ILQ!iYz=UHXb
+z>ihPf)ffiOsO^kHchd2uQF9jK)gb^>5M)9WQPf0Hr__)nQ<iO6b}AK5QG8VmG%eJ$
+zs9KG6J*m~wS}ik-yk0L%vu9bQW%X@)&}a-DXXH3z*PVFYwAq~bIA0L(FD!~OrHUkJ
+zvaDAshN76NYHONPt$Mod*J^=bg!Ou4nz3aiww*Q_nd9WHTX<ft*(`m(-)aqlVAyVt
+z!f@Q_OrmHS$N2p5Zc>5BL|hzz>Qpi$d2xV>Q&Buc^;K<gfNE6LW4*RGfRP#Xylxhz
+zwK#y?w;O|ovp9e|cD;$$oHqU0;`s=K5-N+bLKRKYbXhklhN+mgYCD?aRXtz#gIW+8
+vVN{P|Gfu1|wbQJT<xXC>MbGP%&9d+J2d%*{7>?SbaX6lICevs-i)a4=<m6`K
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P1/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamB/P1/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..dacc89cab40cfd8a8ff470893e72745bff156987
+GIT binary patch
+literal 2660
+zcmaKqS%@rG8G!#&=bT!)y1Ld=OIO!a)pXbN^fWbnJ8h?L-@bkO1{V+!A{vc5Q6CiY
+z;Dg4XLB|CZQ6B_RL~u#m7esLvB^aVf$b-HJiV#6X#of4oOXTl!#^{CE&G60lZ}tCl
+zJ>|CBZ#4nH0RRK=b9NQrgI56_x_bZK*%^c7%K+G!2I4bF3j8)C1M&<chjxb~Aijpw
+zfV>w;fxK}v8l5qyZ;^TbJ1YMXjAMR~ra0%>NDj?P)qP9VeO}eQ=0A0V!5Ihg1auwR
+zLs_4l*MCygzg5*gP0p<^%X!(mkrb>moWsC+ft)vavdoJw$~=E9k^y@jl0$O|NkIHS
+z&a19N2M|A%PEL?IG=+@&zm#5!|Mkj|p8e#GuRMIF!=#T+Ap7#=%a_j>n9o%6ABS-b
+zvUeaUOm3HZu5Un65O0?IH!qR>;(l4rK91xtYLNiq*J`g+x~IJIl>b5ID^vMjlyl|3
+zRUSysey;YsLG52+oIrLDQUmjSND9X<mit~>V?V&^dy?~e6hADvc?9b;5TBEGv3JV5
+zM$eLSqwga*jFw1%=wa;BVPs49lvh;wzhu4w<$qVMUE>{mPXN+C;T;^zk-X<P!8n2R
+zKCGu;zFh7zc`nY;VEry6Ky)9HK>IQ27r!Czi0@Q)yk6b$LYzY&`XQ3T=veL%{SNzd
+z80pfzze=yp{U6GS%KuaO`5k{#?y5U}f6X2HIDzzT?5AM9RPJ-~B<$1R(%X;#(cMS_
+zryr1h@zZku_!YALNbMg#h;uYxpF(mNU66alzrsEpj(XBP<<+_WQRXX4<^QalUE`7T
+z{x8(~bw&OjCj*QV=zkTdf%zUJh2vM^ejL_U<ld_vNnUra;$4!PM`U081=*+Hfn>m*
+zgXD1ZL?nUuyI9Ymx`+-C|5&;<Me1-A%XsiJ>4(1Z-$<`A>HUY)-ZeUb{=Mp+o8`Rf
+zdW>t(zY9s><PGwUOIOetT)*E-gZQH|ufIvgwHF~doIVvvApSa11MRa&3fimiJz#Kn
+zlgtO-R{0NMoPzdtd_Dv1Cb`GaLe)K>>b|7vUZ?7wFZa?m=sKJp$@=~`RsAPa{aaN1
+zjdJecM&|qPM^fm#TE0h}o8`Qd#}@z~0H6;5nfk;3F@`w+0t^^%(18QnN6tSCG@zjE
+zzZB?s_`jl<qriZu?|Jp3Jp?o$0RJcR=rgXJ29LSHV{iTR8*jOl5JD;CoEwH=S(a_v
+zj^ntl>-&BfhC+xWNwO@<^SmgEvMlSm9u9|1(~QUC$z(E}PTRJf&1UoYe6d(8m&?^^
+zwO+3`o6UB+-R*XAK4V<h)e|}$r`vTM$9LV(^F$CNVVDV#$8nLSWtP=>J{%01gM)Ed
+zPU?Dkc-W3cv!<Dk$BX0R<;lrvI$gKz=Ja%X;ewp6aYhZDSq8T)-RT%^*Yq7LbUVVc
+zlc1Z0PA+;y?3SrlXZ|n`nn5@|h$f|&)^U57%tq<F$rj`O@;G0e4A#?P(;jS3%iV>F
+z5TF|2R5KX0IJI@=7~C~=-_pa5A#5}0TA5?zy-wlUrPr<f?l5qgus4p}iEyW}*Czff
+z4dz*}=!eTZS`Eay5SxQ|TPC|IB><EVu4x9P7Ns_04(G0}`??+)hA_><vNFrcJDtL|
+z%Wk*sc88AB^m=30ow)AQ^IG4Z1;IQB7Gb!IqLmP9AvSTmO_E)j5<)Z$e__T9&MjTH
+z4Z|@_*RuRhC$w$R?Iw<s^?JGM7M@r7ejNnEFl?e|EW{*^r%BSL=`73U{r)1)mxIBo
+zDAorDo3h+i)ec`~N;Iy~{Q=Bo+~NBE03$R^VOskGI(f$~?C$;mXXx~rp1VK5n|glh
+z2m1rUMHnq3u|FW*#K|^Ecep>*D5u<DhQ%#gw;jWAP1m>luoDVfB;6!)vb>iUZc%z=
+s?bpL#*o4hE8c)Pz8c*A#ou#vRHed7?%Y3;Stk%VPbFkT#+g-K$H$bdm>Hq)$
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P2/Models/Player/Rifle/Arm.kv6 b/Profiles/TeamB/P2/Models/Player/Rifle/Arm.kv6
+index 7b9f0a036bd67f56b0aecc08356fbb27b3bbff6d..0d2d9ec302962e261ceb54915be2b314eacaddf6 100644
+GIT binary patch
+delta 212
+zcmcb_bBSkyf-nOELjwbY=yedy$iR9iARu6(u`g6u@Fhf;@d`+IGE7+VCPbL?2uS!d
+zOjzVOM407PKtRCcU`AhM5TAiT;9t&?8x7nH3Jegw#A}E;j%y%whZ$k|#jZlc*-n7O
+im6>4TLT@4BOgBK{&2Vw4+YoWCV*vpHn;$dfGXnr9LNKoY
+
+delta 212
+zcmcb_bBSkyf^g1~8x0H$qSrw*BLnN9oFz9V8v8<p1z$ph8LxnZC&Pp#Z$gAQkAQ?f
+z!-PeiLxfpw<t(`|IhfH`8N_E`5cmh8xfv7~Abg3}5Oo~aK<W-N!t{$>g^07A0EsIz
+g!Ni5$Ld2PFfW({O;!?LE;#|jamfYC<m?@tb01jPP*8l(j
+
+diff --git a/Profiles/TeamB/P2/Models/Player/Rifle/Arms.kv6 b/Profiles/TeamB/P2/Models/Player/Rifle/Arms.kv6
+index 15bfbd9fc83978213586cf4c1b08b49cc35a8b60..2cd28fe0441a0469be7925d0f03d863e9f013f00 100644
+GIT binary patch
+literal 1940
+zcmc&zJ*?|A82#*|`Em2(xQ>&$X%ywPA<YX>R8>_~RVq8nMTmt3SkYZUEKlml!oZB!
+z*g%MZg$XtmU|<0x#J~o6D`G*q$Z_s{e|loXRdjTm^PTTIcJuPP?_GNUKmfo3wZ3=>
+z0KNu*^V<W53qbrM09+8PKT-%Vf2cXSQHWuEb9HrfK`?))5Ca;x0qf)Cn}04C<~Irr
+zKm(evrkY11M~>nXcyT}s@l*N@)BWOabwBjJLIXB0s5*f7SA_`B#|klQUeWvW@AUrW
+zqVxdbd+k$ws=54Ib3Ep##vJlbodb_Ks$TobaV|X0T?N;l{CqKh-6%8xn@Tr<Za@rT
+z*f;L<4cGm|PYUta*MJ7=dBq=kUhR*e8S|yTD1QX?2U^E})4J6I&F5e0_nQYgSNxam
+zvmWLIpg-vM#hY3$KhwN<NAvi1?YADz0e}v52#S%*ue4t?*6aI0kNofSqyLZ_K{N9I
+z*6aSy>eZZ&&vWa4t5^2~5RdnEmv?+$jP?57)I8()45;SU^>nN+p79^`!~X@r`VGzL
+zSYM3wa;(4g7a!{Ls$SQ6`MKuJYjXflk2!vC>YIDsqcj+dCw}-jdrvPsC?8*HM^!&s
+z|L=~<_T)Tjy?XW5wR(lIX_}U0IgUdJ@jNdG0!k@kjB_r8NYhkGnPpj?=S5MJWw~0d
+zs;a8%x@nrWZM&}P`+mFK?smKVet$R|j>qHabUL5U0DurSjIo1l6W8?!2|SPbJ_|!0
+zMS`)Ea~a23lH_SxNLelxtL3uF^SUUSvTX0&>(=YOs<w5#+idpt?;qOs*mbAASN<3w
+z)4-N#IF?E5iRW4Yv8m@U-{m0@(KKbA<bD<hc@h>WEoHP?uxdH0bKVqjTZ-;p(y!BP
+zHQ&{8zgZmaXUBGV>hg164E|tZWEt2o4Kgu2%M9!Zbu8vuoY-ROq@F8%k_99Wrv>%O
+z$X_wPngulvo0zsD>XN8W*>*nLNxon3Llz&G;*=-nA|0*<OoS|q9m61o;hAPInNZ7O
+zmc?ybI8N%il8}s$d^#;Wuk`(u?^i)khhal$8%13d^^9$2vmNJq&JS^X6ylU5=T!M4
+zq;A+SEYox*6JlAOZ3m7+U6&EUr&Hm1sqf1m$igtEw1}dTvDIu=abCx9BSf1dU7Ggu
+z`Buu^VzJM%!*Y4d^HWi%^9KybMA*W{5Ww`zNiea705-QB;kc<wh5*xi>J^?p1PH1i
+ztV7z+Xb8Z1Hrvkl5FkFp;wX|+lAee2LD<BmWmt~skO}cDFR%mZQ06jDxR{F6OQkQf
+uAj`wNphX##E4Hd;Rn6-rZd%cHN!O?ScD~)o-F~q@WQXJOc*;-b;`}cOJ8{GS
+
+delta 221
+zcmbQjKY=sayR0IIhk=2Ci-CcGjR6D>IDjdJ2Ky`q28M<Me;ODVL@$A8Mh4Z{5WeIa
+z2%qskh-P9?1=EaBaVCiP#OPjYh;p&B5anvCA$+Ot5Iz%ByBbux)GLrU6GVKoGUHsv
+y$rG3aCOa?*On$&5FgbzAoD*yUBZF%E<N_u&QL%|ogQK7ZuWLB)XLB~QDkA_2x>hLw
+
+diff --git a/Profiles/TeamB/P2/Models/Player/Rifle/Head.kv6 b/Profiles/TeamB/P2/Models/Player/Rifle/Head.kv6
+index 18388f13a4a3a014506a0b0e71e631593d48d30a..92ad340c2b978c07c915c1c670722d7ac88949fe 100644
+GIT binary patch
+literal 2604
+zcmb7_S*Yt&6oyxJc6N8uG)>YZP1BwjdwXI|ZmqS{QfsBh`N09@s^Asp8Lkh$hy%)T
+zo)tlTP!Q4Uhy%{xj3X%On~LI$sHljFqNpIdYbi%i#Fp^$ul22+e<w}4@9Af3kpNJl
+z17K|xV09JXqt!QI@mbR#cvLkQ7`IF&lQkWTbCq&1PEl&W@;<7sf%`mi+I`4rS0JYy
+zj2x<f<stD;5Pv)I7Z868@%t$iux&y7E5tuU{Mp1GM*N<{cZh$M_<M-Il=u^gKM47i
+z9guH6PW<)6uWi}-&KigEk;t#iu;08D`zu%Boc}7;`CVA&7c1q!Ps2GrRVrY4d&L0+
+zZ=+9_(YxP~56FK>zKXv2G5J_|4V)LHlxrO1p;%wp4(rValroSvs=5yO8A=V<c{f}q
+z_z*e%G;;hV<oKCNIq>6==esKv&`oj9`C45E0ck}37xFs!pU4~Je<1IncRx^`gFFt`
+zO}D{%^8=+C$fuMtFz-}-9rBAXM|1%4D?Q}>cai5WA<u6^o?oq$1K)ykd?%dyEC1(|
+zr;h75zmXT@e<iPe@M{3h&*T~Tuaq*7kKnp#1MAUSN;N1JbseH}Fh}`t%pvziKJOy`
+zzw_rf=Y0Dg`G5bH{OYk*`}q`e%0=FF`>0`m`j*P6Lv%UjH&6cO{Nd}k4qqq(egn?&
+z^KgzIg>!sYr2_uS{|V)5QJ(L~m&yM~o|FHAyoEk~PpJm-4W$g^y{gYa9*yTo+e&qq
+zEb<!=ZNhr7BhLBH;T*piIewW^4*Vpg2JpR*&jyME2;WDaZb0vSMm{9}4f!Ve_>1*k
+zgXm>dXCSxIb9yTFi*1$aFgahT0n>dIr$P8I^5R<TqjC_Nk;^tC=RJuWy8}6Pp;8X)
+zSmfCLN(E#aiGP9k`-#7j_(O<aMZS{|{~Ga+5q}-=M-aaY@fq>Y5PvuEmk@sf@dqMb
+z^pTGrMBaRm_-pV!nr9(j?1A;^HR^#;FGKah`SVZ@oeu!&rWhdTYXAcQjJ`T>D6Mni
+zUmXWyUC#i0-6|Z|-_D@HrUQ@J0sxFL&bbgmN@<#=Wm&duJC5Udp6~l%7)DVP$8o#e
+zPLd=|(@v+;?RK*)%k#V_ie9hR@An6T!EiVnjYi|~cruwxr_<SNHlNP{K+~A6(-}%7
+zvs|`J)3z+9TJ>r*-*rRJi+n#0f_9^kL{S>YomQ*6w3H=Do~A{o)7!A2zq~xivSFT&
+zR#wIvH%@xJX}>=k4AlBe)40wA*QMZQ$*{`8HcO5ry=vL7nW0;WJS+CA?Z8eNwKQ@%
+zvD<BV*-|}E{2~o{ov^>5F<6d<S#y-f<CWHAV|&_Ln)Q?UK)pPf2ApX^XOiotp<9C6
+zCBu=zD+}K&g%ufD<+y6LZ8ND=Qpf7J)vi~~>UQqeioofGZolCUB5&BNk79q^@+a+J
+zx)jcm#(eSL!vMIZ3C5(Zo4RgsZX1RpgeQbwDuq%;<#KGAZPQFDmDI92)oQm|&1^fb
+z)e6Vyxo+Qe2c9>q*GIlT_Wel^Ov7;2Xv`z^Gt)G6hjm?WE)ByJ!YY+)DV=iJGflrz
+z2`wwCR%6?4*J_F5q^{fXyl%ao`F<V*MHu!PjeZmjn$2Mxk6Nv9yFFQ2nkLCCP1W@W
+z1{&9xVESSM+~S69h{Xm<eo2P19F@(*1}aI#O0DW*19oQD@|sgP?qUPpz^f1I{$c~c
+zBnYQrW7de~DnHX0XI$t)a%mc-B`mvSJJRvWo^SeLC5)^nuEuS<oz#-lNjq+*>vgkw
+jmiu`T6uq$5Z}bPzVAvdv;?cM@p0p>^rRgl0&C~fGF}{*s
+
+literal 3036
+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
+
+diff --git a/Profiles/TeamB/P2/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamB/P2/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..92088e85bcff14daf187ac3905ba81a30b7b56f3
+GIT binary patch
+literal 2636
+zcmb7_S*YV=6vt1#eEFKDX_}--nx?%m)9H=5xwY0(ORbe&_lHp#8GUfXWn4$NFTTjA
+zDA#>=5Yz`19dulA!5!Rj1w|2rQ544waYRK_6h#I3dd`gVpoq7WKmT)n=j5CuU+<c8
+zHZAJ_P@pfs$`ZiR62PZR@4@VEMFIawnP8x88I49ODrgr<<)ED<RfGA%WnKa2W#p8H
+zkW;QfPB{iSQ~~pS;-4Y@ZsIQ?egpAGNENUuC;koMA0z&J;*TT#5aL_JzexN8#9vAL
+z8N?rr{KDSI*PkZ-CgN9?w|=m~p>!hh3lq%O@5KDV3f6gVVw~THaelc}4*YDa<724;
+z=J%2ufd4-FWFEcq19_kP*W}CS>z{4h^6m-;o#ss<8CSr5RmN3Fu9K>PJ;1t!JuzQ@
+zL@ERQ78zF|+ay(k{SL&w{wK)s=aJ*LBFE2_%7LGTJU>XPfOdj)_P6rB2uMQmzmb=(
+z(h7k63we$FPvl+n&UWcJ6i>yz$sQQ5Z<nfo{+v_>#=SDHLUtL>5gvv7LI-*8L*)5u
+z$n(39=hsW+z?ZR(?~8T2=KqT3sbU}d5AuTi@8snHko){f-XQ;tR0jGJ*f*(RJlrN#
+zfqWKMA-n+RC?1b<=!YSnwUPhd^JiFRfBzrz|M@TT%VRG0`2y$EXY(@9@1Q*@m>+MG
+z{_pvXjsHA<@HY10GiAVU#yWnHR1W+ktm6kr6|igm&uP8}&GRGqBKe=mbMiaLo9LsD
+zq$;4lBb9;vpv-eHPR8pbO{pr3uEy(!>oA`0gLU3ZSjTTij$b8}13wdaekk&3PjUdk
+z$LN#Q=-n^L$K<~wUq>J9p!0hA?r{ae*JYl8zLn1HW;(Y+<nmQgRTy0?RfF*w$tw^%
+zj&<S&%%gG;>yb;>Bj-Mg9J>cOcBxbj>=fkKkx~Vui^RV|{KLdwOZ>6KFCpKW?WutK
+z7V%FJe<SfH5Whe1DfNGW`1^^!g812e(SWT*KJOwQJ&L?>8}Xa*xt7k8UW5E#jE^_V
+z10)Zf`~lkel|BFf`H(aa^wEHU05<!mz=1=790L`^zd8=uZaHnn?(8Ca?tTRY)~(&J
+z3;>KV&bbgm*LA}%Ow+V1%eHOTbv@4uf*=gTD2kfRW*o;!lC)Z_cDtRXX_jSqo_9K(
+zZnxX(_4@t(U@#aC<$Ez6k0+DKbUFn9MPaH+S11&WV$n1V%QWqB*{xJO#|d0F^t{OT
+zo3&aThDj8)8jbecTpGt&lH{#cXZ7mt{CqD>`&l+vSQsuYjyj!jw>#<eWPhe8TxEi*
+zy5L4ZGmFA93bv`c<)T+H0;d$ZX5^Kdz7^LhNocnsr`>SVxoQ@BdE$3kL3eenHy`%X
+z`XGyj3yslYbKIGmbmM7H{+KcaI8%hmbgmkjY6@-@G+P&LQFulnDCwbDjLJsSGU7@p
+zvCWoKZoB2QYGqy}_w7#LbZbs8bo=${Ao7L{Z`Ab1bHOC8O=tg$7ywrk!I-Y9hN_yJ
+zTbgDI;R@ju3W2VN#bRU_O~Z&wrNlH_<#M}RPAw~|RC3$yI8N7bdam2ARtKIp^t_Sp
+zkAq-Rt4%}snkkBW!m27b*EP)$!YmXlUAK!x*D$<NDKO2jT#hWOS*gUfoj6X*b=%cy
+z>Uo*(=Rwe^)w*HWtJnKcG-x!2&E{xsZXCyxB$4+Y7${s}f~m6wxXCq36SD;hUO^A^
+zVpue03zXuLnV99-0#<5OvWlJC&TIj<=T`ewZ?=Fx@`G_uo7BRooS!L-GcHu2bKTGk
+zQ<zr4vUS@nx}M<$r64rJs2nw|W?YFAJ83zsw%bmtY360QpLc>zx7O{2y?(tvhz7&P
+QaMT=)=f;zGGEJs`0iS%K3IG5A
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P2/Models/Player/Rifle/Torso.kv6 b/Profiles/TeamB/P2/Models/Player/Rifle/Torso.kv6
+index 5df791792909fffa5284d4e0ee9ffeb2b26886a4..7007a503df56b53db34c97e53009159f02fe6bb9 100644
+GIT binary patch
+literal 1968
+zcmZ{lTWn=h7{`BW?X~w>r$^#Ub=uQbIIZdQGK3M4hzAWqm>_X`AYr`7h!K~FTT~9C
+zS~H`QiqxeM!h?u;AczSjcpyXw62v9$58^>2Bs_SK|Nd4lZary!`}cioef{sRX}ayE
+zTXrU(0vhP6I}Ov*dioAHeaC#aWaAxTMOia4cBT%(#!ow)PS;VsDEE|)iv{H#)dS@o
+zyYFgNxU1w5ccIQD#*Vi+8@{wT?q!?f9+DThUGk7w;&xdMcZKQ^cZ$v>My5pA@U7|&
+z_gbFwXr42l=hQ55^LfsddCsw7Vx%SvekOM`UebL};|X~|qbmj)-TYoPE8J!Iz0ML7
+zBjeT|yicrXUTyux#nzuZL4<*Wq9fMy#ASIwyhjX~C873;aJ}l0aGsbLKSqSs*XEtE
+z>_6E1bXwVe&fc5-!|e~e-mOSEPv=Oh55Fopnl(MmN8|;~SutdmOw=A}pR0Oe>S(c~
+zZ$YdGw~CQXr|RcI-$&Y`BOH`_!n5{!3Cr?8SZ=r5-NdH0op1dnCOSp-U$gh<9<;xb
+zJJLI%Cp~5J(yTm?X61>A0n0UXzvXIPXSt^8-0Sl0%z4k&edzmK_Z{I)n;)JO3&MiU
+z4+}Z(VRpXtr<mxt?0;nUIqxTO<&}HV3t~Z<5d&#P{W5z+x>O!XTh&iY9BS{ey5E20
+zwfSp#ZGKp=`Tv`DWxuO=H3!!6%01~Zn`b%yE3f*Ibdt`m?Y-|#+k3ctWxqP7{pP#}
+z<eqRqUJ#bVKv>HA9hO7ucX8c*f5{%L-~L{69O(`Dy1cvP0b^p~aNFbHjOA+Xuw0X8
+zh%oS;=!nmVp133y#Cye%SrTfm2sf%83FnK6@#92jeQe%2D*I14ZzKDU*$>J7MgDu-
+zp6^XsefWLR(cCY3nh%Nv&D~<iESac1(!N0T#N<}7r2lrYqN*9$e2IQ8^uKNUs-Bm7
+zsztG&T2wtyE!us5x83*GiV=T~<=(tS=b-lkxx>FA_xOixj=xz9_`PC@-<#)LB#-!M
+zollG&A&1^?M2CM@^!TUMFYt3>z|W~(;^*?58{`pxvX~eh6k+Hs(b4mq=;_%f7MX#b
+zeY#)bZ_9IPM*L~=#OR3ihwid|^BOVIv(5TbCvE|Tfc}4ctEOH-BYy%7eElg%6jb$d
+VMX~y<|F<jk_0Kx<_q%H|{{nmZeh>fv
+
+literal 1760
+zcmdVaU5L$F7zXfXt@W<8-n}n0#5AUkHf<V{?+{5o!bvW;a3L;y<|CtU!6>wma$Jzq
+z@s&d;TuI3HXGqcsMG_~<wNAM}xzID~O>?8%nrZjj&-35={lEX!G_y8zb|?S=Pyv4$
+zlL7FBCtVp0pwB&CaEO<vM?6jg;#MkVG!x<~_8IX{su(zm0zKbQ2X~EnxPvsn?Vw^t
+zGr=uppW!A^MgMjR^n6bp+->UNj?w_Pi;5Y|1h<@hhMPte{fASa?|te}IYGS{P-!rW
+z8O?;sYW5kGnN%@&bjPVz4WRd9>L6#z9NA9;WE~YVn#s(N*=0_BXqnUWq2$^hmOol<
+zExF}cxsRS>@1cijfOb+bqnV&f*=Oh!s%RTh=JbAE=EzO<9&&^R$R;XgG!tYQ`wW>%
+z74=$~)AY6ET9f5Zma8SV{8#RyH`sgVX&RtAshH7B(6#I{bUf|0@9Q#09<cY2lQcl~
+zP%)#KARX*8WDM=L@3)d`$@cwX+1tJ^ZQqO3Lyz%#fNr5;Ml(Sdu+PvLWlmeY%=vBi
+zy~5}4kiThwY@=dEGeH)z&ya~!QEw~H-SoNSS`W+rTh1l_IN!VMyPfZDW<fEU3A&Pf
+zhK{^)`8xj|M%wwlpbm1U%#nX+fc#bF6r-6SE6N<1P8IbLw%^;5Yt5G5S?*hM%fID5
+zdX>G09-slbor)RF1YN{EGj!JCx#zg=V15p0encJ81?rLZ(SWp>iW$v>G@pGo6@$hx
+z1HGP72Y;P<_(L?nZ=_;IGr=!mpW*rcyrCG-j{?2Ap3}kKV)pQ7X@Fl(#f)ZxpTj=G
+zPoRnc!zj@DkUCV)Q;+Ii8cZ=Gs(X1Z3Dq?`myGH>eooOowho~ACof*B{P^|oUGIO@
+G^3CrfjxU4&
+
+diff --git a/Profiles/TeamB/P2/Models/Player/Rifle/TorsoCrouch.kv6 b/Profiles/TeamB/P2/Models/Player/Rifle/TorsoCrouch.kv6
+index 7913611988a522d18de30db926eebf9764a6a376..4c293858a9af73a3889ab97ced2b2f8b03ac176f 100644
+GIT binary patch
+literal 1776
+zcmbW0Ux-v?7{;IP&pBt@6&h#0*|Y90byjD0&&)~7kOe7n7bS@34;mzD<&}s?7lqPI
+zI7CGy!m8;_5r~L4>4icU31O0gQ3;|Hg}bm`ESR_$b-5DHyzi_r5kw5b?>x`@yzlqU
+zH#5)edwWj_Ko0;CXiWf^1Tb+Cz{Xu4wj$JykTFKKlODB;;+q5Fo0qdJYb6+YLh8#-
+zYkeOF#xU#21j9|{9BLfh@-Qbg_lC~dNG50uux>TyV7_9XhndoRI~Qa4G5Q9ztCE+T
+zgPGF&PR&0h^BZH5Uv^#dXGsV17V938i%_i9-1nM0O6{=ZHOV!erEjqOTlyA_gK|#z
+zK+f?mk_pCENj`ihIvXJ!(x2F$AgfVZq%)k8Ag@pxq<6>|*%%3=cXoVop%tODR{Z=C
+z@vHYpkF4zj)w`neNv%(l4#f+i2d|I@y{AZv;(ang_>_!Me}(i2*JQtXzv!~+%+YrU
+zoqc=c^M@Jf&r)iG@Q3JTD)&^rPaUCnRQ0sXDYf_VXs(mK{wwq?^23r3CuB~259tvu
+zv7Vq_6<z*CbY^5;nA3Z-GAGQDG4h8<?!|h9ye_)DK>7#zH`X2UXS()z=l|}*`3Z8%
+zc~<v}k?XyL`L2ELcke^(kZ&Um`oEDmi~AhY`*~gO=Lb2jKB)JjIy3BZ2(wbp6Vf8g
+zN`E%Qx<Qy1-58Sd$_vyHijKZT-=VZw<~P<zZgH=VB_BSLIertFVC-?phYO;!m83&@
+zgZ&AzCDe9N=S!&#($0Rv)IfS${|DpLG4h7^)!#{vtnCBUKSk$HYyDT!p=j?74E{)M
+z(E9~xQS2on^nFgo7~M*G^qmvm9unU^FZ+%bQm>rX`g`<a*a_Zaf)x+TefOOwJ?t6H
+z?bh6r)Cro)sjcQ5>=|kgyI=D!kug@RmhY$UCTTV2V2^A5Rn2dZd~=w-LFH$eZ@-j%
+z?3=86NG?J#E^{kiYwk12^=y$`b6n;OT$Xd2?~VZAkGBe-qHjLaW6i?DBSM525j^-u
+abg=sBJazbYpS|6$|Kf4hzn$^VUH$@L-e33t
+
+literal 1504
+zcmd6jO^A(A9LAsbf6jR+AKlTp*Cldiy2iQJM?zRAQ<lPDLPI_lHkxddl;kEU<hy+C
+zG#eIXffz&i$bw9S$)J3fB0C=|rRV;Sdq-H=xNmR2e&>14|DN;C-@K(`FaW-Tz+a^W
+zc+~<_=5|&c6^rZ<1`ci&nPU7j(ja@2v`F@9p0sJ+SSBUr2FdZ*+ZcPZv{z~(6J+m`
+zg5(NmkZdI_lEtJ$X%30lOJYxu9E|;H&(?YkkGY;8IZFzXP1^f8r{P}APitOUO#-93
+zbiK5XwD7w~2fK(&QJhQ~_>1a=v82G?RS&~DI{PaL{1duEm_P^oJGw=fp`Lk7H+6qX
+z7ldV+=dbFVa8mdAQ>24kPNpapNCSUOy)c9n_=oDj>3;u`?hr=mT>qJF5hkf;zS2$I
+zU(f|%q2~EJIwu^~eSSarhjZNKdWu4-`~5TZAiCeb*L}a8qZrTeow-5HKXP3VR%)KV
+zpmV}D_U!+2j-z@nyM|0r40;dWt6msR3ViS7OFfko!RkHy8?HNqF?v7$jc#k6`9e2!
+zf2(uC()c}Y#P6|3_xatVgIz+VC{85}{B`w0juiO5b!}Zd$Iy6=KAy`VG{$p$V9z4V
+zRL^|UIW>Q-bHZB9^W8cp9MgTdL!?96PNry{O&a9RYc4xAmj#+PO(X@m9@0QgkQTCm
+zbdc#}igGiV#GXLT(G6rfX(6q=mqU399mqY<zT6@u_6($z_q8a`)82^w*gF$@>q%43
+sAI1ED=H(S6FuGgU%R9yaX!y&^%)r7`9}5GizB1t9+Q8@E{n!8d0o6VW)&Kwi
+
+diff --git a/Profiles/TeamB/P2/Models/Player/SMG/Head.kv6 b/Profiles/TeamB/P2/Models/Player/SMG/Head.kv6
+index dce5fe60f102c94f876cc3ccf46b078621d5a6d7..3adcc67211b4f184c45edf836542d8786bbbc7ae 100644
+GIT binary patch
+delta 25
+dcmaDO_C{=j0u!@<fWT&DrmM_g#&6a_RsdsD2NnPT
+
+delta 25
+dcmaDO_C{=j0uwU_2ghb*rmM_g#&6a_Rsdlu2Ic?&
+
+diff --git a/Profiles/TeamB/P2/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamB/P2/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..443cd4733559e9ff9c6656bf06188b70ac4f624f
+GIT binary patch
+literal 2940
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P2/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamB/P2/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf6c7f1aab3f3083cd5902ed3ef188d932e22921
+GIT binary patch
+literal 2844
+zcmaKrYs}<i6~|B8r%x}_>9n1;)9K9AZg<{h-tJ@=$L^#%3_H67B4j_X1Vn=29#NA0
+zfC1NK4RJ)HqNveCO%!A!%QZmwz-J&tK(0YT2+AGA3pb;|YgR*^Ip<y7H?Hqw^3OTv
+z_niL!Pv_mU|G+*I0CWH_K>Qur1+d%&0K0z+0G~bd%#y+OZ=rs4Kj~LUzexHG)Ez%S
+z-TpZMSSk=4>X)Z2RZuS%%3<x}VlF}O8=*3&4<RSrjhuA$zQZppIY<+s8m#q@cV9wY
+zdX)HE#9RgGV&V(rw-m%bNBjfC-$?vr#GgWZhJ5>V<c%kZzmxbYi9d5N-@DXc%LzDd
+z{|x7~rRZ}oPRIHBT<l@6<J+j^*KmLED(+Vw$MfuV%*)Qedto#5vlb!myo+_}Q2i&W
+z={}r4P#w_xeW5Do7od+c#(w)(LS-<1j?dM}SGrOT4*5<?!7-=~V4lu7lxH{g%d2sp
+zPdV7Ll;bCq<CB!*Wc1Zfkw2PaBiBDR<@zhtb>iO_&(&c~rCR(1mkQ`V7Mu#kr9wIA
+zyOG=S5yx?s610CQREG82#5o4l73e=EZheUT@;kWK|D8}7*u#|L=1n=aqpzbmJ|Le>
+zJntN#x<>WCsb2lRNZ|Y({q<#<za!=<=vQ2I@9&oy=zW~0E#VuW_sWqYN0t)kj|r7Q
+zzfbfPFupI&GZ<VWcn&*0h3Be1_RBBhe*f1(|3{vE^j<dS`Qvf&aNOtoi{=v5oAbO$
+zd9K-%r-6BrH!08a$L29_68rv>XLh_iZ&046=>7bV-p_@U=Opyk?~uQZJR9}j$iGeV
+ze^Sk;{tMn?Zc+Ur{my=bxy;WC<)H6GF7rh$3F4=P%23=T&M~OIDdrlqi7VEzUtWcK
+zL(0J)q#Qq`9G{^aWAv48_<oywhUDwdo9g$dc4_{aP!;rZ(MQ_Ge*B_P8O%p0*I`jJ
+zNUs&j!P!In6#Lb+qUO-K2>ZoO>`$-5^Wpc<H$M-3=ckIf1mVj<W#GR+PQDd6`4Zui
+zgIuBCd>iuKTgc1L5Py%Ds~~@Z_>Uo<CB(l#{1e3ALHzl|pGbU;e7w338O-~Mzk&Eq
+z6TcVpWh0!&-^F?DAm%se9t*mc+3LO+Ous7jGnjmV^m@`Sk$xR@c8~+W7653|HwIXJ
+zH)=5x41n}sA5kg5>BCkN4)W?F`U*%#YZ+8fkEt1G|F=Gt-`IET^EUfAYwyMT06>;y
+z#u(>Z*LBl0Ez7cP+i@Jv^L*bA!!U}XIF7sBZjvNvnr2zn@AvaO9}EUXQ4EK}(P%Ut
+zk0+B!S(el3w5qDvY&M_I7mI~>s3a>2Jwek<!>~-#wk)S!_Zkh~bwkgKd_N9?ZmX3<
+zQ5wftr_=BC@+29gX^~~aty@QHYvVkh3<l-;`gGg2YB-#YM)UDl?3X2pDKck@&Y7vH
+zmceaPb1dDf8-BwK-CE>Xv0v{7cG7C3k(0%4zvJb-<{<HlG#F;#XlrY{7ESVYIf$q0
+zooZWmHtfwu$zq(Y_5+h8uE;u5OjWTsvo+Pxxo2?S)WVt`Sw>tpySAA$YN=yoZoTi-
+z^QJxU8%5v@LwD42$B{Q_H_O<ccKoUv%zEKGX)V%7><3_y#AR7m6jM<w#%xt}IQKaB
+zH7(Tj$S`8l?3!j$tEHBe)$9FwJ-6*aqft1{&~-<yJNCRuvswE7)c30(n1$iI)mlVi
+zza)t_tSFo@T~$raElsm^-7yT$H2qpFw5+IJk8Qi#Xe5r4x^Cuq{bn=w{Xq~EVK{8H
+zMo~0ww<mF2b~@8;x9as~Nit7UasMEL#3Y%^$|?Y}m};wh6+rVfJ=BfJFjoO;NzF>F
+z`YM2(+l@iPDI9kdz#DtbNz-2i2&y2Qg{^rjTCDCzl9|l7!gZ#bs%de{)@(<2Jj3%%
+zKdgn36~*<qYj=}Ik~(STW__=pH}io%D1u@b4o9ugI2updlQJ%+ooUsrX1&=wnJ?1C
+Ehex!EiU0rr
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P3/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamB/P3/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..6b0fb11603d7c975e8fc25e7b92157fc85c3fe82
+GIT binary patch
+literal 2476
+zcmZ9KX~-*g6~@oZ{AbNfX8q5a$z+nun@q;MxiN+q(wNqzqW7u=w|)^UZdETXxS|()
+z-L)=A)qW^d+hXg!A(mF`2N98CskB}}Q1OEw1QqwH;DVf-xl|+!Pk!fl@}K8q=KP!A
+zdQk&_D;L0vucqsdSKki+K@gmYz`t_g!i6&l<PRY;kY9-^L-joJ-EWgGyqkRC2J-6*
+zr~>dG0Kl0D!d=J`2p_{dgZee(Czo6QQ{<O#M-{>SV#^;OPCiLoA5{eY`L@@`an3+~
+zJ*o`Vb13h8>&Dw2Jd<JYbYubekB}9p9#8E2oP1$Jb76+6Ld9GEGW8T*jw*xjR8$3o
+z1?9>i<&p=H83=D^b5~uw{qmUt`c=p()Dz5!;M|FG2KuWhS3ZO0$=6UNs6V1<+L;Wy
+z7tlPoA9E70_aQT2FGZDM{A5%C_%Eq<HAe>EziazD#O|N)eku&KmjBkWMV$Pe`b|A#
+z0o;c#UAlB8gLVz|FP}j3<U6P$Xt$zDpuHD+GN@mIs=)3V%JD}i$G%QE_E9{a0ec~`
+z4CA8$@LyB!@c`!l&R?nbxYP1~+MZI&|7=-q`7bRS#K~__MGzmL-rD16uR6lH0PzF#
+zercaWmO#6i`fIPF|GR!R<-+gNIqY7_v3IupFCxn@ekLkF_=mRtl-T)u+h1w<Uu{33
+z<$t%#TK)&B2--vKT%~#XD^vjnN0q?2soiHu`^<Xe$KR!W%+DZ8pxxB&b0h6DyB6mn
+z1Yg46Nx*JFX29NvD#Lh>DnR%X+T-LLGC=qn+T)~4?ESgzr?>oQ%O-L9DD|3_$O3pj
+zLlr@|uYHfsQ~zO2e)<sk+Luu!(B4G7XGc|F_aySePg8H@gUAe&SD?yp@-*_DZ(>gw
+z22Vs5ApAwUM?>uVlzeeTb5a#f`d55BpMm%yR2jq_ssiE(=2aLbluLh%%s_lun|liF
+zW1J$ZFgwMZ2+lWf&cL{ya>MIso_-cpg4w(1x$Mr<JiHro5-9IMW}v(lRfdyik?(z#
+zeDTBNi*F%+_Iy+U!tc@Z7w<rpKzs-08O&Zqe)_}KzlZ$cCs0N3zR>dfiPPJNXK(WX
+zpa%dU0K@>00zlNx&;ww{j|3u!M?z&FgA5W#z>bVF5v1dkzCV__!sPyM9#0{D?7aWK
+z-*d0K;UWMCf*^__V@#H1MNw2$wQbvVUElXP=TQ_TNs?t*p65kTlw~;@jjF1eOeS?*
+zH%&92&liiua=BcsR_pb8v)OF7+ud%r-|r8HgCGc!Brzr*57u?PV;Gic+Lq<ow(mIH
+z^CI6*IM2c`kK-aq$}Ai8dR4zaDT=x*o8fRi9xtkDIhm}c)Aek&X`1bPzB@hLpF2nA
+zi!zf`h3Tr?(G|;3ZBuhC-M0<ybRy48d@JMKJhY40DHC^;c~#G!^n<$KO&QLI(PA7g
+zt7J7v*VAk>>usBSH}CIHi^I8rAb=zavLvcZ(q*ZmFiVwfO>uR_H&ouyB2!N+J?k2|
+z-6<Tibj^`xRepC8*fqDC(3wZ>BKDSvw@UqW7HoQaoAX^i+!xVd5XX_5r9nTB%0W6F
+z<&%@atRC5l;wp--s$A0|T~Bm9GmN~`DNM68&5>nQ-R{J;Yuj!dXYRTS&s%!l%J<hn
+zu;F~m`7R9iQFMr7QBh^x&`hgiJ6+Frc^JfrrrEmg8iwELaMO$|E9rJK+s+-QaNW}L
+zM!sJK!G!ZV44WvL$MGUbmT9`mvURVw$@6W$zblIUU~o{ok>Ms*&~u`~PlsV%C4;GQ
+zTtM|zjcfXG0V6XydB;31V2!M9)wPccIE~}ZUGKPnzw(21z>f=ryD-{E@gWX8h`5x-
+zN}lP1zBwxGld<O~N!aTpMbR4$i>ew<r&ZJBc3wC|>6RmJRQc5;nAE&(!e$=L7x7}5
+YELZ7jovk;$%{Jfe`n!FxKMW541=7-?*#H0l
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P3/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamB/P3/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..caffccba3213794d0b34b42232e4f09a1ac9a8cb
+GIT binary patch
+literal 2508
+zcmZXSY3M6g8OGl;bIxp;$*gCVOeT{_GXE@NZf=Y*#5B#-UKQ=t7Aoo|xy7nid)-&`
+z%U|5}x}dF}uFyhh5mzjVic(stAeM?!MZx8R9|TdXTLndtH|MmL`XM~|J<og2yiX?A
+zzvEq(4FE6!02SckIq`Y)+<gELMbW7O{7V-uTsT#MeGHibdo3!1`XwUwzb$g|K9Q4~
+zMLxZNz5@Q&48u58fqY8j)f=ATzeo7fSEDN6e-2fJ>cfJw+XYYGDwuy=?(-RB3hd3O
+z4C)(1?mckn>O-dt`p-uuz<-3SLH%^W{x3yNHo_+}R2^zA^GEQ02IM@d24o@fs)I}*
+zdkC2Vc?Bv1a?RyC9y!&(yasa}renFs?dVf5ZxwUR3xuD2994zst@yhT*ndU%(RcB@
+z3iN}>6zDCe3`WmECBT1!_h?YhkpcK0kaeg%!Tz7|c{=nB$&X2P1ZR)ka@&Ka42)-p
+zJtw8;<NreJIe96n2HR&#|G1Y5lUL%N0L725T)A>e!1xZb0?h~TUIP3ls0z@pqN+eY
+zf#)gEmmxD49TkB8PV7JGqYvQyP3%8vN&b)ASC#xP$?Ped2+sbBs(^A2-b2B7G0rnE
+zx1xu!J%9c@zK^Hj90BhKV&3>PstS`giC*1bi}x_ON6f|F6La*NVvfF7_PLDAVDv&%
+zfcQ_c&qT2I57|eP{7<<*k^FDT`s0kMfbp>OyTb20ib|mWTT~UiOS0chILE+x9;yb$
+zQuLcG#k_Yvssi>$#kt8P+3#nvpUk5#U>_CeXK{`KeH$u+(H@mR{8Q2E<Sa5k{Cm;s
+zq%Ao3i`>_g{71>Q;LhLW|LmFg933VRDuLkpm@7c;!g&gli=xM~u9f+>Fjrx6QS9A&
+zSpMI>h^#>Kc5yzwSM0BS1et>N8dL@+&lS0MFYe2re`EsjuVkMFa{|H7MXs!bFI0z<
+z-s3sm&p_FsYM`9KIUNR>*t7FPWD3fw<UQAk9+vDotK=S6MNjMHs0^Cxh2QxkstU8$
+zi}!NvUBZv=mc8DOOhJ1iDua_3i9GnS$dxN1SKcY|**WwT2=2uD)F<-6>!kk;>E9;K
+z&E6vK`#h=&gAWPrTopWfcK`r603-m=0e~(5q|(C-fC2>-R8T;XjNi~@N0$ISI_Qcy
+z71$Gw0@`uve~t?J(RuPI{H{vp$v6N1({H-*=F0#;2vHP;Qpy<9G)>oa*L8j055tgi
+zo+L?@WqF<#MNyVzRaL{`u&(Rzcs!j>o2Hr1=ZnQ+xm>PRtMz)l*=)Ak?QXZ*@Arqp
+zfe@mqDy8grv1ytu%W`bnbsXPyL(k(ukc45zc^=0_nwD8s<@vDNt$V$3Sx&2}84Tv5
+z(W0)G<MC=TS<hyhrrFNtyEA9@XU~fJ6-HHEqo&SUrsi0>Ya6~}hOWiERub4*=;XXz
+z#BP~-Rpt-#pzem_UNkLvQ^oT^vKXbyI$Mo9>q)+ub+=8ioA>r-%EQ?{A)qRRsftcj
+zlc_C@Iy!R=%{R5s(s|2BY%_DryloY3tMu&3w}*jKhwX9XPPyB}-aPRaX|T+KRVQ5M
+z(Wc9{1>g1JeVH8kX`1+XC+ZbR)$fdk#rUK@n+{z~^EEBhb#54mX=bLGTUOC(m9|~k
+z_Rw+ac6;o)Q`c=gZ|?hxAXo;$Dh$_AwBdZq`7Vz4NpeV2MbnvS8Mf1My><}#JdV=L
+zFkI90Eh}ubxNRqnleOEq>lU6@`hFDz!!WF)Xw3OEj+-Qzr|BZgmYvQj&)41VrYN?(
+z-mWb7{r*93CzhW%QP)e#urr8@I_pogV*x$X4Q`mn0#<Idik5vW;0&F1-FA-!yvFnA
+zesC-huEJ;?@neB_7bp89J)}_p30FI*R^(>CXAdj)WE6y17I(W@S#}45vaSb{N!>Js
+wTa;c|`PDEO)?q!4##26R;%1)A7wKY|Emxh@I$v+Pn{Bb(^>+Jmf9N0n3v*Yx;{X5v
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P3/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamB/P3/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c61225f930d7875e443e0115f62d9d8fe33273e
+GIT binary patch
+literal 2444
+zcmZ9KX~-*Q701uaJkM;I$*j+;nM@|hyjjNF+!$kwX-u_h(Owr&@td?*wd!@nr6}U-
+zzDv<+LF!5u7ZgDhEBc|Rh*%W$Dt=J>;0Hm)y(+jMCudq0hT+HW{LegdPBPcM>gLNj
+z06cI5Tz@s)zrXq(00_hITn6!3qyqe1NCy1*NDlSWDfhlYx%4K=r5h-pT|!DAz6Aj1
+zGDvr}eYa5G?8TI)SK9o;lvl4s%HVyv^|zC!A0VHdlZ#K1^Y<ee@RuPu)K8(@{o+lx
+z-*?Voa4ot7;(O>S)DI<he@eNurMfgnYEX+dzjEo)rE><-bCDdR$0Ajbmef~e)R*3e
+z&Omw=l7n>B<&RxCSHZXn`!$$Nuulf}6If?pypZ~uCr~|o4^n~I&E(<N$k|(w4A_lG
+z4&%olB@jQy=T)c|=m6q3=o-{6x%UTrj|Kz1^}n=klc&GE@z!sgbI>0~^G!>vOW=K<
+z=9@knslx8jR8PN(ltKRxQi17Ps4jj$b@q9xv-ctyuxBDUj86m*zodD`1FQqMf2MiI
+zo!0-=&Zo5g_ttsqe`-A@Pk)V+LB1Q$VW2-5a}LIdD(JiRcYg@>NsxS-zAycK=n70<
+zO7-ZQbPoG6)!7@64A^BPhw&4U0MYN-`KRRWU)%ZB*8kDYC$;|1*0t9EhLl0Sx2^Z6
+zp8WzT!QjV81>ASG``kqPn2$%Qps#43`HK3Jdubo*qx9VLbx0Y)&yceZA{nq(AUTW=
+zNC~1J(H>_P(E*}g(H>`Aa{rI*d`9c{w{DSV_qX58!`tts!ny?hcabtkw_!hn>Gd@C
+zBOgV1b`RzHZAb;CuOyE?Lax38$v}M`lEc~KD0jbr^KlqF0$qaWXYKqAx%(5!<u%ob
+z8l3eX$Z<{v^2?DN<ULXa`2zN9Fifd0`yo05`8n-**U<dtHMHmaw5JU29kieMA|!|A
+zI(%M+><**?^EZ-5caf`aMlw)eg5+@aB+C8IQ7*rma{1Mi&!2&mAo@D}zw*c1zSmRV
+z`~{R}-)ZwNQ9isCDTDv1*55{+-A+D#O#lEn00;m`03ZW^sI6fJz)qI}GRP-GGT^{Z
+zHFk2WDW{7+=rX9F{Ff`Bf$~57>_Pv}dH?^ur#<zC%K#urk}S)NG0wTFs+y)bj^lY=
+z5ClSqIF8da&GWn{in1)Lsv3<(bzM&;li6(6G|ghMST2{V)oQ(7Z#J9lcDvi{_WS+e
+za5x^1k|ZgL!WcgtY#2tzG;ParY}<33z;%W1$3c(^kw;OHBxRabc|Pj(>VAJxmb0pA
+zhQq~pysYchWU`)4H}m<nX?Ban{=$XB#fx;l%$cI8%+PqpP;FClEZwt>z%hl}iG3>#
+z>|At<$SD)IO1)9;*S%oU4`-!ls%SBcm*Zqrr|U_!ndaMhZ`Tz2MgMT2JYF0~5-767
+z6<K47!Ih56Y>hj*>KSTaYNDgZmXX><-ZcxSQ@U2=StH-BgYG1BX2NMAcM*Hb#9yWU
+zItw;=xb2BuA@=>~P{zkWlEhw~h5aI~2HAL2OwI=L*~n2<PgMg=6S^K7Mrs(jX%?MM
+zX<3zJjcmK_b|;QAbDYL?7oNBD{gv;pgJ2VeTOoEr?4#%q$Hyd*RgD{_ZrL5j?fQWy
+zqA*Ey-7yT$G=ok@SXOM?X}6m@PT{(x=T*Kx3W7QeCqm4ksEOl6k}T77m1XNZ-}HLh
+zqS*EO`?5R?21l(Mn_g;%JvT0cY#0@FI+&`b1++lZg>IY{Fmtn0bga_?_Q>wmUFWob
+z+qmAs^G^!|>mb~O;<P}tkK#j|9Fx$8SSVSd7P&F#TcgT38~Z_;M!jBImc8Mytn1-)
+zS~pGM6s22MUN!PZbx=>j$xO_es9D5|WwKnQt97>C<eP18yDN74{{B!Nj)UXB0kqYl
+A+W-In
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P4/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamB/P4/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e9421038575cd82a7afddf041592185be8653b1
+GIT binary patch
+literal 2596
+zcmbW2YpCqh6~|Y0cJ^d4NhZncWHOmd%*oA(Ik|JwaXJojr=xSlN);<utkg%Vy;4Ep
+zez^GIYHh3I3q<hor4)(}6t%RXR6$!TD%jGNf?@?9DEgsVAJo=D>syPg+56mHANavJ
+z%=w-F`meqATFFk%i3cv)rvpF}02+Xw@9zP)VGqC)d;YT4u%h6f4*)9-Hot*Xz<(4;
+zK)V~Mf_4B&LHRaPgRLb}0rx>90p$*)3d$8o3R`=n|EJYzb%?)lgN)y|fB$}r-z3-l
+zNUXC?M{2O^>oV^VBmw1DSVx78t5GvJ>MO$U{YLsfMXI2zur3AbEX>zn*FyNc+l0S$
+zt<e7cLTi^GDbVjCHOS{k0RI`J0`!?M3|9;`2O{pij9LSw67h}g`0J=CDBqNRCVgM7
+zTl)+)BB}o+^S>qY4;T5V^n0&}{q;YTWx1lDpCJ6L!!b@E{5evE@*<p9gWbnCj<Zt1
+z{~?mX<`2Yr|4ETgA3|!7??M9bH$=VM5!!iU-|f$?7^HYqRsha>pVDtjZAt$>QhP#&
+zFJe6f^uNk}j}i6D!_X%X{sO5&d6npQzFYLmuM_>|-$7pizTNMyQEQMNi3H%U%6?ly
+zJO7pYt5W~(Q~Cp`HR*5nYhWFK@E;ggKz|yw26`_0?IH<;x1g_r{u6PYw$7COUMBn9
+zC)V@lkOb&&ks9PB5`e!c>g7ym=N;M4w*F9RMfx8}O{IQU>IT;Nf_~%A@3%Tn^c%>2
+zi?gw=0>NWQ0`xAV2Kh+r$Nwh#wS_*|FTOVLJiIUa+177KZA$;&pVZ+?SWf}{ad{q2
+z5%tR$^Z$Q+%WLHMJwn8Tn~^H8A0sKyGmskO#~}fNr;rNJKZ|-rAmZK&s5KxvMLbJn
+z{O_nKkmIHQRq4CZ|EJVFsb7=%$IAR#_^I@x=P^$K{f~04(}Z7bV4OhsGo%XT<?@^#
+zjhaFr=O|7R>x18ke0HbEXIF|mat>01Y7bHYPv(((L>{?N<W;9i|M%kkN^TW?cBza%
+zfcuk!ak7q6u)l}C2KCou-or=&<d@?8nq7dJ!O^wwqkE-)BT@x&v3MTrbH)3$K34eA
+z^}?^N#|z&F0K74Weldm~009jssO#Sv5P-E(fdT=#{+oab<lqnHe!0kJD}Q$PQ%>HC
+z&oUu|Qpy<9b=@!w(==_{b{xm^JkEI#1YsCPQ545<k|b%GW?7c!c~KN)Syojw91iQc
+z9*suh@pv+sOsCV?Y&M_I7mLMmiT^7Vg{Z3Bq0um!P17)J({wD$Yqz=U2A&sk9{GOU
+z?IvNEMp4%9=Yv6!BxRabSvK6Uqu$&c6~(wLCtF+7ojYg4;k>RFqY>68ib7SwsH!t+
+zG&HlxY@^|rx@R?c+X&oN=$R3>V&6`>?KE_<$j$p+G3b;DuTp=Q1@(^ZXfqray-68O
+zxB9c4@q9Q~)X8#`uImFO3R8(rRYOxvM(u{?=*(*}ZZv|H9-7U_GGg0E+O5<vGuO&J
+ztLWGzZ&$uE4BWcwjzVwT>r5g(?ekge&j-OG=`Pc7eOrJk3L`{URYO%xN^MPZ81oq8
+zjYgpBVY3+-Mr;^KtCgB&W?8vq6}DZr+m+)CUAK1Kk>`y&oeAet&S$<q4}wLvy9}|u
+zqTn4?RYs|<X$E6vqhag1(`<T%!CS4sG(*dZY&&kZ6URwiH}kx_(<wMFeZLBVVYgd{
+z;i%UeN71C;pT_ZQFqkLFB2Dr70|A99gb{T;05z#*YivD0gE#a*Z-z}{JwPjInW<^5
+z2e1pfUACRdan}QQBd;^=@bv)x%n#;4chL=(>+7QsN+?sAPIW^wOlH~*+tD4b>2ZSx
+ztspeR$ckb+PTEQ8q?w!LUS4#Hl9!cV4TE9btw-T#+#64#$+SP6#k2WfzDO3!bontL
+Cb86rK
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P4/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamB/P4/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e9421038575cd82a7afddf041592185be8653b1
+GIT binary patch
+literal 2596
+zcmbW2YpCqh6~|Y0cJ^d4NhZncWHOmd%*oA(Ik|JwaXJojr=xSlN);<utkg%Vy;4Ep
+zez^GIYHh3I3q<hor4)(}6t%RXR6$!TD%jGNf?@?9DEgsVAJo=D>syPg+56mHANavJ
+z%=w-F`meqATFFk%i3cv)rvpF}02+Xw@9zP)VGqC)d;YT4u%h6f4*)9-Hot*Xz<(4;
+zK)V~Mf_4B&LHRaPgRLb}0rx>90p$*)3d$8o3R`=n|EJYzb%?)lgN)y|fB$}r-z3-l
+zNUXC?M{2O^>oV^VBmw1DSVx78t5GvJ>MO$U{YLsfMXI2zur3AbEX>zn*FyNc+l0S$
+zt<e7cLTi^GDbVjCHOS{k0RI`J0`!?M3|9;`2O{pij9LSw67h}g`0J=CDBqNRCVgM7
+zTl)+)BB}o+^S>qY4;T5V^n0&}{q;YTWx1lDpCJ6L!!b@E{5evE@*<p9gWbnCj<Zt1
+z{~?mX<`2Yr|4ETgA3|!7??M9bH$=VM5!!iU-|f$?7^HYqRsha>pVDtjZAt$>QhP#&
+zFJe6f^uNk}j}i6D!_X%X{sO5&d6npQzFYLmuM_>|-$7pizTNMyQEQMNi3H%U%6?ly
+zJO7pYt5W~(Q~Cp`HR*5nYhWFK@E;ggKz|yw26`_0?IH<;x1g_r{u6PYw$7COUMBn9
+zC)V@lkOb&&ks9PB5`e!c>g7ym=N;M4w*F9RMfx8}O{IQU>IT;Nf_~%A@3%Tn^c%>2
+zi?gw=0>NWQ0`xAV2Kh+r$Nwh#wS_*|FTOVLJiIUa+177KZA$;&pVZ+?SWf}{ad{q2
+z5%tR$^Z$Q+%WLHMJwn8Tn~^H8A0sKyGmskO#~}fNr;rNJKZ|-rAmZK&s5KxvMLbJn
+z{O_nKkmIHQRq4CZ|EJVFsb7=%$IAR#_^I@x=P^$K{f~04(}Z7bV4OhsGo%XT<?@^#
+zjhaFr=O|7R>x18ke0HbEXIF|mat>01Y7bHYPv(((L>{?N<W;9i|M%kkN^TW?cBza%
+zfcuk!ak7q6u)l}C2KCou-or=&<d@?8nq7dJ!O^wwqkE-)BT@x&v3MTrbH)3$K34eA
+z^}?^N#|z&F0K74Weldm~009jssO#Sv5P-E(fdT=#{+oab<lqnHe!0kJD}Q$PQ%>HC
+z&oUu|Qpy<9b=@!w(==_{b{xm^JkEI#1YsCPQ545<k|b%GW?7c!c~KN)Syojw91iQc
+z9*suh@pv+sOsCV?Y&M_I7mLMmiT^7Vg{Z3Bq0um!P17)J({wD$Yqz=U2A&sk9{GOU
+z?IvNEMp4%9=Yv6!BxRabSvK6Uqu$&c6~(wLCtF+7ojYg4;k>RFqY>68ib7SwsH!t+
+zG&HlxY@^|rx@R?c+X&oN=$R3>V&6`>?KE_<$j$p+G3b;DuTp=Q1@(^ZXfqray-68O
+zxB9c4@q9Q~)X8#`uImFO3R8(rRYOxvM(u{?=*(*}ZZv|H9-7U_GGg0E+O5<vGuO&J
+ztLWGzZ&$uE4BWcwjzVwT>r5g(?ekge&j-OG=`Pc7eOrJk3L`{URYO%xN^MPZ81oq8
+zjYgpBVY3+-Mr;^KtCgB&W?8vq6}DZr+m+)CUAK1Kk>`y&oeAet&S$<q4}wLvy9}|u
+zqTn4?RYs|<X$E6vqhag1(`<T%!CS4sG(*dZY&&kZ6URwiH}kx_(<wMFeZLBVVYgd{
+z;i%UeN71C;pT_ZQFqkLFB2Dr70|A99gb{T;05z#*YivD0gE#a*Z-z}{JwPjInW<^5
+z2e1pfUACRdan}QQBd;^=@bv)x%n#;4chL=(>+7QsN+?sAPIW^wOlH~*+tD4b>2ZSx
+ztspeR$ckb+PTEQ8q?w!LUS4#Hl9!cV4TE9btw-T#+#64#$+SP6#k2WfzDO3!bontL
+Cb86rK
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P4/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamB/P4/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..f8898d0103f98668125c7fa507a3623e3ae1df5b
+GIT binary patch
+literal 2596
+zcmbW2YpCNy6vs~{lj$@~(<GgwX>J>{+1{Aj?bcdr?bd3qsQ6(~7S{KBMG$2_>-xgF
+zDvB=_L<I4HvMMTyeh@`bK}AJT)&*Tr^n-74eSq&LayoNyxd?){T>kx^^UIn4Ow)AZ
+zh1<4r04M@L0r2naWq=*a0K1l7n|qj1@XzO*&kR^R1^{Ln_%EOmFdjkG!MFjHf_A**
+z)=VYmJ}o)zKFMiUDQ?Ru?v+*C4#l0KxI@ru;6AUoJ5hDeE|pwSaZ5+7;vSORn(J^5
+zgToGx{rZ!r1hiXaUz=f{LitR&-uj8`*YB16rJJPppOD_T1(gClUGl9ldH{b9ss?mV
+z7=|+ji;J@Eej@#vrt)7Z@2~Qa^50;ef;K@lK-*vPiR#xsLrw$!lH~Y_j^oT2EbWJN
+z0^#kbI^^4Az70oUUkCqUR0@md%Ip2zlBdtAeXK_hAoj}jTA}pL-mN>|oiRx8R+#}f
+zzpnB>DQ~F$_sV<HhaaM9z~54NkCS=xmAnsNUx)k}nPa>`<`p-~yseYu^<p=A0`xJJ
+z_h30+e6I4Aq<4N$>+8z@r99rznE!X>iSjFXO`HP|eue93z~4bNfVWT?<TdOQ2=B)0
+zbl{g`4hl=BVP6MvB`Ss1R_tpa-a}7-KD8?Ew<<4F>;J6stoT2a*Hr({Re66=zVIJ;
+zEB~Iit?~vcZ+4c<8@z!^fIh79_T>8FBbC=yc~<h`V*}6gH<f3_|ERpB`rj!pqz^wv
+z)quZ=b1Cr6>U<km|L1)3>t&7&2g-VI7pe~IGE@rmJeBik^Z>!zs2b2$W!@~1b?*b|
+z(-r@z@~-NCt$bbiFVGu6y0V_Ek@e_(R1NscSf{`@%G~WGtP==tL)9VQE_00!M^7O*
+zRr+isuMeJ)JiA}=>}tu8b0n7@D>-kM<jA9vBNr*|1jQ{Y?nTAjqqrLtcY)##QrzpS
+zxGNNQhUD6ZD(*SOJ&39UxmI%NCgd0#-j!VRxZ>_m+$GqjV4f`Jb&r(&Xs7JAx8p(L
+zLj^yGegA6!kj{T^2pH-`!2tY%QqY0SUsSzc@mQ7J|5Mp_vOb>!`>c*B2yEW81;5LL
+z5K1XyjB{?9re#^SZ99(Rd7cm=2!b#SqbO=L8gU#aNs^{%tJTV~EYI_HyWQz@y4`NC
+z*X#HDgTY`p9F9h#@pwF$Or}%(t<*H4>uQBU!7LUn)3hziDVM!UMYwL@d7%)I?>B0-
+zI1H00N*5Md&1M$Id6Kl#w6k_?cX6?oW&J!KEG-S!ts8YZ<8F7->*0K&X;deS>YP!t
+zU|2<Fn+3<>Ub!eLX5f}W&x%C3;oEVol7vngxvd2+YgY4Ev=hIR2Hmx_-eTC#>VrHQ
+zE-j4KHO8Ihq#I9r_)sMpP@*xNaH^YzZZT>X42LtX$b?x4N<6fRQQ2(RW?U&Hj+MIQ
+zmRHWIb}lMy-{}Nyx90XjuV1eYA~9SLqlQ0j29vlpP4IRh094Z$Azar@UAHK;4Z~r~
+zV@wnZ0q0?{7@20nG~-e!v8=RQZk5ZKZReFr+i^Os+jZTZ=k=@Afe=F>M!r7|f=R75
+z4ROAv;U}!?j8bkGCSz8iU~}#ii=JtUQYo;kuw0I8yHTmcj+3}<>UphdH4`HD{dN#^
+zYPD_{_UiS16b%*@hK<Ik*&N65BuVi6fq+Ie!iYZK0JW%L8*ILTf++BS7sH}C-#{rY
+zS&3DiZ@|v%N?vi=jyvCg*Ym3Vs+e!UANj#Js7-3&bbdY>p@cG>amr1@w3uZVY==8u
+z(G#W!N<nCaQ8{YZjkppgPLjH5%WGxTEEjp(Z+C)Dx7O{2y?(tvhz7%j;ixehH^-BB
+IGEJs`1D|YE%>V!Z
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P7/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamB/P7/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..660ab103da35d2aac571039046ff96f83d495268
+GIT binary patch
+literal 1908
+zcmZWoORMBW82##zXD8_-T}i6b>6ppw8*_7G8=IzS+LpfRh{*W3FfPQM8x>~8H{$~t
+z?hjFMF+TBe!G((8bK$7Caib!LA|kjE7b4<Ds;dMU3B}2&@6`Fumm;UmKXFzEfPWW2
+zaUj?6!36-gbm`I&hUj^L1hfkRDQGtrMRBCT?o4n5(Z>LAgaN%SkN`R_b?8p1JE3&J
+zr%LyN(mkMbw{~53q``^i`1tq;LGXb<4Cq-=CxGr%x|2$GwLk>Jw*_LbUKM%*=uv?b
+z(E8xuK=@rL>I6n-1X8eWIXpZ((qL~c{18N+%RcmF*@r$X`_MaN?#Wex14LhQ&W|)G
+zb|nvfS3DBu0fHYDPemVq;kR-=^NiZRLU07bH|6|$Tcp6R7kUlqR`?)bU&%T>7WoO#
+zCq-Tg^aeT4q>%mDFUpro?*Dc6;x{56k$L>T71v}Q{=L#CG6(-m_Ay@)NWgkXAO-XG
+z%kq3Fb@UyT=P{M%I+dqZd45y=BbDb*)!$Ni{!rXdd45v*O!y<<AIU!EYXS+__Y0(8
+zo>qCT5xxlG4}~8F`kded=zRhy(3{kKb+Ui_tMcEGJp5VlSmp_TP<$x!q~FQD<~g;0
+zLU07>y8<yZ7iAuPO6A!Tz8K=S1QO7n7Dz$ATjr>if+L9Eljre^0tw&;r4HXFb>+U)
+zg`X(h8%p=M(jCZtWiE0f2)~f?<5xtT0DeU2u2s59AcFLLff(#(gq{F?N+1P%qrA6r
+zD(VDA=LAx)?~?yTvlszDc-azr6g2e^&;V~AvfY*Mcw7DdyU_gi?CHaM&H@0&m{O|i
+zx@nrWZ99(Rd7kh4VHh&T;yC7<r)ipHS)S)bQIuslnM|sxs_VLGnzn7HQ!&GAHk;4q
+zi^XEOT&`BD^?JS8YybcuOo-}W7`A0Ow(U8N@48{X&w?NhL(W(lMOl*MoEK?Yjz*L5
+zxXSaoD4MctcXp<`yIoby>UzGnx7gobw(V*<U3Z=E#|Tk^bxKT~+J@#>x@Q}{V}`E9
+z`gR=jc<7|e%_1*P`UUsPG?<LSYCNcO))Y}&#?zgo+vT%rIIq*i-e|d>t=jQ=ns2&d
+z>kkwoonVs^TO*E6Jwx+NJ+yRY8*$I%j+MH0=Gl3_SNKjDxRcPW242njP2{(6FinDv
+zhqK{ep0dS=EwgAfj@NmzDY)<lpa|(0n}pbeIFx#t=IeT>>&!4>)8v+w+ID8!d9PPE
+zPU*T6*R4FS?)MwtZ-ZbO1YH=;27@_c3&xgFw2I?(l5Du}M@ZZ-Av&d|rrEmg7=~w>
+zzGa2B&3e7qak%TIo|pCex$hT2P=?`TFsK--qo|4FHc6(Ocf;W<P3NQ0BFmQJ@hZ>P
+zMIpXFU_caM9h2<<)S;TE>DvJeW|*;Qam(Hg(93&H;kerYyvpm>eZTR8?EqmH4rT+k
+z9Uxjp@hVQ%3EynL55g2vo#-YtZOwLc$1^<N^g}CTHj8^PcX;ZinV04Lyzq-MC@0~h
+k8dNo_o2Y5ycA88(-pz)yc{*Q=7Rzk88n4#*dQ)uv0Z^)1{{R30
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P7/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamB/P7/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..660ab103da35d2aac571039046ff96f83d495268
+GIT binary patch
+literal 1908
+zcmZWoORMBW82##zXD8_-T}i6b>6ppw8*_7G8=IzS+LpfRh{*W3FfPQM8x>~8H{$~t
+z?hjFMF+TBe!G((8bK$7Caib!LA|kjE7b4<Ds;dMU3B}2&@6`Fumm;UmKXFzEfPWW2
+zaUj?6!36-gbm`I&hUj^L1hfkRDQGtrMRBCT?o4n5(Z>LAgaN%SkN`R_b?8p1JE3&J
+zr%LyN(mkMbw{~53q``^i`1tq;LGXb<4Cq-=CxGr%x|2$GwLk>Jw*_LbUKM%*=uv?b
+z(E8xuK=@rL>I6n-1X8eWIXpZ((qL~c{18N+%RcmF*@r$X`_MaN?#Wex14LhQ&W|)G
+zb|nvfS3DBu0fHYDPemVq;kR-=^NiZRLU07bH|6|$Tcp6R7kUlqR`?)bU&%T>7WoO#
+zCq-Tg^aeT4q>%mDFUpro?*Dc6;x{56k$L>T71v}Q{=L#CG6(-m_Ay@)NWgkXAO-XG
+z%kq3Fb@UyT=P{M%I+dqZd45y=BbDb*)!$Ni{!rXdd45v*O!y<<AIU!EYXS+__Y0(8
+zo>qCT5xxlG4}~8F`kded=zRhy(3{kKb+Ui_tMcEGJp5VlSmp_TP<$x!q~FQD<~g;0
+zLU07>y8<yZ7iAuPO6A!Tz8K=S1QO7n7Dz$ATjr>if+L9Eljre^0tw&;r4HXFb>+U)
+zg`X(h8%p=M(jCZtWiE0f2)~f?<5xtT0DeU2u2s59AcFLLff(#(gq{F?N+1P%qrA6r
+zD(VDA=LAx)?~?yTvlszDc-azr6g2e^&;V~AvfY*Mcw7DdyU_gi?CHaM&H@0&m{O|i
+zx@nrWZ99(Rd7kh4VHh&T;yC7<r)ipHS)S)bQIuslnM|sxs_VLGnzn7HQ!&GAHk;4q
+zi^XEOT&`BD^?JS8YybcuOo-}W7`A0Ow(U8N@48{X&w?NhL(W(lMOl*MoEK?Yjz*L5
+zxXSaoD4MctcXp<`yIoby>UzGnx7gobw(V*<U3Z=E#|Tk^bxKT~+J@#>x@Q}{V}`E9
+z`gR=jc<7|e%_1*P`UUsPG?<LSYCNcO))Y}&#?zgo+vT%rIIq*i-e|d>t=jQ=ns2&d
+z>kkwoonVs^TO*E6Jwx+NJ+yRY8*$I%j+MH0=Gl3_SNKjDxRcPW242njP2{(6FinDv
+zhqK{ep0dS=EwgAfj@NmzDY)<lpa|(0n}pbeIFx#t=IeT>>&!4>)8v+w+ID8!d9PPE
+zPU*T6*R4FS?)MwtZ-ZbO1YH=;27@_c3&xgFw2I?(l5Du}M@ZZ-Av&d|rrEmg7=~w>
+zzGa2B&3e7qak%TIo|pCex$hT2P=?`TFsK--qo|4FHc6(Ocf;W<P3NQ0BFmQJ@hZ>P
+zMIpXFU_caM9h2<<)S;TE>DvJeW|*;Qam(Hg(93&H;kerYyvpm>eZTR8?EqmH4rT+k
+z9Uxjp@hVQ%3EynL55g2vo#-YtZOwLc$1^<N^g}CTHj8^PcX;ZinV04Lyzq-MC@0~h
+k8dNo_o2Y5ycA88(-pz)yc{*Q=7Rzk88n4#*dQ)uv0Z^)1{{R30
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P7/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamB/P7/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..660ab103da35d2aac571039046ff96f83d495268
+GIT binary patch
+literal 1908
+zcmZWoORMBW82##zXD8_-T}i6b>6ppw8*_7G8=IzS+LpfRh{*W3FfPQM8x>~8H{$~t
+z?hjFMF+TBe!G((8bK$7Caib!LA|kjE7b4<Ds;dMU3B}2&@6`Fumm;UmKXFzEfPWW2
+zaUj?6!36-gbm`I&hUj^L1hfkRDQGtrMRBCT?o4n5(Z>LAgaN%SkN`R_b?8p1JE3&J
+zr%LyN(mkMbw{~53q``^i`1tq;LGXb<4Cq-=CxGr%x|2$GwLk>Jw*_LbUKM%*=uv?b
+z(E8xuK=@rL>I6n-1X8eWIXpZ((qL~c{18N+%RcmF*@r$X`_MaN?#Wex14LhQ&W|)G
+zb|nvfS3DBu0fHYDPemVq;kR-=^NiZRLU07bH|6|$Tcp6R7kUlqR`?)bU&%T>7WoO#
+zCq-Tg^aeT4q>%mDFUpro?*Dc6;x{56k$L>T71v}Q{=L#CG6(-m_Ay@)NWgkXAO-XG
+z%kq3Fb@UyT=P{M%I+dqZd45y=BbDb*)!$Ni{!rXdd45v*O!y<<AIU!EYXS+__Y0(8
+zo>qCT5xxlG4}~8F`kded=zRhy(3{kKb+Ui_tMcEGJp5VlSmp_TP<$x!q~FQD<~g;0
+zLU07>y8<yZ7iAuPO6A!Tz8K=S1QO7n7Dz$ATjr>if+L9Eljre^0tw&;r4HXFb>+U)
+zg`X(h8%p=M(jCZtWiE0f2)~f?<5xtT0DeU2u2s59AcFLLff(#(gq{F?N+1P%qrA6r
+zD(VDA=LAx)?~?yTvlszDc-azr6g2e^&;V~AvfY*Mcw7DdyU_gi?CHaM&H@0&m{O|i
+zx@nrWZ99(Rd7kh4VHh&T;yC7<r)ipHS)S)bQIuslnM|sxs_VLGnzn7HQ!&GAHk;4q
+zi^XEOT&`BD^?JS8YybcuOo-}W7`A0Ow(U8N@48{X&w?NhL(W(lMOl*MoEK?Yjz*L5
+zxXSaoD4MctcXp<`yIoby>UzGnx7gobw(V*<U3Z=E#|Tk^bxKT~+J@#>x@Q}{V}`E9
+z`gR=jc<7|e%_1*P`UUsPG?<LSYCNcO))Y}&#?zgo+vT%rIIq*i-e|d>t=jQ=ns2&d
+z>kkwoonVs^TO*E6Jwx+NJ+yRY8*$I%j+MH0=Gl3_SNKjDxRcPW242njP2{(6FinDv
+zhqK{ep0dS=EwgAfj@NmzDY)<lpa|(0n}pbeIFx#t=IeT>>&!4>)8v+w+ID8!d9PPE
+zPU*T6*R4FS?)MwtZ-ZbO1YH=;27@_c3&xgFw2I?(l5Du}M@ZZ-Av&d|rrEmg7=~w>
+zzGa2B&3e7qak%TIo|pCex$hT2P=?`TFsK--qo|4FHc6(Ocf;W<P3NQ0BFmQJ@hZ>P
+zMIpXFU_caM9h2<<)S;TE>DvJeW|*;Qam(Hg(93&H;kerYyvpm>eZTR8?EqmH4rT+k
+z9Uxjp@hVQ%3EynL55g2vo#-YtZOwLc$1^<N^g}CTHj8^PcX;ZinV04Lyzq-MC@0~h
+k8dNo_o2Y5ycA88(-pz)yc{*Q=7Rzk88n4#*dQ)uv0Z^)1{{R30
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P8/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamB/P8/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..b92880cd58883794e24cd909340ea7317dddac8d
+GIT binary patch
+literal 2420
+zcmZvaS;*s57>2)`oSdGdNt&cdnx<*YpUEHdcWSM*lv)cNP(&RRaX|zxW<U^h+;to`
+z{8dCz1kq6xH$?Hu3lW(M_g!xUFTD|W#eHAE1^IH$xM53p`o2$k&Ue~u-@RuS2LQYp
+zfUh0f#P#O3eE{G%&L)B2W~2(*ZX|{ElaUGpPYSQxCA@N-@M}ATcVCnKR_V_be&aOh
+zAD8|<;n%JZefK%p-zfWwMDE@p^QPcoXNx|#U1aS7B!%_UkqQJaA~nz^NCxZcNPyr&
+z(JQiF>x<s~lyknRfigfcSPS;|ND9i4@_Pp(8LY*^ci)qKDgA-c*HobU@~(&9+N97t
+zMtFTH{6_5wbZ^0|LbV5}K=2Hb0KG@_^fDxc;tV7}@D5S~dJvL95sBXU0{3B%IWm7M
+z&XIAMf0Evk`Kuj!pWmdwr?U4%-~AYS6|#CB4Wc3T45|Z=3Ur@F65!V(RjAGvz5j~n
+z>0_e*YwlAq1NfgHHJ~^k&RrA0`9bdA6!$rQ$hlRSf0f>l`TKw8=yS{z^yATM!1vGF
+z!K^^^1d;&14f#LwJ|ud24U$4}EE2%~8mR%TkPM2p=$)VC{!HfI<h+W^zf0ec`4^d6
+zB1a#Hd5xnmYrqddGN=-y0?`Xd0{j7_3e{Dj58n_yy;Jn`VkCv)L?l4?K2ifZMlvXR
+zqIW)%``a>qC+F2={!w~!f0ob1O!mI$<8S11aS3J(q7CHVbH|TjCctk(s!-MU5eV-W
+znO%vbP@aiYAbcIE0h=Qklv|Jh;oG7oTScFTqW3<+xiuh%iuv<Y_Fp0?ki(H0kP(tW
+z-W5K6SNbFV<JT}N5Wgz^kLGsajTw@`pgtdg_*%>=R5b~NkBH39LsBS@Ln;tHg(N`k
+z7M@%xe13}X-b>OyDE(Q&4~~|8pY(f$&#xAJ{H*M6ko|=s$M?#7x!~d)9{^$i=m0<{
+zFZ_%hIsg?YP*6by0!mH%j2#718&bcq6PL)sVfX)8+>2}dbG`rWchU(vcL4w)gi^{F
+z<D46YVVb6G<Fn~`p6~l%7)DVP$8nM*X_{tPmgjj<6lGafRW%q4hQr}#G#Zb`lgVT{
+zoz7;n`Fy@uESAgVYPA9YMIovxcW5*WT{jKGHciK}yjIJ1-O%$Q-;aYJ>2%U4%HlZh
+z^@@JKOw%gM26;Z*vSqZsJ}%2iRZTZGW?Q$;hr`8av>cCdeWEB-C5)<^QKO-mI<t+2
+zV{*^Z{gx5B&B!xj-%0{I?X<GU$z!+Zd1b#{rT!obhIu&J(iyKuld?Ol;@L)TzBO44
+z`^!<f8fW$TK#9Us!l`O#s>!I`&>YS@o%u#1Z1Tv|W6MZvBW*P^$IM-;@T{_JSAJ^{
+zIK$8#b=+~}O}g!A?9Y1sJP8*4aG7>iS%m8YP(@*ca8)%_)uhzcG>0*dF~89WIgfNb
+zHjKnD(q=O=&D^pI%PMWVYPANAGj!dN>yABd(r!<Ef9Cu1AXtRqveQ{bxW1y`Kdh>Z
+zQm$zRV`igabMEN6XBd978JcEfS+Q*=tybzdnd|1BSG3!u?^i)E2*Y8gGm4^dw>ydB
+zX|Fd+l6k+sNYiDO;qQ;nE>#F4YJC7|Qq9&_eSn7F;33x|-KY=HOq*tATJ-_!(r#5P
+zXW+Q?0lcx-p0xe?0Kq&67hz}FiB|RRqYz3cQyHh+&<vBAcEfhK<LRDn_+c}Q%qX_v
+x#7@#ynmJkS=7m?3?XvQ#K`<DG!%=56j>ePjWExLrz1cjOFZzpRx?E+eKLOFzPwW5y
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P8/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamB/P8/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..b92880cd58883794e24cd909340ea7317dddac8d
+GIT binary patch
+literal 2420
+zcmZvaS;*s57>2)`oSdGdNt&cdnx<*YpUEHdcWSM*lv)cNP(&RRaX|zxW<U^h+;to`
+z{8dCz1kq6xH$?Hu3lW(M_g!xUFTD|W#eHAE1^IH$xM53p`o2$k&Ue~u-@RuS2LQYp
+zfUh0f#P#O3eE{G%&L)B2W~2(*ZX|{ElaUGpPYSQxCA@N-@M}ATcVCnKR_V_be&aOh
+zAD8|<;n%JZefK%p-zfWwMDE@p^QPcoXNx|#U1aS7B!%_UkqQJaA~nz^NCxZcNPyr&
+z(JQiF>x<s~lyknRfigfcSPS;|ND9i4@_Pp(8LY*^ci)qKDgA-c*HobU@~(&9+N97t
+zMtFTH{6_5wbZ^0|LbV5}K=2Hb0KG@_^fDxc;tV7}@D5S~dJvL95sBXU0{3B%IWm7M
+z&XIAMf0Evk`Kuj!pWmdwr?U4%-~AYS6|#CB4Wc3T45|Z=3Ur@F65!V(RjAGvz5j~n
+z>0_e*YwlAq1NfgHHJ~^k&RrA0`9bdA6!$rQ$hlRSf0f>l`TKw8=yS{z^yATM!1vGF
+z!K^^^1d;&14f#LwJ|ud24U$4}EE2%~8mR%TkPM2p=$)VC{!HfI<h+W^zf0ec`4^d6
+zB1a#Hd5xnmYrqddGN=-y0?`Xd0{j7_3e{Dj58n_yy;Jn`VkCv)L?l4?K2ifZMlvXR
+zqIW)%``a>qC+F2={!w~!f0ob1O!mI$<8S11aS3J(q7CHVbH|TjCctk(s!-MU5eV-W
+znO%vbP@aiYAbcIE0h=Qklv|Jh;oG7oTScFTqW3<+xiuh%iuv<Y_Fp0?ki(H0kP(tW
+z-W5K6SNbFV<JT}N5Wgz^kLGsajTw@`pgtdg_*%>=R5b~NkBH39LsBS@Ln;tHg(N`k
+z7M@%xe13}X-b>OyDE(Q&4~~|8pY(f$&#xAJ{H*M6ko|=s$M?#7x!~d)9{^$i=m0<{
+zFZ_%hIsg?YP*6by0!mH%j2#718&bcq6PL)sVfX)8+>2}dbG`rWchU(vcL4w)gi^{F
+z<D46YVVb6G<Fn~`p6~l%7)DVP$8nM*X_{tPmgjj<6lGafRW%q4hQr}#G#Zb`lgVT{
+zoz7;n`Fy@uESAgVYPA9YMIovxcW5*WT{jKGHciK}yjIJ1-O%$Q-;aYJ>2%U4%HlZh
+z^@@JKOw%gM26;Z*vSqZsJ}%2iRZTZGW?Q$;hr`8av>cCdeWEB-C5)<^QKO-mI<t+2
+zV{*^Z{gx5B&B!xj-%0{I?X<GU$z!+Zd1b#{rT!obhIu&J(iyKuld?Ol;@L)TzBO44
+z`^!<f8fW$TK#9Us!l`O#s>!I`&>YS@o%u#1Z1Tv|W6MZvBW*P^$IM-;@T{_JSAJ^{
+zIK$8#b=+~}O}g!A?9Y1sJP8*4aG7>iS%m8YP(@*ca8)%_)uhzcG>0*dF~89WIgfNb
+zHjKnD(q=O=&D^pI%PMWVYPANAGj!dN>yABd(r!<Ef9Cu1AXtRqveQ{bxW1y`Kdh>Z
+zQm$zRV`igabMEN6XBd978JcEfS+Q*=tybzdnd|1BSG3!u?^i)E2*Y8gGm4^dw>ydB
+zX|Fd+l6k+sNYiDO;qQ;nE>#F4YJC7|Qq9&_eSn7F;33x|-KY=HOq*tATJ-_!(r#5P
+zXW+Q?0lcx-p0xe?0Kq&67hz}FiB|RRqYz3cQyHh+&<vBAcEfhK<LRDn_+c}Q%qX_v
+x#7@#ynmJkS=7m?3?XvQ#K`<DG!%=56j>ePjWExLrz1cjOFZzpRx?E+eKLOFzPwW5y
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P8/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamB/P8/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..b92880cd58883794e24cd909340ea7317dddac8d
+GIT binary patch
+literal 2420
+zcmZvaS;*s57>2)`oSdGdNt&cdnx<*YpUEHdcWSM*lv)cNP(&RRaX|zxW<U^h+;to`
+z{8dCz1kq6xH$?Hu3lW(M_g!xUFTD|W#eHAE1^IH$xM53p`o2$k&Ue~u-@RuS2LQYp
+zfUh0f#P#O3eE{G%&L)B2W~2(*ZX|{ElaUGpPYSQxCA@N-@M}ATcVCnKR_V_be&aOh
+zAD8|<;n%JZefK%p-zfWwMDE@p^QPcoXNx|#U1aS7B!%_UkqQJaA~nz^NCxZcNPyr&
+z(JQiF>x<s~lyknRfigfcSPS;|ND9i4@_Pp(8LY*^ci)qKDgA-c*HobU@~(&9+N97t
+zMtFTH{6_5wbZ^0|LbV5}K=2Hb0KG@_^fDxc;tV7}@D5S~dJvL95sBXU0{3B%IWm7M
+z&XIAMf0Evk`Kuj!pWmdwr?U4%-~AYS6|#CB4Wc3T45|Z=3Ur@F65!V(RjAGvz5j~n
+z>0_e*YwlAq1NfgHHJ~^k&RrA0`9bdA6!$rQ$hlRSf0f>l`TKw8=yS{z^yATM!1vGF
+z!K^^^1d;&14f#LwJ|ud24U$4}EE2%~8mR%TkPM2p=$)VC{!HfI<h+W^zf0ec`4^d6
+zB1a#Hd5xnmYrqddGN=-y0?`Xd0{j7_3e{Dj58n_yy;Jn`VkCv)L?l4?K2ifZMlvXR
+zqIW)%``a>qC+F2={!w~!f0ob1O!mI$<8S11aS3J(q7CHVbH|TjCctk(s!-MU5eV-W
+znO%vbP@aiYAbcIE0h=Qklv|Jh;oG7oTScFTqW3<+xiuh%iuv<Y_Fp0?ki(H0kP(tW
+z-W5K6SNbFV<JT}N5Wgz^kLGsajTw@`pgtdg_*%>=R5b~NkBH39LsBS@Ln;tHg(N`k
+z7M@%xe13}X-b>OyDE(Q&4~~|8pY(f$&#xAJ{H*M6ko|=s$M?#7x!~d)9{^$i=m0<{
+zFZ_%hIsg?YP*6by0!mH%j2#718&bcq6PL)sVfX)8+>2}dbG`rWchU(vcL4w)gi^{F
+z<D46YVVb6G<Fn~`p6~l%7)DVP$8nM*X_{tPmgjj<6lGafRW%q4hQr}#G#Zb`lgVT{
+zoz7;n`Fy@uESAgVYPA9YMIovxcW5*WT{jKGHciK}yjIJ1-O%$Q-;aYJ>2%U4%HlZh
+z^@@JKOw%gM26;Z*vSqZsJ}%2iRZTZGW?Q$;hr`8av>cCdeWEB-C5)<^QKO-mI<t+2
+zV{*^Z{gx5B&B!xj-%0{I?X<GU$z!+Zd1b#{rT!obhIu&J(iyKuld?Ol;@L)TzBO44
+z`^!<f8fW$TK#9Us!l`O#s>!I`&>YS@o%u#1Z1Tv|W6MZvBW*P^$IM-;@T{_JSAJ^{
+zIK$8#b=+~}O}g!A?9Y1sJP8*4aG7>iS%m8YP(@*ca8)%_)uhzcG>0*dF~89WIgfNb
+zHjKnD(q=O=&D^pI%PMWVYPANAGj!dN>yABd(r!<Ef9Cu1AXtRqveQ{bxW1y`Kdh>Z
+zQm$zRV`igabMEN6XBd978JcEfS+Q*=tybzdnd|1BSG3!u?^i)E2*Y8gGm4^dw>ydB
+zX|Fd+l6k+sNYiDO;qQ;nE>#F4YJC7|Qq9&_eSn7F;33x|-KY=HOq*tATJ-_!(r#5P
+zXW+Q?0lcx-p0xe?0Kq&67hz}FiB|RRqYz3cQyHh+&<vBAcEfhK<LRDn_+c}Q%qX_v
+x#7@#ynmJkS=7m?3?XvQ#K`<DG!%=56j>ePjWExLrz1cjOFZzpRx?E+eKLOFzPwW5y
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P9/Models/Player/Rifle/HeadBlink.kv6 b/Profiles/TeamB/P9/Models/Player/Rifle/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..55c49424f9b70decc0930d8683da01900c13cc15
+GIT binary patch
+literal 2484
+zcmZ{lTc|758OOghYpuCtGMQV}OeT}rliA7a>?F+2iD^u8a?%{BeGpL;?^atZz6j^h
+z8}+t(??dTBp-@VpmfpOz6ifS{qKKll;)@7^A}C%!tCqIf7PLjathG^3>E3L9`}eK?
+zto2`HAm`qA^C=SmEC4V7e-2Lq+<6k<<&zI>ogFfmUkAVrH4wi+Qs6ft8IX&S9I6eH
+zfOr6@0r?S<0{KS2-#=tfTqD>0C)N5dagOWg49FEo4&_4S9#OgbRqmFf+^IXCJLEvl
+zM(R-Q%6xK^zenZ2tMV7hd~rhVm;4Y(!8+`8I)@CbFCjS$&ynlm4|1K~j%2{DLUJgN
+zBMFG-rFYLj0*KdCpONfSW^(SoDZLP%_O2s6c}1=d+vo(6$4{I%amc{DRPNXP49+!3
+zevG6ryjk{Ko`s|!zAgKg*UIO`pJkrih2+q$kO1Osqz+|Ey7#s`x9chYn{re6Kb3Rk
+z?<x<ZCvT{pXUX|6$2o!IA*2T8uaOk?za{$~KOd=q_?_&{zAt<CFO$zTpG9)$&yfJl
+z_mDdDZRy^7>U^sFzsf=R2g)_&|4?4T_W+>v7jzD0U(WYqoD*pM3G*75KR{A2Z<D=-
+zUzB~LpR2xKQ+>aTIRecWkR1B^NPy;FkvjBs>E6H8`A7bta-!D%qx`7vzm>bH@2lva
+z=)0X0Xg!M0YheBq`ElRTwl9U~df9VN^^Bg8d3G<7L;n~OAbJa_!(KzW_m(>U$p5a~
+zQtR(4XQz2ndizE7K3pVoqYlmqw2%7UhfZPt2JFXS`8jkAqTkE8ek+mzyAsJ^?+Zu*
+z(Nog9pG5*hFX8?iw6Q#AFOu`%b?Ljl@^_?n6Y1@jrH=}90_`VM-*a)!p?fCIHE90=
+zNn!ML+4K0eCxbJ$y)=k^CD-+DA{l63L2@`a4@n?;5UGLoTO<YTCj2}Z>|P?*gU8hR
+z&u~sb`yQUpK)Xct*qf=`(<=8zmAgabu9i7%h1B6-Pv+YXtNh(6{~eXTK<0N>a=rZ%
+zB!${n<$F@QT;6l^`3wLA07R$#;SARR2ryv4K?e>@ej|Ve6twLx-TrrEIHSNm<^ON;
+z@g7G{0i3?`|DJx)1=pM+giuO3=Z0ZemSx+v<2bJC`o15Ap%5aD<0MJaG|jRs&-0=v
+zdc9s*mV?1yI2?}0<EpAAlgV^Coy}(R`FychESJmGYPDXkH=B*zpE0iM>V#U&sn=b{
+z@m)9cJP`zO7$!obQIxe>d6E=q+Us=6ot;6R4~t^FyIb}9ld_x+2DAPB`DnBlkC#=o
+zIyhJ#J0|znIHQKnEQ8yY?$ivoZu*WDx;5e1aZpb}Cl!q>a`To~Bz`Xq%1$`gX%2HS
+zE~08Tp7dMOGMNq9^Zj%&>MY0Es@ho}<eOt%LV#+7Q_W!1;?&leV{q5heM=8(hOo`J
+zZY7SDHfot`=U%<=>%G7!!^WWL4uw08yejr5tzeo2vvxR7n~RQEW@5Dyt@C)(Z4m%U
+z2-h@&Qj1cXF^6+k*L__N4MUh_Y*~qArL|gS+j+fS)ayORDI1M}>keIa?0J>%Pl8|?
+z1hX)lH=7F~mO`weXdTC!R*Mj#Y4`~<W^iulx@{PaX}Xr>*J`0{i+VkFoTSl6T{rW*
+z-1mzh=!Id~Yz~ANM$tHqt5$20B-3_#mZtMgXOU&got;&lue;q15FnIjT%+3yFq?6Q
+z>)Q($p<xQs+FqcR*6hr#Z!h5VoJQGjw-@lno?rRF_5$H7Y|fivdx2;b#p}4W!TwaE
+zoN|L17PoBOb_~ZgUElJ<S}1H0*W<)V(ngxOS?=Y9U-W`r8J2_QU?_&;Xk5kBq&1l)
+Y(^-2qPv?uyVwo*hJF9iR-gGw~0d{YEod5s;
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P9/Models/Player/SMG/HeadBlink.kv6 b/Profiles/TeamB/P9/Models/Player/SMG/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..8708a2dcc54cd9ece4747f4e0a0127830a0be741
+GIT binary patch
+literal 3036
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/Profiles/TeamB/P9/Models/Player/Shotgun/HeadBlink.kv6 b/Profiles/TeamB/P9/Models/Player/Shotgun/HeadBlink.kv6
+new file mode 100644
+index 0000000000000000000000000000000000000000..e94c4e360151999cb5f6e43bd31777408c544654
+GIT binary patch
+literal 2860
+zcmZ{lYp5$%701`?y=P};GMP*!Gn0KL$vAiJoMBFG3}eiVxiOdvRlx_fwH6;$+lm!!
+zZ(F5Wu8MdRMG!&pfo*+(RzXX()>bX(2L(YtiQtD)ZLOAK@mU}EKm}Q|S5A-jVutX~
+zf34r%`@fUynHSx9{+t5<7QF#Jau(p4vj9(?eFB=-p#i7w20(qrPQOV0Ued2<Jwtl>
+ze(me;qjHGegeqXaQGn>j=oy%|>ArER?i<&hyYs<A6U>*PO4#3G9iaDf%^S_S9E_WY
+zze)4Pi#31ZS;YU8_|KqnFy2Z08;E};@z2%#-Y<#&1o5{Je+%)K6TiW_0sgl%Z+~9%
+z_95}F)qJ~A2?sCG{F$%m{+S!JUwjvpL-ZD1-)|Hk`UQFh=Eqb~<M;4ty{@@NZNdIN
+z_5u9gX@6o&{!bV9zmZR<|A*J#_QOLHtR`0rcJ;lVV4s6^9{U2a8*rQiwb0`ao`!t`
+z)OS!B9Nd8_V0B*C7x$oY2;Z*jMWX=WuhBCQpVIpfFVXXgr|WqOg?#}3ui9rj|4;Jx
+zcf|g`$eZN<LO#%5J%Y-?dOy}purEcGU`;hw?ehN!IR@27Q3b5tjB3E*2YP&XPS=Y@
+zkLACI^1ocqD^BZqiwyZ=`P=0Gt@{}#{~z*<{6EO!kvjxXzeVL>y-U}t0eS<}eW*|6
+zRZZUn`zqul96VohNBQ4_UR<323zYwbdYq{AIz=CO0RNBLXFI>kFRB0k@^^LrqWlHc
+zkLCXydU2HBq5P9w{%>QS!%_aL^}OLjs0_qil>eoazoz^{%^l_U$p4-8W0T+Icga6V
+z{ZM=L7%B(rZCE$KxdK&!^&HJrBkUWXzK6=7`XH)+)f;tvaTh9w_^rBLHVP2`3Oxh)
+zS<3$^J+FA4p0_-SeE|PA+UGI(Ka)?%|DOCF`6uWcUqba0x}N+Dm4o$OI>$F+UxHd{
+zZqjfDs0WZ^F!>~^fYmjq1}wj!wQiI{e6#M$n{m7elJb`;tOLXkqcV`UqjF&H(>!~f
+z=Cw-5&uTt+T=VQh#9vSR^~7I^Dj|O+@edOJapK=i{A-ABR6_o2%_ol%{{iB!BmO$#
+zFQfS{!MXwd*ER2aSo6+1h<}CV+l@+?5Wl`t_t!U~8nFD5*7;X2&~K9evexyd@gU)$
+zz#kBAa>w6TD**r*0OQz&j)Oe97;rFwH5Y#3$2_~pYhuUiu}_V^kk_;U=Fw^r@OJgT
+zd9JwZTD&(h#)J@3O3Shw$8lZP^E}`8gCGdQFpguTRFWj4(I`#REX(pdFN&fp%c`m-
+zlgV^Coy}%-UC-z9#bU8sE?2A7dcEFkHrp*e>kWf(PAjxpj%~Y+<GHTi=>*+w*z3hX
+zpu#YTqS0WGDwQQkJ{%U~ahax7mQC_}dh+CKf4?rvc~vbA4wk1*t)|oUY__RuoSzwn
+z;7kf`N#V3i*Os2s@?9(F*kRX+du<iCN!S@hUOMPz%FmNtF$~Iaze>YN7ESYbc5+bf
+zt9iM%sFLNuaCK_5o{l%ObX(&yff*o}Avv=IcTDa|;k8WPl7THlrxmv?<=RQd8F^0H
+zZD+ol_c}$;Df?a(b|;ZPjeD~}uU5f)ufIsb<uF{0qV+i5q=RkqjAQ`9FeGCZ=MLwt
+z5T0rJQU+3ntyXMV%C-~7897ecZfCBWcREF<Q+i(2?M{4u+Uw1Fy*dcy{r(~hmtnYy
+zqIDc^27|4_zouc}FU+|V!ZJ-qO1IVWEX%j;z;VKMJ9b^w=_H;v>ULA#&w9N)2#S8c
+z48tmlCUHC+3}#BzdwcUFSqz8E(P%XuuhVpsW%&IA149^0GTv-JxWe>I*=(Q{wyfB)
+zmF+YeXs2yAb34rjywdAdU4P>DnhgYX(4Y6iW&_bGir4XAGf-R1&kQD*kX%~Aa!kjS
+zuGjK>%Ma`zbi%kDD_13*WaN#~ZkqX7-ph-iDEnm<R+DHlji<B0tXB1WZ@x$t%i(f0
+OTCK<HO}g1;+y4R*Wa5qh
+
+literal 0
+HcmV?d00001
+
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index e272c2d..3e0dce3 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -104,6 +104,8 @@ namespace spades {
+ 			/** How far above the lower body's origin the torso is posed, in blocks. */
+ 			float TorsoHeight(bool crouch) { return crouch ? 0.5F : 1.0F; }
+ 
++			constexpr float kBlinkTime = 0.18F; // s de olhos fechados
++
+ 			/** How far below the torso's top the head is posed, in blocks. */
+ 			float HeadDrop(bool crouch) { return crouch ? 0.05F : 0.0F; }
+ 
+@@ -1930,10 +1932,25 @@ namespace spades {
+ 					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
+ 
+ 				param.matrix = head * scaler;
+-				gore::RenderWounded(renderer, *model, param,
++				const std::string headPath =
+ 					!client.isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())
+ 						: p.IsZombie() ? TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())
+-						: std::string("Models/Player/XmasHat.kv6"), marks, 1 << Wound::Head, bloodLevel);
++						: std::string("Models/Player/XmasHat.kv6");
++
++				// pisca a cada 10 s, cada jogador no seu tempo; não correndo, atirando ou mirando
++				std::string look;
++				if (!client.isChristmasOn && !p.IsZombie()
++					&& std::fmod(world->GetTime() + p.GetId() * 1.37F, 10.0F) < kBlinkTime) {
++					const PlayerInput input = p.GetInput();
++					const WeaponInput trigger = p.GetWeaponInput();
++					const bool running = input.sprint && p.GetVelocity().GetSquaredLength2D() > 0.001F;
++					const bool usingGun =
++						p.IsToolWeapon() && (trigger.primary || trigger.secondary);
++					if (!running && !usingGun)
++						look = gore::BlinkLook(headPath);
++				}
++				gore::RenderWounded(renderer, *model, param, headPath, marks, 1 << Wound::Head,
++				                    bloodLevel, gore::BloodArea::Body, look);
+ 			}
+ 
+ 			// Headlamp, shown while the flashlight is lit
+diff --git a/Sources/Client/Corpse.cpp b/Sources/Client/Corpse.cpp
+index f09b354..d2756ff 100644
+--- a/Sources/Client/Corpse.cpp
++++ b/Sources/Client/Corpse.cpp
+@@ -916,11 +916,13 @@ namespace spades {
+ 			const Vector3 tY2 = nodes[Torso4].pos + nodes[Torso3].pos;
+ 			const Vector3 center = tY1 * 0.5F;
+ 
+-			const auto draw = [&](IModel& m, const std::string& path, int mask) {
++			const auto draw = [&](IModel& m, const std::string& path, int mask,
++			                      const std::string& look = std::string()) {
+ 				if (placeOnly)
+ 					gore::PlaceWounds(m, param.matrix, path, wounds, mask);
+ 				else
+-					gore::RenderWounded(renderer, m, param, path, &wounds, mask, bloodLevel);
++					gore::RenderWounded(renderer, m, param, path, &wounds, mask, bloodLevel,
++					                    gore::BloodArea::Body, look);
+ 			};
+ 			const auto stump = [&](const Vector3& pos, const Vector3& dir) {
+ 				if (!placeOnly)
+@@ -987,7 +989,9 @@ namespace spades {
+ 				const std::string headPath = !isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", teamId)
+ 					: isZombiePlayer ? TeamModelFile(modelPath, "XmasHat.kv6", teamId)
+ 					: std::string("Models/Player/XmasHat.kv6");
+-				draw(*model, headPath, 1 << Wound::Head);
++				// morto fica de olhos fechados
++				draw(*model, headPath, 1 << Wound::Head,
++				     isChristmasOn || isZombiePlayer ? std::string() : gore::BlinkLook(headPath));
+ 				if (headGib) {
+ 					stump(headBase, -aZ);
+ 					stump(center,
+diff --git a/Sources/Client/Gore.cpp b/Sources/Client/Gore.cpp
+index 94d15bc..97e2c5f 100644
+--- a/Sources/Client/Gore.cpp
++++ b/Sources/Client/Gore.cpp
+@@ -4,10 +4,12 @@
+  the GNU General Public License as published by the Free Software Foundation, either
+  version 3 of the License, or (at your option) any later version.
+  */
++#include <unordered_map>
+ #include <algorithm>
+ #include <cmath>
+ #include <map>
+ 
++#include <Core/Debug.h>
+ #include <Core/FileManager.h>
+ #include <Core/IStream.h>
+ #include <Core/Settings.h>
+@@ -29,6 +31,7 @@ namespace spades {
+ 				std::map<std::string, Handle<IModel>> bloodyModels;
+ 				std::map<std::string, Handle<IModel>> woundedModels;
+ 				std::map<std::string, Handle<VoxelModel>> cleanModels;
++				std::unordered_map<std::string, std::string> blinkLooks;
+ 
+ 				Handle<VoxelModel> LoadModel(const std::string& path) {
+ 					auto stream = FileManager::OpenForReading(path.c_str());
+@@ -157,6 +160,7 @@ namespace spades {
+ 				bloodyModels.clear();
+ 				woundedModels.clear();
+ 				cleanModels.clear();
++				blinkLooks.clear();
+ 			}
+ 
+ 			void Shutdown() {
+@@ -168,8 +172,11 @@ namespace spades {
+ 
+ 			void RenderWounded(IRenderer& r, IModel& model, const ModelRenderParam& param,
+ 			                   const std::string& path, std::vector<Wound>* wounds, int partMask,
+-			                   int bloodLevel, BloodArea area) {
++			                   int bloodLevel, BloodArea area, const std::string& look) {
++				const std::string& shown = look.empty() ? path : look;
+ 				IModel* drawn = &model;
++				if (!look.empty())
++					drawn = r.RegisterModel(look.c_str()).GetPointerOrNull(); // cached
+ 				if ((int)cg_bsGoreLevel < 2)
+ 					bloodLevel = 0;
+ 				bool carved = false;
+@@ -210,7 +217,7 @@ namespace spades {
+ 							std::stable_sort(carvings.begin(), carvings.end(),
+ 								[](const Carving& a, const Carving& b) { return a.hole < b.hole; });
+ 
+-							std::string key = path + "|" + std::to_string(static_cast<int>(area)) + "|"
++							std::string key = path + "|" + shown + "|" + std::to_string(static_cast<int>(area)) + "|"
+ 								+ std::to_string(bloodLevel);
+ 							for (const Carving& c : carvings) {
+ 								key += ":" + std::to_string(c.x) + "," + std::to_string(c.y) + ","
+@@ -223,7 +230,7 @@ namespace spades {
+ 								woundedModels.clear();
+ 							Handle<IModel>& painted = woundedModels[key];
+ 							if (!painted) {
+-								Handle<VoxelModel> m = LoadModel(path);
++								Handle<VoxelModel> m = LoadModel(shown);
+ 								if (bloodLevel > 0)
+ 									Stain(*m, area, bloodLevel);
+ 								Carve(*m, carvings);
+@@ -238,7 +245,7 @@ namespace spades {
+ 				}
+ 
+ 				if (!carved && bloodLevel > 0) {
+-					Handle<IModel> stained = GetBloodyModel(r, path, area, bloodLevel);
++					Handle<IModel> stained = GetBloodyModel(r, shown, area, bloodLevel);
+ 					if (stained)
+ 						drawn = stained.GetPointerOrNull(); // the cache keeps it alive
+ 				}
+@@ -246,6 +253,34 @@ namespace spades {
+ 				r.RenderModel(*drawn, param);
+ 			}
+ 
++			std::string BlinkLook(const std::string& headPath) {
++				const auto cached = blinkLooks.find(headPath);
++				if (cached != blinkLooks.end())
++					return cached->second;
++
++				std::string result;
++				const std::string path =
++				  headPath.substr(0, headPath.rfind('/') + 1) + "HeadBlink.kv6";
++				if (FileManager::FileExists(path.c_str())) {
++					try {
++						// uma cabeça de outro formato não encaixaria nos ferimentos
++						Handle<VoxelModel> head = LoadModel(headPath);
++						Handle<VoxelModel> blink = LoadModel(path);
++						const Vector3 offset = head->GetOrigin() - blink->GetOrigin();
++						if (head->GetWidth() == blink->GetWidth()
++							&& head->GetHeight() == blink->GetHeight()
++							&& head->GetDepth() == blink->GetDepth()
++							&& offset.GetSquaredLength() < 0.01F)
++							result = path;
++						else
++							SPLog("%s ignorada: nao combina com %s", path.c_str(), headPath.c_str());
++					} catch (const std::exception&) {
++						// sem piscada
++					}
++				}
++				return blinkLooks[headPath] = result;
++			}
++
+ 			void PlaceWounds(IModel& model, const Matrix4& matrix, const std::string& path,
+ 			                 std::vector<Wound>& wounds, int partMask) {
+ 				try {
+diff --git a/Sources/Client/Gore.h b/Sources/Client/Gore.h
+index 55cc8b1..525ab6d 100644
+--- a/Sources/Client/Gore.h
++++ b/Sources/Client/Gore.h
+@@ -62,12 +62,20 @@ namespace spades {
+ 			 */
+ 			void RenderWounded(IRenderer&, IModel&, const ModelRenderParam&, const std::string& path,
+ 			                   std::vector<Wound>* wounds, int partMask, int bloodLevel = 0,
+-			                   BloodArea area = BloodArea::Body);
++			                   BloodArea area = BloodArea::Body,
++			                   const std::string& look = std::string());
+ 
+ 			/** Só posiciona nos voxels as marcas novas das partes em `partMask`. */
+ 			void PlaceWounds(IModel&, const Matrix4&, const std::string& path,
+ 			                 std::vector<Wound>&, int partMask);
+ 
++			/**
++			 * The `HeadBlink.kv6` beside the head at `headPath`, or empty. It only changes
++			 * how the head looks: pass it as `look` to `RenderWounded`, so the wounds are
++			 * the ones of the normal head.
++			 */
++			std::string BlinkLook(const std::string& headPath);
++
+ 			/** Torn flesh and a broken bone sticking out towards `dir`. */
+ 			void DrawStump(IRenderer&, const Vector3& pos, const Vector3& dir);
+ 
