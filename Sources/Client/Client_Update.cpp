@@ -1808,6 +1808,7 @@ namespace spades {
 			}
 		}
 
+<<<<<<< HEAD
 		void Client::ShootCorpses(Player& by, Vector3 from, Vector3 to) {
 			const int level = cg_bsGoreLevel;
 			bsgore::CorpseWeapon weapon;
@@ -1848,6 +1849,8 @@ namespace spades {
 			}
 		}
 
+=======
+>>>>>>> d0b517cd34f541b0c014fb5d9ea796470ede69d2
 		void Client::RecordHit(Player& victim, HitType type, Vector3 hitPos, Player& by) {
 			auto& map = by.IsTeammate(victim) ? teammateHits : enemyHits;
 			BodyHits& hits = map[victim.GetId()];
@@ -2222,9 +2225,12 @@ namespace spades {
 			spades::Vector3 muzzlePos, spades::Vector3 hitPos) {
 			SPADES_MARK_FUNCTION();
 
+<<<<<<< HEAD
 			// antes de tudo: vale mesmo com os traçantes desligados
 			ShootCorpses(p, muzzlePos, hitPos);
 
+=======
+>>>>>>> d0b517cd34f541b0c014fb5d9ea796470ede69d2
 			int tracersMode = cg_tracers;
 			if (tracersMode == 0)
 				return;

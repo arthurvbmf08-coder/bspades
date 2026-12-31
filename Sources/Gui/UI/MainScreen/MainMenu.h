@@ -27,6 +27,7 @@
 #include <Gui/UI/MainScreen/DemoListView.h>
 #include <Gui/UI/MainScreen/EditorBrowserPanel.h>
 #include <Gui/UI/MainScreen/ServerListView.h>
+#include <Gui/UI/MainScreen/SocialPanels.h>
 #include <Gui/UI/Widgets/Button.h>
 #include <Gui/UI/Widgets/Field.h>
 #include <Gui/UI/Widgets/Label.h>
@@ -54,20 +55,6 @@ namespace spades {
 		class TabPanel : public ui::UIElement {
 		public:
 			TabPanel(ui::UIManager* manager) : ui::UIElement(manager) {}
-		};
-
-		/** Aba "My Stats": mostra as estatísticas salvas do jogador. */
-		class StatsPanel : public ui::UIElement {
-			ui::Label* values[4];
-			int reloadTimer = 0;
-			void Reload();
-
-		public:
-			ui::Button* accountButton;
-			ui::Label* accountLabel;
-
-			StatsPanel(ui::UIManager* manager, float left, float top, float width);
-			void Render() override;
 		};
 
 		/**
@@ -107,7 +94,9 @@ namespace spades {
 
 			// Demo tab state
 			TabPanel* demoPanel;
-			StatsPanel* statsPanel;
+			ProfilePanel* statsPanel;
+			FriendsPanel* friendsPanel;
+			ui::Field* serverSearchField;
 
 			std::string loginEmail;
 			std::chrono::steady_clock::time_point lastSync{};
