@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "IGLDevice.h"
+#include <Client/WaterStain.h>
 
 namespace spades {
 	namespace client {
@@ -60,6 +61,11 @@ namespace spades {
 			std::vector<uint32_t> updateBitmap;
 
 			std::vector<uint32_t> bitmap;
+
+			/** How much blood each texel has (0..255), and the texels that have any. */
+			std::vector<uint8_t> blood, nextBlood;
+			std::vector<int> bloodTexels;
+			uint32_t GetWaterColor(int x, int y) const;
 
 			IGLDevice::UInteger texture;     // water color
 			/**
@@ -100,6 +106,8 @@ namespace spades {
 			void Update(float dt);
 
 			void GameMapChanged(int x, int y, int z, client::GameMap*);
+
+			void SetStains(const std::vector<client::WaterStain>&);
 
 			IGLDevice::UInteger GetOcclusionQuery() { return occlusionQuery; }
 		};

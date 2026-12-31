@@ -22,6 +22,7 @@
 #pragma once
 
 #include "BSpadesGore.h"
+#include "BSpadesWaterBlood.h"
 #include "Corpse.h"
 #include "BloodSplash.h"
 #include "PlayerStats.h"
@@ -592,6 +593,9 @@ namespace spades {
 			void RemoveAllLocalEntities();
 
 			std::unique_ptr<BloodMarks> bloodMarks;
+			/** Manchas vermelhas na água. */
+			bsgore::WaterBlood waterBlood;
+			void UpdateWaterBlood(float dt);
 			/** Sangue escorrendo na tela (gore 5+). */
 			BloodSplash bloodSplash;
 			/** Kills, mortes e tempo jogado do jogador local. */
@@ -808,6 +812,9 @@ namespace spades {
 			~Client();
 
 		public:
+			/** Algo ensanguentado está na água em `pos`. */
+			void BleedIntoWater(const Vector3& pos, float radius) { waterBlood.Feed(pos.x, pos.y, radius); }
+
 			Client(Handle<IRenderer>, Handle<IAudioDevice>,
 				const ServerAddress& host, Handle<FontManager>,
 				const std::string& demoPath = "");

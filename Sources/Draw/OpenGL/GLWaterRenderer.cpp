@@ -478,6 +478,8 @@ namespace spades {
 			updateBitmap.resize(updateBitmapPitch * h);
 
 			bitmap.resize(w * h);
+			blood.assign(w * h, 0);
+			nextBlood.assign(w * h, 0);
 			std::fill(updateBitmap.begin(), updateBitmap.end(), 0xffffffffUL);
 			std::fill(bitmap.begin(), bitmap.end(), 0xffffffffUL);
 
@@ -833,6 +835,65 @@ namespace spades {
 			return PackColor(square(col.z), square(col.y), square(col.x));
 		}
 
+		uint32_t GLWaterRenderer::GetWaterColor(int x, int y) const {
+			const uint32_t color = map->GetColor(x, y, 63);
+			const int amount = blood[x + y * w];
+			if (amount == 0)
+				return color;
+
+			IntVector3 c = IntVectorFromColor(color);
+			c.x += (110 - c.x) * amount / 255;
+			c.y += (0 - c.y) * amount / 255;
+			c.z += (0 - c.z) * amount / 255;
+			return PackColor(c.x, c.y, c.z);
+		}
+
+		void GLWaterRenderer::SetStains(const std::vector<client::WaterStain>& stains) {
+			if (stains.empty() && bloodTexels.empty())
+				return;
+
+			std::vector<int> texels;
+			for (const client::WaterStain& s : stains) {
+				const int reach = static_cast<int>(std::ceil(s.radius * 1.25F));
+				const int cx = static_cast<int>(std::floor(s.x));
+				const int cy = static_cast<int>(std::floor(s.y));
+				for (int y = cy - reach; y <= cy + reach; y++)
+				for (int x = cx - reach; x <= cx + reach; x++) {
+					const int tx = x & (w - 1), ty = y & (h - 1);
+					// ragged edge: each texel reaches a different distance
+					const uint32_t noise = (tx * 73856093U ^ ty * 19349663U) % 100U;
+					const float radius = s.radius * (0.75F + noise * 0.005F);
+					const float dx = x + 0.5F - s.x, dy = y + 0.5F - s.y;
+					const float dist = std::sqrt(dx * dx + dy * dy);
+					if (dist >= radius)
+						continue;
+
+					const float fall = std::min((1.0F - dist / radius) * 2.0F, 1.0F);
+					const int amount = static_cast<int>(fall * s.strength * 225.0F);
+					uint8_t& next = nextBlood[tx + ty * w];
+					if (amount <= next)
+						continue;
+					if (next == 0)
+						texels.push_back(tx + ty * w);
+					next = static_cast<uint8_t>(amount);
+				}
+			}
+
+			const auto apply = [this](int i) {
+				if (blood[i] != nextBlood[i]) {
+					blood[i] = nextBlood[i];
+					MarkUpdate(i % w, i / w);
+				}
+			};
+			for (int i : bloodTexels)
+				apply(i);
+			for (int i : texels)
+				apply(i);
+			for (int i : texels)
+				nextBlood[i] = 0;
+			bloodTexels.swap(texels);
+		}
+
 		void GLWaterRenderer::Update(float dt) {
 			SPADES_MARK_FUNCTION();
 			GLProfiler::Context profiler(renderer.GetGLProfiler(), "Update");
@@ -902,7 +963,7 @@ namespace spades {
 					bool modified = false;
 					int x = 0, y = 0;
 					for (int i = w * h; i > 0; i--) {
-						uint32_t col = LinearizeColor(map->GetColor(x, y, 63));
+						uint32_t col = LinearizeColor(GetWaterColor(x, y));
 
 						x++;
 						if (x == w) {
@@ -937,7 +998,7 @@ namespace spades {
 						uint32_t* pixels = bitmap.data() + x + y * w;
 						bool modified = false;
 						for (int j = 0; j < 32; j++) {
-							uint32_t col = LinearizeColor(map->GetColor(x + j, y, 63));
+							uint32_t col = LinearizeColor(GetWaterColor(x + j, y));
 
 							if (pixels[j] != col)
 								modified = true;

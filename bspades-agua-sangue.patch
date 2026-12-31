@@ -1,0 +1,423 @@
+diff --git a/Sources/Client/BSpadesWaterBlood.h b/Sources/Client/BSpadesWaterBlood.h
+new file mode 100644
+index 0000000..46c2b3a
+--- /dev/null
++++ b/Sources/Client/BSpadesWaterBlood.h
+@@ -0,0 +1,71 @@
++// Manchas de sangue na água. Só lógica, sem depender do jogo nem do renderizador.
++#pragma once
++
++#include <algorithm>
++#include <cstddef>
++#include <vector>
++
++#include "WaterStain.h"
++
++namespace spades {
++	namespace client {
++		namespace bsgore {
++			class WaterBlood {
++				static constexpr float kSpreadSpeed = 1.0F; // blocos/s
++				static constexpr float kRiseTime = 2.0F;    // s até a cor cheia
++				static constexpr float kHoldTime = 6.0F;    // s sem sangue novo antes de sumir
++				static constexpr float kFadeTime = 15.0F;   // s
++				static constexpr float kMergeDist = 1.5F;   // blocos
++				static constexpr std::size_t kMaxStains = 128;
++
++				struct Source {
++					WaterStain stain;
++					float maxRadius;
++					float idle;
++				};
++				std::vector<Source> sources;
++
++			public:
++				void Clear() { sources.clear(); }
++
++				/** Há algo sangrando na água em (x, y); `radius` é até onde a mancha cresce. */
++				void Feed(float x, float y, float radius) {
++					for (Source& s : sources) {
++						const float dx = s.stain.x - x, dy = s.stain.y - y;
++						if (dx * dx + dy * dy < kMergeDist * kMergeDist) {
++							s.maxRadius = std::max(s.maxRadius, radius);
++							s.idle = 0.0F;
++							return;
++						}
++					}
++					if (sources.size() >= kMaxStains)
++						sources.erase(sources.begin());
++					sources.push_back({{x, y, 0.8F, 0.0F}, radius, 0.0F});
++				}
++
++				void Update(float dt) {
++					for (Source& s : sources) {
++						s.idle += dt;
++						if (s.idle < kHoldTime) {
++							s.stain.radius = std::min(s.stain.radius + kSpreadSpeed * dt, s.maxRadius);
++							s.stain.strength = std::min(s.stain.strength + dt / kRiseTime, 1.0F);
++						} else {
++							s.stain.strength -= dt / kFadeTime;
++						}
++					}
++					sources.erase(std::remove_if(sources.begin(), sources.end(),
++					                             [](const Source& s) { return s.stain.strength <= 0.0F; }),
++					              sources.end());
++				}
++
++				std::vector<WaterStain> GetStains() const {
++					std::vector<WaterStain> out;
++					out.reserve(sources.size());
++					for (const Source& s : sources)
++						out.push_back(s.stain);
++					return out;
++				}
++			};
++		} // namespace bsgore
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/Client.h b/Sources/Client/Client.h
+index 8ebc9cf..5c7c47c 100644
+--- a/Sources/Client/Client.h
++++ b/Sources/Client/Client.h
+@@ -22,6 +22,7 @@
+ #pragma once
+ 
+ #include "BSpadesGore.h"
++#include "BSpadesWaterBlood.h"
+ #include "Corpse.h"
+ #include "BloodSplash.h"
+ #include "PlayerStats.h"
+@@ -592,6 +593,9 @@ namespace spades {
+ 			void RemoveAllLocalEntities();
+ 
+ 			std::unique_ptr<BloodMarks> bloodMarks;
++			/** Manchas vermelhas na água. */
++			bsgore::WaterBlood waterBlood;
++			void UpdateWaterBlood(float dt);
+ 			/** Sangue escorrendo na tela (gore 5+). */
+ 			BloodSplash bloodSplash;
+ 			/** Kills, mortes e tempo jogado do jogador local. */
+@@ -808,6 +812,9 @@ namespace spades {
+ 			~Client();
+ 
+ 		public:
++			/** Algo ensanguentado está na água em `pos`. */
++			void BleedIntoWater(const Vector3& pos, float radius) { waterBlood.Feed(pos.x, pos.y, radius); }
++
+ 			Client(Handle<IRenderer>, Handle<IAudioDevice>,
+ 				const ServerAddress& host, Handle<FontManager>,
+ 				const std::string& demoPath = "");
+diff --git a/Sources/Client/Client_LocalEnts.cpp b/Sources/Client/Client_LocalEnts.cpp
+index 2344d59..7be71ea 100644
+--- a/Sources/Client/Client_LocalEnts.cpp
++++ b/Sources/Client/Client_LocalEnts.cpp
+@@ -46,6 +46,7 @@
+ #include "NetClient.h"
+ 
+ DEFINE_SPADES_SETTING(cg_bsGoreLevel, "6"); // ver bsgore::Level
++DEFINE_SPADES_SETTING(cg_bsWaterBlood, "1");
+ DEFINE_SPADES_SETTING(cg_particles, "2");
+ DEFINE_SPADES_SETTING(cg_particlesBloodNum, "4");
+ DEFINE_SPADES_SETTING(cg_particlesGrenadeNum, "64");
+@@ -129,6 +130,7 @@ namespace spades {
+ 
+ 			if (bloodMarks)
+ 				bloodMarks->Clear();
++			waterBlood.Clear();
+ 			enemyHits.clear();
+ 			teammateHits.clear();
+ 			wounds.clear();
+diff --git a/Sources/Client/Client_Scene.cpp b/Sources/Client/Client_Scene.cpp
+index d326725..a7d4b49 100644
+--- a/Sources/Client/Client_Scene.cpp
++++ b/Sources/Client/Client_Scene.cpp
+@@ -743,6 +743,7 @@ namespace spades {
+ 				for (const auto& ent : localEntities)
+ 					ent->Render3D();
+ 
++				renderer->SetWaterStains(waterBlood.GetStains());
+ 				bloodMarks->Draw();
+ 				stumpEffects->Draw();
+ 
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index 58999e9..e72f36b 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -64,6 +64,7 @@ DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
+ DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
+ static constexpr std::size_t kMaxWoundsPerPlayer = 48;
+ SPADES_SETTING(cg_bsGoreLevel);
++SPADES_SETTING(cg_bsWaterBlood);
+ DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
+ DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
+ DEFINE_SPADES_SETTING(cg_throwWeapon, "1");
+@@ -405,6 +406,7 @@ namespace spades {
+ 				corpseDispatch.Join();
+ 				UpdateCorpseContacts();
+ 				stumpEffects->Update(gameplayDt, corpses);
++				UpdateWaterBlood(gameplayDt);
+ 
+ 				// update grenade tracers
+ 				const auto& grenades = world->GetAllGrenades();
+@@ -1808,6 +1810,28 @@ namespace spades {
+ 			}
+ 		}
+ 
++		void Client::UpdateWaterBlood(float dt) {
++			if (!cg_bsWaterBlood || (int)cg_bsGoreLevel < 2) {
++				waterBlood.Clear();
++				return;
++			}
++
++			// a água fica em z = 63 (z cresce para baixo); a folga cobre quem boia nas ondas
++			constexpr float kWet = 62.4F;
++			for (const auto& corpse : corpses) {
++				const Vector3 center = corpse->GetCenter();
++				if (center.z >= kWet)
++					BleedIntoWater(center, 4.0F);
++				corpse->ForEachSeveredLimb(
++				  [&](const Vector3& a, const Vector3& b, Vector3&, float&, float&) {
++					  const Vector3 middle = (a + b) * 0.5F;
++					  if (middle.z >= kWet)
++						  BleedIntoWater(middle, 2.5F);
++				  });
++			}
++			waterBlood.Update(dt);
++		}
++
+ 		void Client::ShootCorpses(Player& by, Vector3 from, Vector3 to) {
+ 			const int level = cg_bsGoreLevel;
+ 			bsgore::CorpseWeapon weapon;
+diff --git a/Sources/Client/IRenderer.h b/Sources/Client/IRenderer.h
+index 0ca1dd8..c535926 100644
+--- a/Sources/Client/IRenderer.h
++++ b/Sources/Client/IRenderer.h
+@@ -20,6 +20,10 @@
+ 
+ #pragma once
+ 
++#include <vector>
++
++#include "WaterStain.h"
++
+ #include <array>
+ #include <string>
+ 
+@@ -254,6 +258,12 @@ namespace spades {
+ 			 */
+ 			virtual void AddImagePlane(IImage&, Vector3 origin, Vector3 axisU, Vector3 axisV) = 0;
+ 
++			/**
++			 * Blood staining the water surface. Replaces the previous list; a renderer
++			 * that cannot tint its water ignores it.
++			 */
++			virtual void SetWaterStains(const std::vector<WaterStain>&) {}
++
+ 			/** Adds a glare, drawn over the finished frame once the scene ends. */
+ 			virtual void AddGlare(IImage&, const GlareParam&) = 0;
+ 
+diff --git a/Sources/Client/MeatChunks.cpp b/Sources/Client/MeatChunks.cpp
+index 176130a..bff77f2 100644
+--- a/Sources/Client/MeatChunks.cpp
++++ b/Sources/Client/MeatChunks.cpp
+@@ -299,7 +299,10 @@ namespace spades {
+ 				if (c.poolRadius > 0.0F && !IsFloor(map, c.poolPos.x, c.poolPos.y, c.poolPos.z))
+ 					c.poolRadius = 0.0F;
+ 
+-				if (c.age >= lifeTime || c.pos.z >= kWaterLevel - kHalfHeight)
++				const bool sank = c.pos.z >= kWaterLevel - kHalfHeight;
++				if (sank)
++					client.BleedIntoWater(c.pos, 2.0F);
++				if (c.age >= lifeTime || sank)
+ 					it = chunks.erase(it);
+ 				else
+ 					++it;
+diff --git a/Sources/Client/WaterStain.h b/Sources/Client/WaterStain.h
+new file mode 100644
+index 0000000..7fe3d32
+--- /dev/null
++++ b/Sources/Client/WaterStain.h
+@@ -0,0 +1,12 @@
++#pragma once
++
++namespace spades {
++	namespace client {
++		/** Uma mancha na superfície da água, em coordenadas do mapa. */
++		struct WaterStain {
++			float x, y;
++			float radius;   // blocos
++			float strength; // 0..1
++		};
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Draw/OpenGL/GLRenderer.cpp b/Sources/Draw/OpenGL/GLRenderer.cpp
+index f8bf740..4a156ac 100644
+--- a/Sources/Draw/OpenGL/GLRenderer.cpp
++++ b/Sources/Draw/OpenGL/GLRenderer.cpp
+@@ -1822,6 +1822,11 @@ namespace spades {
+ 				ambientShadowRenderer->GameMapChanged(x, y, z, map);
+ 		}
+ 
++		void GLRenderer::SetWaterStains(const std::vector<client::WaterStain>& stains) {
++			if (waterRenderer)
++				waterRenderer->SetStains(stains);
++		}
++
+ 		bool GLRenderer::BoxFrustrumCull(const AABB3& box) {
+ 			if (renderingMirror) {
+ 				// reflect
+diff --git a/Sources/Draw/OpenGL/GLRenderer.h b/Sources/Draw/OpenGL/GLRenderer.h
+index 8d514b7..ae4b67c 100644
+--- a/Sources/Draw/OpenGL/GLRenderer.h
++++ b/Sources/Draw/OpenGL/GLRenderer.h
+@@ -259,6 +259,8 @@ namespace spades {
+ 			void AddImagePlane(client::IImage&, Vector3 origin, Vector3 axisU,
+ 			                   Vector3 axisV) override;
+ 
++			void SetWaterStains(const std::vector<client::WaterStain>&) override;
++
+ 			void EndScene() override;
+ 			Handle<Bitmap> EndSceneToBitmap() override;
+ 
+diff --git a/Sources/Draw/OpenGL/GLWaterRenderer.cpp b/Sources/Draw/OpenGL/GLWaterRenderer.cpp
+index 67efeb8..c4f7bc5 100644
+--- a/Sources/Draw/OpenGL/GLWaterRenderer.cpp
++++ b/Sources/Draw/OpenGL/GLWaterRenderer.cpp
+@@ -478,6 +478,8 @@ namespace spades {
+ 			updateBitmap.resize(updateBitmapPitch * h);
+ 
+ 			bitmap.resize(w * h);
++			blood.assign(w * h, 0);
++			nextBlood.assign(w * h, 0);
+ 			std::fill(updateBitmap.begin(), updateBitmap.end(), 0xffffffffUL);
+ 			std::fill(bitmap.begin(), bitmap.end(), 0xffffffffUL);
+ 
+@@ -833,6 +835,65 @@ namespace spades {
+ 			return PackColor(square(col.z), square(col.y), square(col.x));
+ 		}
+ 
++		uint32_t GLWaterRenderer::GetWaterColor(int x, int y) const {
++			const uint32_t color = map->GetColor(x, y, 63);
++			const int amount = blood[x + y * w];
++			if (amount == 0)
++				return color;
++
++			IntVector3 c = IntVectorFromColor(color);
++			c.x += (110 - c.x) * amount / 255;
++			c.y += (0 - c.y) * amount / 255;
++			c.z += (0 - c.z) * amount / 255;
++			return PackColor(c.x, c.y, c.z);
++		}
++
++		void GLWaterRenderer::SetStains(const std::vector<client::WaterStain>& stains) {
++			if (stains.empty() && bloodTexels.empty())
++				return;
++
++			std::vector<int> texels;
++			for (const client::WaterStain& s : stains) {
++				const int reach = static_cast<int>(std::ceil(s.radius * 1.25F));
++				const int cx = static_cast<int>(std::floor(s.x));
++				const int cy = static_cast<int>(std::floor(s.y));
++				for (int y = cy - reach; y <= cy + reach; y++)
++				for (int x = cx - reach; x <= cx + reach; x++) {
++					const int tx = x & (w - 1), ty = y & (h - 1);
++					// ragged edge: each texel reaches a different distance
++					const uint32_t noise = (tx * 73856093U ^ ty * 19349663U) % 100U;
++					const float radius = s.radius * (0.75F + noise * 0.005F);
++					const float dx = x + 0.5F - s.x, dy = y + 0.5F - s.y;
++					const float dist = std::sqrt(dx * dx + dy * dy);
++					if (dist >= radius)
++						continue;
++
++					const float fall = std::min((1.0F - dist / radius) * 2.0F, 1.0F);
++					const int amount = static_cast<int>(fall * s.strength * 225.0F);
++					uint8_t& next = nextBlood[tx + ty * w];
++					if (amount <= next)
++						continue;
++					if (next == 0)
++						texels.push_back(tx + ty * w);
++					next = static_cast<uint8_t>(amount);
++				}
++			}
++
++			const auto apply = [this](int i) {
++				if (blood[i] != nextBlood[i]) {
++					blood[i] = nextBlood[i];
++					MarkUpdate(i % w, i / w);
++				}
++			};
++			for (int i : bloodTexels)
++				apply(i);
++			for (int i : texels)
++				apply(i);
++			for (int i : texels)
++				nextBlood[i] = 0;
++			bloodTexels.swap(texels);
++		}
++
+ 		void GLWaterRenderer::Update(float dt) {
+ 			SPADES_MARK_FUNCTION();
+ 			GLProfiler::Context profiler(renderer.GetGLProfiler(), "Update");
+@@ -902,7 +963,7 @@ namespace spades {
+ 					bool modified = false;
+ 					int x = 0, y = 0;
+ 					for (int i = w * h; i > 0; i--) {
+-						uint32_t col = LinearizeColor(map->GetColor(x, y, 63));
++						uint32_t col = LinearizeColor(GetWaterColor(x, y));
+ 
+ 						x++;
+ 						if (x == w) {
+@@ -937,7 +998,7 @@ namespace spades {
+ 						uint32_t* pixels = bitmap.data() + x + y * w;
+ 						bool modified = false;
+ 						for (int j = 0; j < 32; j++) {
+-							uint32_t col = LinearizeColor(map->GetColor(x + j, y, 63));
++							uint32_t col = LinearizeColor(GetWaterColor(x + j, y));
+ 
+ 							if (pixels[j] != col)
+ 								modified = true;
+diff --git a/Sources/Draw/OpenGL/GLWaterRenderer.h b/Sources/Draw/OpenGL/GLWaterRenderer.h
+index c4337f7..ef987cf 100644
+--- a/Sources/Draw/OpenGL/GLWaterRenderer.h
++++ b/Sources/Draw/OpenGL/GLWaterRenderer.h
+@@ -27,6 +27,7 @@
+ #include <vector>
+ 
+ #include "IGLDevice.h"
++#include <Client/WaterStain.h>
+ 
+ namespace spades {
+ 	namespace client {
+@@ -61,6 +62,11 @@ namespace spades {
+ 
+ 			std::vector<uint32_t> bitmap;
+ 
++			/** How much blood each texel has (0..255), and the texels that have any. */
++			std::vector<uint8_t> blood, nextBlood;
++			std::vector<int> bloodTexels;
++			uint32_t GetWaterColor(int x, int y) const;
++
+ 			IGLDevice::UInteger texture;     // water color
+ 			/**
+ 			 * The waves' bumpmap, a texture per frame in turn: rewriting the one the
+@@ -101,6 +107,8 @@ namespace spades {
+ 
+ 			void GameMapChanged(int x, int y, int z, client::GameMap*);
+ 
++			void SetStains(const std::vector<client::WaterStain>&);
++
+ 			IGLDevice::UInteger GetOcclusionQuery() { return occlusionQuery; }
+ 		};
+ 	} // namespace draw
+diff --git a/Sources/Gui/UI/Settings/PreferencePanels.cpp b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+index e5ad74a..17258b8 100644
+--- a/Sources/Gui/UI/Settings/PreferencePanels.cpp
++++ b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+@@ -100,6 +100,7 @@ namespace spades {
+ 				const int i = std::min(std::max((int)cg_bsGoreLevel, 0), 10);
+ 				return std::string(_Tr("BSpades", kGoreHelp[i]));
+ 			});
++			l.AddToggleField(_Tr("BSpades", "Bloody water"), "cg_bsWaterBlood");
+ 
+ 			const auto number = [](float v) { return static_cast<int>(v + 0.5F); };
+ 			const float last = static_cast<float>(client::kBSpadesProfiles);

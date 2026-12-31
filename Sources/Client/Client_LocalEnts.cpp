@@ -46,6 +46,7 @@
 #include "NetClient.h"
 
 DEFINE_SPADES_SETTING(cg_bsGoreLevel, "6"); // ver bsgore::Level
+DEFINE_SPADES_SETTING(cg_bsWaterBlood, "1");
 DEFINE_SPADES_SETTING(cg_particles, "2");
 DEFINE_SPADES_SETTING(cg_particlesBloodNum, "4");
 DEFINE_SPADES_SETTING(cg_particlesGrenadeNum, "64");
@@ -129,6 +130,7 @@ namespace spades {
 
 			if (bloodMarks)
 				bloodMarks->Clear();
+			waterBlood.Clear();
 			enemyHits.clear();
 			teammateHits.clear();
 			wounds.clear();

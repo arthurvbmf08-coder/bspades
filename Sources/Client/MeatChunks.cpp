@@ -299,7 +299,10 @@ namespace spades {
 				if (c.poolRadius > 0.0F && !IsFloor(map, c.poolPos.x, c.poolPos.y, c.poolPos.z))
 					c.poolRadius = 0.0F;
 
-				if (c.age >= lifeTime || c.pos.z >= kWaterLevel - kHalfHeight)
+				const bool sank = c.pos.z >= kWaterLevel - kHalfHeight;
+				if (sank)
+					client.BleedIntoWater(c.pos, 2.0F);
+				if (c.age >= lifeTime || sank)
 					it = chunks.erase(it);
 				else
 					++it;

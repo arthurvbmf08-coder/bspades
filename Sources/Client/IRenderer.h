@@ -20,6 +20,10 @@
 
 #pragma once
 
+#include <vector>
+
+#include "WaterStain.h"
+
 #include <array>
 #include <string>
 
@@ -253,6 +257,12 @@ namespace spades {
 			 * it through its transparency, as a sprite does.
 			 */
 			virtual void AddImagePlane(IImage&, Vector3 origin, Vector3 axisU, Vector3 axisV) = 0;
+
+			/**
+			 * Blood staining the water surface. Replaces the previous list; a renderer
+			 * that cannot tint its water ignores it.
+			 */
+			virtual void SetWaterStains(const std::vector<WaterStain>&) {}
 
 			/** Adds a glare, drawn over the finished frame once the scene ends. */
 			virtual void AddGlare(IImage&, const GlareParam&) = 0;

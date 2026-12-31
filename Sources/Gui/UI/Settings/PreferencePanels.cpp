@@ -100,6 +100,7 @@ namespace spades {
 				const int i = std::min(std::max((int)cg_bsGoreLevel, 0), 10);
 				return std::string(_Tr("BSpades", kGoreHelp[i]));
 			});
+			l.AddToggleField(_Tr("BSpades", "Bloody water"), "cg_bsWaterBlood");
 
 			const auto number = [](float v) { return static_cast<int>(v + 0.5F); };
 			const float last = static_cast<float>(client::kBSpadesProfiles);

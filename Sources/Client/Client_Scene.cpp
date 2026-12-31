@@ -743,6 +743,7 @@ namespace spades {
 				for (const auto& ent : localEntities)
 					ent->Render3D();
 
+				renderer->SetWaterStains(waterBlood.GetStains());
 				bloodMarks->Draw();
 				stumpEffects->Draw();
 

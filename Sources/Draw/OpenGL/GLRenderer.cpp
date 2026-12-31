@@ -1822,6 +1822,11 @@ namespace spades {
 				ambientShadowRenderer->GameMapChanged(x, y, z, map);
 		}
 
+		void GLRenderer::SetWaterStains(const std::vector<client::WaterStain>& stains) {
+			if (waterRenderer)
+				waterRenderer->SetStains(stains);
+		}
+
 		bool GLRenderer::BoxFrustrumCull(const AABB3& box) {
 			if (renderingMirror) {
 				// reflect

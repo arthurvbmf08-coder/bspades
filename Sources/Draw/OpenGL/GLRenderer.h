@@ -259,6 +259,8 @@ namespace spades {
 			void AddImagePlane(client::IImage&, Vector3 origin, Vector3 axisU,
 			                   Vector3 axisV) override;
 
+			void SetWaterStains(const std::vector<client::WaterStain>&) override;
+
 			void EndScene() override;
 			Handle<Bitmap> EndSceneToBitmap() override;
 

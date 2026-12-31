@@ -64,6 +64,7 @@ DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
 DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
 static constexpr std::size_t kMaxWoundsPerPlayer = 48;
 SPADES_SETTING(cg_bsGoreLevel);
+SPADES_SETTING(cg_bsWaterBlood);
 DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
 DEFINE_SPADES_SETTING(cg_ejectBrassLifetime, "0.5");
 DEFINE_SPADES_SETTING(cg_throwWeapon, "1");
@@ -405,6 +406,7 @@ namespace spades {
 				corpseDispatch.Join();
 				UpdateCorpseContacts();
 				stumpEffects->Update(gameplayDt, corpses);
+				UpdateWaterBlood(gameplayDt);
 
 				// update grenade tracers
 				const auto& grenades = world->GetAllGrenades();
@@ -1806,6 +1808,28 @@ namespace spades {
 				param.pitch = 0.6F + 0.15F * SampleRandomFloat();
 				audioDevice->Play(c.GetPointerOrNull(), pos, param);
 			}
+		}
+
+		void Client::UpdateWaterBlood(float dt) {
+			if (!cg_bsWaterBlood || (int)cg_bsGoreLevel < 2) {
+				waterBlood.Clear();
+				return;
+			}
+
+			// a água fica em z = 63 (z cresce para baixo); a folga cobre quem boia nas ondas
+			constexpr float kWet = 62.4F;
+			for (const auto& corpse : corpses) {
+				const Vector3 center = corpse->GetCenter();
+				if (center.z >= kWet)
+					BleedIntoWater(center, 4.0F);
+				corpse->ForEachSeveredLimb(
+				  [&](const Vector3& a, const Vector3& b, Vector3&, float&, float&) {
+					  const Vector3 middle = (a + b) * 0.5F;
+					  if (middle.z >= kWet)
+						  BleedIntoWater(middle, 2.5F);
+				  });
+			}
+			waterBlood.Update(dt);
 		}
 
 		void Client::ShootCorpses(Player& by, Vector3 from, Vector3 to) {
