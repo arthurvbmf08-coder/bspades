@@ -1663,6 +1663,13 @@ namespace spades {
 				}
 			}
 
+			// BSpades: pistolas (P4 e P8 do time A) são seguradas com uma mão só.
+			// A esquerda volta na recarga e na inspeção.
+			if (currentTool == Player::ToolWeapon && !inspecting && !w.IsReloading() &&
+			    WeaponIndex(w.GetWeaponType()) == 0 &&
+			    (skinWeaponProfile == 3 || skinWeaponProfile == 7))
+				leftHand = MakeVector3(0, 0, 0);
+
 			Vector3 o = p.GetFront();
 
 			float yaw = atan2f(o.y, o.x) + kHalfPi;

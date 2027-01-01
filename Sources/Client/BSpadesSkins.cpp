@@ -468,10 +468,8 @@ namespace spades {
 			classicMetrics.hipAim = number == 6 || number == 4;
 			classicMetrics.pin = number == 5 && weapon == BSpadesSMG;
 
-			// rifles do P2 e P5: o corpo era um voxel fora do eixo das miras
-			classicMetrics.bodyX = weapon == BSpadesRifle && (number == 2 || number == 5)
-			                         ? -classicMetrics.gunScale
-			                         : 0.0F;
+			// o eixo do corpo dos rifles do P2 e P5 é corrigido no pivô do próprio modelo
+			classicMetrics.bodyX = 0.0F;
 			// pistola do P4 (time A): menor, e no zoom a ponta continua visível
 			const bool pistol = profile == 3 && weapon == BSpadesRifle;
 			if (pistol)
