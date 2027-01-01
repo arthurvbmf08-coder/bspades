@@ -1,0 +1,613 @@
+diff --git a/Sources/Client/BSpadesDeathAnim.h b/Sources/Client/BSpadesDeathAnim.h
+new file mode 100644
+index 00000000..6ff581c3
+--- /dev/null
++++ b/Sources/Client/BSpadesDeathAnim.h
+@@ -0,0 +1,260 @@
++#pragma once
++
++// Animações de morte ("ragdoll ativo"): quando tocam e as poses que o corpo
++// tenta seguir antes de virar ragdoll. Só lógica, sem depender do jogo.
++
++#include <algorithm>
++#include <cmath>
++
++#include "BSpadesGore.h"
++
++namespace spades {
++	namespace client {
++		namespace bsanim {
++			enum class Kind { None, ArmLost, Kneel, FallBack, HeadClutch, Crawl, Hop, HeadOff };
++
++			/** Chance (0..1) de uma morte que se encaixa tocar a animação. */
++			inline float Chance(int level) {
++				static constexpr float chance[] = {0.15F, 0.25F, 0.35F, 0.40F, 0.45F};
++				if (level < bsgore::Moderate || level > bsgore::Psychopath)
++					return 0.0F;
++				return chance[level - bsgore::Moderate];
++			}
++
++			/**
++			 * Qual animação cabe numa morte. `lost` são os membros arrancados ou
++			 * estourados; `headHit` e `torsoHit` dizem onde o tiro fatal acertou.
++			 */
++			inline Kind Classify(int lost, bsgore::Cause gun, bool headHit, bool torsoHit) {
++				constexpr int armR = 2, armL = 4, legR = 8, legL = 16;
++				if (lost & bsgore::kHead) // só a cabeça; com mais membros, ragdoll
++					return lost == bsgore::kHead ? Kind::HeadOff : Kind::None;
++				switch (lost) {
++					case armR:
++					case armL: return Kind::ArmLost;
++					case legR:
++					case legL: return Kind::Hop;
++					case legR | legL: return Kind::Crawl;
++					case 0: break;
++					default: return Kind::None; // membros demais
++				}
++				if (headHit)
++					return Kind::HeadClutch;
++				if (torsoHit && gun == bsgore::Cause::Rifle)
++					return Kind::Kneel;
++				if (torsoHit && gun == bsgore::Cause::Smg)
++					return Kind::FallBack;
++				return Kind::None; // escopeta no torso: ragdoll direto
++			}
++
++			inline float Duration(Kind k) {
++				switch (k) {
++					case Kind::ArmLost: return 3.4F;
++					case Kind::Kneel: return 3.0F;
++					case Kind::FallBack: return 0.9F;
++					case Kind::HeadClutch: return 2.4F;
++					case Kind::Crawl: return 4.5F;
++					case Kind::Hop: return 3.2F;
++					case Kind::HeadOff: return 3.0F;
++					default: return 0.0F;
++				}
++			}
++
++			/** x = direita do corpo, y = frente, z = para cima. */
++			struct V {
++				float x, y, z;
++			};
++			inline V operator+(V a, V b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
++			inline V operator-(V a, V b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
++			inline V operator*(V a, float s) { return {a.x * s, a.y * s, a.z * s}; }
++			inline float Length(V a) { return std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
++			inline V Unit(V a) {
++				const float l = Length(a);
++				return l > 1.0E-4F ? a * (1.0F / l) : V{0.0F, 0.0F, -1.0F};
++			}
++
++			struct Body {
++				float torso, arm, leg; // comprimentos
++				int lost;              // bits de `Corpse::BodyPart`
++				float woundX;          // -1 (esquerda) a 1 (direita)
++				float woundY;          // altura no torso: 0 (quadril) a 1 (ombros)
++				float seed;            // 0..1, para as mortes não ficarem iguais
++			};
++
++			/** A pose desejada, em relação ao chão embaixo do quadril. */
++			struct Pose {
++				V hips, shoulders, head;
++				V handR, handL, footR, footL;
++				float speed;    // deslocamento para a frente, u/s
++				float strength; // 0..1, força dos "músculos"
++			};
++
++			/** Suave de 0 a 1 enquanto `t` vai de `a` a `b`. */
++			inline float Ease(float a, float b, float t) {
++				const float x = std::min(std::max((t - a) / (b - a), 0.0F), 1.0F);
++				return x * x * (3.0F - 2.0F * x);
++			}
++			inline float Lerp(float a, float b, float t) { return a + (b - a) * t; }
++
++			inline Pose Evaluate(Kind kind, float t, const Body& b) {
++				const float duration = Duration(kind);
++				const float phase = b.seed * 6.28F;
++				const float shake = std::sin(t * 17.0F + phase); // tremor
++				const float sway = std::sin(t * 4.3F + phase);
++
++				const bool hasR = !(b.lost & 2), hasL = !(b.lost & 4);
++
++				float height = b.leg; // do quadril ao chão
++				float lean = 0.0F;    // rad, positivo para a frente
++				float roll = 0.0F;    // positivo para a direita
++				float headTilt = 0.0F, speed = 0.0F, lift = 0.0F;
++
++				switch (kind) {
++					case Kind::HeadOff:
++					case Kind::Kneel:
++					case Kind::ArmLost: {
++						const float knees = Ease(0.6F, 1.9F, t);
++						const float slump = Ease(duration - 1.0F, duration, t);
++						height = Lerp(b.leg, 0.35F, knees);
++						lean = 0.15F * Ease(0.0F, 0.4F, t) + 0.3F * knees + 0.8F * slump;
++						roll = 0.08F * sway;
++						if (kind == Kind::HeadOff) // espasmos
++							roll += 0.05F * shake * (1.0F - slump);
++						if (kind == Kind::ArmLost) { // desespero
++							lean += 0.12F * sway * (1.0F - slump);
++							roll += 0.12F * std::sin(t * 6.1F) * (1.0F - slump);
++							headTilt = 0.35F * shake * (1.0F - slump);
++							speed = -0.35F * (1.0F - knees);
++						}
++						break;
++					}
++					case Kind::HeadClutch: {
++						const float fall = Ease(0.5F, duration, t);
++						height = Lerp(b.leg, 0.25F, fall);
++						lean = 0.25F * std::sin(t * 5.0F + phase) * (1.0F - fall)
++						     - (b.seed < 0.5F ? 1.1F : -1.1F) * fall;
++						roll = 0.25F * sway;
++						headTilt = 0.45F * shake * (1.0F - fall);
++						speed = -0.5F * (1.0F - fall);
++						break;
++					}
++					case Kind::FallBack: {
++						const float fall = Ease(0.0F, duration, t);
++						height = Lerp(b.leg, 0.25F, fall);
++						lean = -1.45F * fall;
++						speed = -2.2F * (1.0F - fall);
++						break;
++					}
++					case Kind::Crawl: {
++						const float down = Ease(0.0F, 0.6F, t);
++						const float tired = Ease(duration - 1.5F, duration, t);
++						height = Lerp(b.leg, 0.22F, down);
++						lean = 1.45F * down;
++						roll = 0.12F * std::sin(t * 4.5F) * (1.0F - tired);
++						// arrasta aos puxões, um braço de cada vez, cada vez mais fraco
++						const float pull = std::max(0.0F, std::sin(t * 9.0F));
++						speed = t > 0.8F ? 0.7F * pull * (1.0F - tired) : 0.0F;
++						break;
++					}
++					case Kind::Hop: {
++						const float fall = Ease(duration - 0.9F, duration, t);
++						const float side = (b.lost & 8) ? 1.0F : -1.0F; // lado sem perna
++						lift = 0.3F * std::fabs(std::sin(t * 6.5F)) * (1.0F - fall);
++						height = Lerp(b.leg, 0.25F, fall);
++						lean = 0.2F + 0.1F * sway + 0.5F * fall;
++						roll = side * (0.12F + 0.9F * fall);
++						speed = 0.8F * (1.0F - fall);
++						break;
++					}
++					default: break;
++				}
++
++				Pose p;
++				const V right{1.0F, 0.0F, 0.0F}, front{0.0F, 1.0F, 0.0F};
++				const V up = Unit({roll, std::sin(lean), std::cos(lean)});
++				const V chest = Unit({0.0F, std::cos(lean), -std::sin(lean)}); // frente do peito
++
++				p.hips = {0.0F, 0.0F, height + lift};
++				p.shoulders = p.hips + up * b.torso;
++				p.head = p.shoulders + Unit(up + right * headTilt) * 0.6F;
++
++				const V shoulderR = p.shoulders + right * 0.4F;
++				const V shoulderL = p.shoulders - right * 0.4F;
++				const auto reach = [&](V shoulder, V at) {
++					return shoulder + Unit(at - shoulder) * b.arm;
++				};
++				const auto hang = [&](V shoulder, float side) {
++					return reach(shoulder, shoulder + V{side * 0.3F + 0.15F * sway, 0.15F, -1.0F});
++				};
++				p.handR = hang(shoulderR, 1.0F);
++				p.handL = hang(shoulderL, -1.0F);
++
++				// põe a mão em `at`, com o braço `rightArm` se ele ainda existir
++				const auto clutch = [&](bool rightArm, V at) {
++					if (rightArm ? !hasR : !hasL)
++						rightArm = !rightArm;
++					(rightArm ? p.handR : p.handL) = reach(rightArm ? shoulderR : shoulderL, at);
++				};
++
++				const float wx = b.woundX;
++				switch (kind) {
++					case Kind::ArmLost: // a outra mão no coto
++						clutch(!hasR, (hasR ? shoulderL : shoulderR) + chest * 0.3F);
++						break;
++					case Kind::Kneel: // o braço do lado oposto cruza o peito
++						clutch(wx < 0.0F, p.hips + up * (b.torso * b.woundY)
++						                    + right * (wx * 0.35F) + chest * 0.3F);
++						break;
++					case Kind::HeadClutch: {
++						const bool rightArm = wx >= 0.0F;
++						clutch(rightArm, p.head + right * (wx * 0.25F) + chest * 0.2F);
++						// o outro braço se debate
++						const float side = rightArm ? -1.0F : 1.0F;
++						(rightArm ? p.handL : p.handR) =
++						  reach(rightArm ? shoulderL : shoulderR,
++						        p.shoulders + V{side * 0.9F, 0.6F + 0.3F * shake, 0.4F * sway});
++						break;
++					}
++					case Kind::FallBack:
++						p.handR = reach(shoulderR, shoulderR + V{0.5F, 0.8F, 0.3F + 0.2F * shake});
++						p.handL = reach(shoulderL, shoulderL + V{-0.5F, 0.8F, 0.3F - 0.2F * shake});
++						break;
++					case Kind::Crawl: {
++						const float s = std::sin(t * 4.5F);
++						p.handR = reach(shoulderR, shoulderR + V{0.3F, 0.7F + 0.5F * s, -0.35F});
++						p.handL = reach(shoulderL, shoulderL + V{-0.3F, 0.7F - 0.5F * s, -0.35F});
++						break;
++					}
++					case Kind::Hop: {
++						const bool rightSide = (b.lost & 8) != 0;
++						clutch(rightSide, p.hips + right * (rightSide ? 0.25F : -0.25F)
++						                    - V{0.0F, 0.0F, 0.15F});
++						break;
++					}
++					default: break;
++				}
++
++				// Sem joelhos no modelo: a perna é uma vara. Com o quadril baixo o pé
++				// fica no chão atrás do corpo, o que lê como ajoelhado.
++				const auto foot = [&](float side) {
++					const float drop = std::min(p.hips.z - lift, b.leg);
++					const float back = std::sqrt(std::max(b.leg * b.leg - drop * drop, 0.0F));
++					const float dir = lean < -0.6F ? 1.0F : -1.0F; // caindo de costas
++					return p.hips + V{side, dir * back, -drop};
++				};
++				p.footR = foot((b.lost & 16) ? -0.15F : 0.0F);
++				p.footL = foot((b.lost & 8) ? 0.15F : 0.0F);
++				// a perna que não existe mais fica recolhida, para não enroscar no chão
++				if (b.lost & 8)
++					p.footR = p.hips - front * 0.2F;
++				if (b.lost & 16)
++					p.footL = p.hips - front * 0.2F;
++
++				p.speed = speed;
++				p.strength = Ease(0.0F, 0.15F, t) * 0.5F + 0.5F;
++				p.strength *= 1.0F - Ease(duration - 0.5F, duration, t);
++				return p;
++			}
++		} // namespace bsanim
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index 5c9f932e..e8581cac 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -64,6 +64,7 @@ DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
+ DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
+ static constexpr std::size_t kMaxWoundsPerPlayer = 48;
+ SPADES_SETTING(cg_bsGoreLevel);
++DEFINE_SPADES_SETTING(cg_bsDeathAnim, "1");
+ SPADES_SETTING(cg_bsPropCollision);
+ SPADES_SETTING(cg_bsWaterBlood);
+ DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
+@@ -1672,8 +1673,34 @@ namespace spades {
+ 				// every body leaves a pool, even in one piece
+ 				stumpEffects->Add(*corp, outcome.severed | outcome.burst | Corpse::PartTorso);
+ 
+-				corp->SetWounds(DeathWounds(killer, victim, kt, *corp),
+-				                outcome.severed | outcome.burst);
++				const std::vector<Wound> deathWounds = DeathWounds(killer, victim, kt, *corp);
++				const int lost = outcome.severed | outcome.burst;
++				corp->SetWounds(deathWounds, lost);
++
++				// animação de morte: só em tiro ou pá, e só de vez em quando
++				if (cg_bsDeathAnim && !exploded && killerId != victimId
++					&& (kt == KillTypeWeapon || kt == KillTypeHeadshot || kt == KillTypeMelee)
++					&& SampleRandomFloat() < bsanim::Chance(gore)) {
++					// o último ferimento feito por quem matou diz onde pegou
++					const Wound* fatal = nullptr;
++					for (const Wound& w : deathWounds) {
++						if (w.shooter != killerId || time - w.time > 1.0F)
++							continue;
++						// num headshot, a marca na cabeça vale mais que as outras
++						if (kt == KillTypeHeadshot && w.part != Wound::Head)
++							continue;
++						if (!fatal || w.time >= fatal->time)
++							fatal = &w;
++					}
++
++					const bool headHit = kt == KillTypeHeadshot
++						|| (fatal && fatal->part == Wound::Head);
++					const bool torsoHit = !headHit && fatal && fatal->part == Wound::Torso;
++					const Vector3 spot = fatal
++						? victim.GetOrigin() + (fatal->hitPos - fatal->origin)
++						: corp->GetStumpPosition(Corpse::PartTorso);
++					corp->StartAnimation(bsanim::Classify(lost, gun, headHit, torsoHit), spot);
++				}
+ 
+ 				if (victim.IsLocalPlayer())
+ 					lastLocalCorpse = corp.get();
+diff --git a/Sources/Client/Corpse.cpp b/Sources/Client/Corpse.cpp
+index 96149e99..8134cd5e 100644
+--- a/Sources/Client/Corpse.cpp
++++ b/Sources/Client/Corpse.cpp
+@@ -371,10 +371,136 @@ namespace spades {
+ 			}
+ 		}
+ 
++		bool Corpse::FindGround(const Vector3& from, float& z) const {
++			for (float d = 0.0F; d <= 3.0F; d += 0.1F) {
++				if (map.ClipBox(from.x, from.y, from.z + d)) {
++					z = floorf(from.z + d);
++					return true;
++				}
++			}
++			return false;
++		}
++
++		void Corpse::StartAnimation(bsanim::Kind kind, const Vector3& wound) {
++			if (kind == bsanim::Kind::None || cg_corpseDisableGravity)
++				return;
++
++			const Vector3 hips = (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F;
++			const Vector3 shoulders = (nodes[Torso1].pos + nodes[Torso2].pos) * 0.5F;
++
++			float ground;
++			if (!FindGround(hips, ground) || ground >= kWaterLevel)
++				return; // no ar ou na água: ragdoll direto
++
++			Vector3 side = nodes[Torso1].pos - nodes[Torso2].pos;
++			side.z = 0.0F;
++			if (side.GetSquaredLength() < kMinLength)
++				return;
++			animRight = side.Normalize();
++			animFront = MakeVector3(animRight.y, -animRight.x, 0.0F);
++			animRoot = MakeVector3(hips.x, hips.y, ground);
++
++			animBody.torso = (shoulders - hips).GetLength();
++			animBody.arm = (nodes[Arm1].pos - nodes[Torso1].pos).GetLength();
++			animBody.leg = Clamp((nodes[Leg1].pos - nodes[Torso3].pos).GetLength(), 0.8F, 1.2F);
++			animBody.lost = missingParts;
++			animBody.woundX = Clamp(Vector3::Dot(wound - hips, animRight) / 0.4F, -1.0F, 1.0F);
++			animBody.woundY = Clamp((hips.z - wound.z) / std::max(animBody.torso, 0.1F), 0.2F, 0.85F);
++			animBody.seed = SampleRandomFloat();
++
++			anim = kind;
++			animTime = 0.0F;
++			crawlLast = hips;
++			crawlTrail = 0.0F;
++			crawlBlood = 40.0F;
++
++			// o impulso do tiro não vale enquanto os músculos seguram o corpo
++			// (e agachado os pés nascem dentro do chão, o que daria um tranco)
++			for (Node& n : nodes) {
++				n.pos.z = std::min(n.pos.z, ground - n.radius - kContactSkin);
++				n.prev = n.pos;
++			}
++			headSpinVel = headSpinVel * 0.5F;
++		}
++
++		void Corpse::StopAnimation() {
++			if (anim == bsanim::Kind::None)
++				return;
++			anim = bsanim::Kind::None;
++			// os limites de articulação voltam sem dar um tranco na pose atual
++			for (Constraint& c : constraints) {
++				if (c.minOnly)
++					c.rest = std::min(c.rest, (nodes[c.b].pos - nodes[c.a].pos).GetLength());
++			}
++		}
++
++		void Corpse::DriveAnimation() {
++			animTime += kStep;
++			if (animTime >= bsanim::Duration(anim)) {
++				StopAnimation();
++				return;
++			}
++
++			const bsanim::Pose p = bsanim::Evaluate(anim, animTime, animBody);
++
++			// anda, sem atravessar paredes nem flutuar sobre buracos
++			Vector3 next = animRoot + animFront * (p.speed * kStep);
++			const Vector3 probe = next + animFront * (p.speed < 0.0F ? -0.4F : 0.4F);
++			if (!map.ClipBox(probe.x, probe.y, probe.z - 0.6F)) {
++				float ground;
++				if (!FindGround(next + MakeVector3(0.0F, 0.0F, -0.6F), ground)
++				    || ground - animRoot.z > 0.9F) {
++					StopAnimation(); // beirada: cai como ragdoll
++					return;
++				}
++				next.z = ground;
++				animRoot = next;
++			}
++
++			const auto world = [this](const bsanim::V& v) {
++				return animRoot + animRight * v.x + animFront * v.y
++				       + MakeVector3(0.0F, 0.0F, -v.z);
++			};
++			const Vector3 half = animRight * 0.4F;
++
++			Vector3 target[NodeCount];
++			target[Torso1] = world(p.shoulders) + half;
++			target[Torso2] = world(p.shoulders) - half;
++			target[Torso3] = world(p.hips) - half;
++			target[Torso4] = world(p.hips) + half;
++			// só a direção dos membros é desenhada, medida a partir do nó da raiz
++			target[Arm1] = target[Torso1] + (world(p.handR) - (world(p.shoulders) + half));
++			target[Arm2] = target[Torso2] + (world(p.handL) - (world(p.shoulders) - half));
++			target[Leg1] = target[Torso3] + (world(p.footR) - world(p.hips));
++			target[Leg2] = target[Torso4] + (world(p.footL) - world(p.hips));
++			target[Head] = world(p.head);
++
++			// nenhum alvo abaixo do chão
++			for (int i = 0; i < NodeCount; i++)
++				target[i].z = std::min(target[i].z, animRoot.z - nodes[i].radius - 0.01F);
++
++			const float pull = 22.0F * p.strength * kStep;
++			const float damping = 0.12F * p.strength;
++			for (int i = 0; i < NodeCount; i++) {
++				Node& n = nodes[i];
++				// o movimento dos músculos não vira velocidade
++				const Vector3 move = (target[i] - n.pos) * pull;
++				n.pos += move;
++				// `prev` nunca pode entrar num bloco: `CollideNode` deixaria o nó passar
++				const Vector3 prev = n.prev + move;
++				if (!map.ClipBox(prev.x, prev.y, prev.z + n.radius))
++					n.prev = prev;
++				n.prev = n.prev + (n.pos - n.prev) * damping;
++			}
++		}
++
+ 		void Corpse::SolveConstraints() {
+ 			for (int it = 0; it < kIterations; it++) {
+-				for (const Constraint& c : constraints)
+-					SolveDistance(c);
++				for (const Constraint& c : constraints) {
++					// as poses da animação dobram o corpo além dos limites
++					if (!c.minOnly || anim == bsanim::Kind::None)
++						SolveDistance(c);
++				}
+ 				SolveNeck();
+ 			}
+ 		}
+@@ -713,6 +839,7 @@ namespace spades {
+ 				wounds.erase(wounds.begin());
+ 			wounds.push_back(w);
+ 			PlaceWounds(); // antes de o membro sair, para a marca ir junto
++			StopAnimation(); // levou outro tiro: vira ragdoll
+ 
+ 			// o tiro empurra o que acertou
+ 			const Vector3 push =
+@@ -861,6 +988,9 @@ namespace spades {
+ 				CollideNode(g.n[1]);
+ 			}
+ 
++			if (anim != bsanim::Kind::None)
++				DriveAnimation();
++
+ 			SolveConstraints();
+ 
+ 			for (int i = 0; i < NodeCount; i++)
+diff --git a/Sources/Client/Corpse.h b/Sources/Client/Corpse.h
+index c42a9023..db2b153b 100644
+--- a/Sources/Client/Corpse.h
++++ b/Sources/Client/Corpse.h
+@@ -26,6 +26,7 @@
+ #include <Core/Math.h>
+ 
+ #include "BSpadesCorpseDamage.h"
++#include "BSpadesDeathAnim.h"
+ #include "Gore.h"
+ 
+ namespace spades {
+@@ -116,6 +117,19 @@ namespace spades {
+ 			/** Último disparo que contou em cada `Wound::Part`. */
+ 			unsigned int lastShot[6] = {};
+ 
++			/** Animação de morte antes do ragdoll (ver `BSpadesDeathAnim.h`). */
++			bsanim::Kind anim = bsanim::Kind::None;
++			bsanim::Body animBody{};
++			float animTime = 0.0F;
++			Vector3 animRoot, animRight, animFront;
++			Vector3 crawlLast;
++			float crawlTrail = 0.0F, crawlBlood = 0.0F;
++
++			/** Puxa os nós para a pose da animação. */
++			void DriveAnimation();
++			void StopAnimation();
++			bool FindGround(const Vector3& from, float& z) const;
++
+ 			/** Posiciona nos voxels as marcas novas, na pose atual. */
+ 			void PlaceWounds() { AddToScene(true); }
+ 
+@@ -172,6 +186,22 @@ namespace spades {
+ 
+ 			int GetPlayerId() { return playerId; }
+ 
++			/**
++			 * Começa uma animação de morte. Chamar depois dos impulsos e do
++			 * desmembramento. `wound` é onde a mão deve ir (posição no mundo).
++			 */
++			void StartAnimation(bsanim::Kind, const Vector3& wound);
++			bool IsAnimating() const { return anim != bsanim::Kind::None; }
++			/** Ajoelhando sem cabeça: o pescoço esguicha. */
++			bool IsHeadlessAnimating() const { return anim == bsanim::Kind::HeadOff; }
++			/** Quem se arrasta sem as pernas deixa rastro. */
++			template <class F> void ForCrawlTrail(F f) {
++				if (anim != bsanim::Kind::Crawl)
++					return;
++				const Vector3 hips = (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F;
++				f(hips + MakeVector3(0.0F, 0.0F, 0.1F), crawlLast, crawlTrail, crawlBlood);
++			}
++
+ 			/** Sangue que o jogador já tinha no corpo ao morrer. */
+ 			void SetBloodLevel(int level) { bloodLevel = level; }
+ 
+diff --git a/Sources/Client/StumpEffects.cpp b/Sources/Client/StumpEffects.cpp
+index 6b22ed77..9b9fc57a 100644
+--- a/Sources/Client/StumpEffects.cpp
++++ b/Sources/Client/StumpEffects.cpp
+@@ -123,7 +123,7 @@ namespace spades {
+ 				stumps.pop_front();
+ 		}
+ 
+-		void StumpEffects::Spurt(const Stump& s, const Vector3& bodyCenter) {
++		void StumpEffects::Spurt(const Stump& s, const Vector3& bodyCenter, int drops) {
+ 			if (!cg_particles || (int)cg_bsGoreLevel < 2)
+ 				return;
+ 
+@@ -136,7 +136,7 @@ namespace spades {
+ 			const float strength = (1.0F - s.age / kSpurtTime) * (0.6F + 0.4F * sinf(s.age * 9.0F));
+ 
+ 			Handle<IImage> img = client.GetRenderer().RegisterWhiteImage();
+-			for (int i = 0; i < 3; i++) {
++			for (int i = 0; i < drops; i++) {
+ 				auto ent = stmp::make_unique<ParticleSpriteEntity>(
+ 					client, img, MakeVector4(0.3F, 0.0F, 0.0F, 1.0F));
+ 				ent->SetTrajectory(s.pos, (out + RandomVector() * 0.25F) * (2.0F + 6.0F * strength));
+@@ -216,6 +216,10 @@ namespace spades {
+ 					                             float& trail, float& blood) {
+ 						meat.Drag(cut, last, trail, blood, 0.045F);
+ 					});
++					c->ForCrawlTrail([this](const Vector3& pos, Vector3& last, float& trail,
++					                        float& blood) {
++						meat.Drag(pos, last, trail, blood, 0.12F);
++					});
+ 				}
+ 			}
+ 
+@@ -238,7 +242,11 @@ namespace spades {
+ 						s.spurtTimer += dt;
+ 						if (s.spurtTimer >= kSpurtInterval) {
+ 							s.spurtTimer = 0.0F;
+-							Spurt(s, corpse->GetCenter());
++							if (s.part == Corpse::PartHead && corpse->IsHeadlessAnimating())
++								// do quadril ao pescoço: o jato segue o tronco
++								Spurt(s, corpse->GetStumpPosition(Corpse::PartTorso), 8);
++							else
++								Spurt(s, corpse->GetCenter());
+ 						}
+ 					}
+ 				}
+@@ -246,7 +254,7 @@ namespace spades {
+ 				if (!s.hasPool) {
+ 					if (!corpse)
+ 						TryMakePool(s, 6.0F);
+-					else if (s.age >= kPoolDelay)
++					else if (s.age >= kPoolDelay && !corpse->IsAnimating())
+ 						TryMakePool(s, 1.0F);
+ 				} else {
+ 					s.poolAge += dt;
+diff --git a/Sources/Client/StumpEffects.h b/Sources/Client/StumpEffects.h
+index ec19cd72..bb4ec678 100644
+--- a/Sources/Client/StumpEffects.h
++++ b/Sources/Client/StumpEffects.h
+@@ -69,7 +69,7 @@ namespace spades {
+ 			std::list<Stump> stumps;
+ 			MeatChunks meat;
+ 
+-			void Spurt(const Stump&, const Vector3& bodyCenter);
++			void Spurt(const Stump&, const Vector3& bodyCenter, int drops = 3);
+ 			void TryMakePool(Stump&, float maxDrop);
+ 
+ 		public:
+diff --git a/Sources/Gui/UI/Settings/PreferencePanels.cpp b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+index d29a43ab..1c7b917b 100644
+--- a/Sources/Gui/UI/Settings/PreferencePanels.cpp
++++ b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+@@ -101,6 +101,9 @@ namespace spades {
+ 				return std::string(_Tr("BSpades", kGoreHelp[i]));
+ 			});
+ 			l.AddToggleField(_Tr("BSpades", "Bloody water"), "cg_bsWaterBlood");
++			l.AddToggleField("Animações de morte", "cg_bsDeathAnim");
++			l.AddHelp("Às vezes o corpo reage ao ferimento antes de virar ragdoll "
++			          "(gore 5 a 9).");
+ 
+ 			const auto number = [](float v) { return static_cast<int>(v + 0.5F); };
+ 			const float last = static_cast<float>(client::kBSpadesProfiles);

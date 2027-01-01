@@ -371,10 +371,136 @@ namespace spades {
 			}
 		}
 
+		bool Corpse::FindGround(const Vector3& from, float& z) const {
+			for (float d = 0.0F; d <= 3.0F; d += 0.1F) {
+				if (map.ClipBox(from.x, from.y, from.z + d)) {
+					z = floorf(from.z + d);
+					return true;
+				}
+			}
+			return false;
+		}
+
+		void Corpse::StartAnimation(bsanim::Kind kind, const Vector3& wound) {
+			if (kind == bsanim::Kind::None || cg_corpseDisableGravity)
+				return;
+
+			const Vector3 hips = (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F;
+			const Vector3 shoulders = (nodes[Torso1].pos + nodes[Torso2].pos) * 0.5F;
+
+			float ground;
+			if (!FindGround(hips, ground) || ground >= kWaterLevel)
+				return; // no ar ou na água: ragdoll direto
+
+			Vector3 side = nodes[Torso1].pos - nodes[Torso2].pos;
+			side.z = 0.0F;
+			if (side.GetSquaredLength() < kMinLength)
+				return;
+			animRight = side.Normalize();
+			animFront = MakeVector3(animRight.y, -animRight.x, 0.0F);
+			animRoot = MakeVector3(hips.x, hips.y, ground);
+
+			animBody.torso = (shoulders - hips).GetLength();
+			animBody.arm = (nodes[Arm1].pos - nodes[Torso1].pos).GetLength();
+			animBody.leg = Clamp((nodes[Leg1].pos - nodes[Torso3].pos).GetLength(), 0.8F, 1.2F);
+			animBody.lost = missingParts;
+			animBody.woundX = Clamp(Vector3::Dot(wound - hips, animRight) / 0.4F, -1.0F, 1.0F);
+			animBody.woundY = Clamp((hips.z - wound.z) / std::max(animBody.torso, 0.1F), 0.2F, 0.85F);
+			animBody.seed = SampleRandomFloat();
+
+			anim = kind;
+			animTime = 0.0F;
+			crawlLast = hips;
+			crawlTrail = 0.0F;
+			crawlBlood = 40.0F;
+
+			// o impulso do tiro não vale enquanto os músculos seguram o corpo
+			// (e agachado os pés nascem dentro do chão, o que daria um tranco)
+			for (Node& n : nodes) {
+				n.pos.z = std::min(n.pos.z, ground - n.radius - kContactSkin);
+				n.prev = n.pos;
+			}
+			headSpinVel = headSpinVel * 0.5F;
+		}
+
+		void Corpse::StopAnimation() {
+			if (anim == bsanim::Kind::None)
+				return;
+			anim = bsanim::Kind::None;
+			// os limites de articulação voltam sem dar um tranco na pose atual
+			for (Constraint& c : constraints) {
+				if (c.minOnly)
+					c.rest = std::min(c.rest, (nodes[c.b].pos - nodes[c.a].pos).GetLength());
+			}
+		}
+
+		void Corpse::DriveAnimation() {
+			animTime += kStep;
+			if (animTime >= bsanim::Duration(anim)) {
+				StopAnimation();
+				return;
+			}
+
+			const bsanim::Pose p = bsanim::Evaluate(anim, animTime, animBody);
+
+			// anda, sem atravessar paredes nem flutuar sobre buracos
+			Vector3 next = animRoot + animFront * (p.speed * kStep);
+			const Vector3 probe = next + animFront * (p.speed < 0.0F ? -0.4F : 0.4F);
+			if (!map.ClipBox(probe.x, probe.y, probe.z - 0.6F)) {
+				float ground;
+				if (!FindGround(next + MakeVector3(0.0F, 0.0F, -0.6F), ground)
+				    || ground - animRoot.z > 0.9F) {
+					StopAnimation(); // beirada: cai como ragdoll
+					return;
+				}
+				next.z = ground;
+				animRoot = next;
+			}
+
+			const auto world = [this](const bsanim::V& v) {
+				return animRoot + animRight * v.x + animFront * v.y
+				       + MakeVector3(0.0F, 0.0F, -v.z);
+			};
+			const Vector3 half = animRight * 0.4F;
+
+			Vector3 target[NodeCount];
+			target[Torso1] = world(p.shoulders) + half;
+			target[Torso2] = world(p.shoulders) - half;
+			target[Torso3] = world(p.hips) - half;
+			target[Torso4] = world(p.hips) + half;
+			// só a direção dos membros é desenhada, medida a partir do nó da raiz
+			target[Arm1] = target[Torso1] + (world(p.handR) - (world(p.shoulders) + half));
+			target[Arm2] = target[Torso2] + (world(p.handL) - (world(p.shoulders) - half));
+			target[Leg1] = target[Torso3] + (world(p.footR) - world(p.hips));
+			target[Leg2] = target[Torso4] + (world(p.footL) - world(p.hips));
+			target[Head] = world(p.head);
+
+			// nenhum alvo abaixo do chão
+			for (int i = 0; i < NodeCount; i++)
+				target[i].z = std::min(target[i].z, animRoot.z - nodes[i].radius - 0.01F);
+
+			const float pull = 22.0F * p.strength * kStep;
+			const float damping = 0.12F * p.strength;
+			for (int i = 0; i < NodeCount; i++) {
+				Node& n = nodes[i];
+				// o movimento dos músculos não vira velocidade
+				const Vector3 move = (target[i] - n.pos) * pull;
+				n.pos += move;
+				// `prev` nunca pode entrar num bloco: `CollideNode` deixaria o nó passar
+				const Vector3 prev = n.prev + move;
+				if (!map.ClipBox(prev.x, prev.y, prev.z + n.radius))
+					n.prev = prev;
+				n.prev = n.prev + (n.pos - n.prev) * damping;
+			}
+		}
+
 		void Corpse::SolveConstraints() {
 			for (int it = 0; it < kIterations; it++) {
-				for (const Constraint& c : constraints)
-					SolveDistance(c);
+				for (const Constraint& c : constraints) {
+					// as poses da animação dobram o corpo além dos limites
+					if (!c.minOnly || anim == bsanim::Kind::None)
+						SolveDistance(c);
+				}
 				SolveNeck();
 			}
 		}
@@ -713,6 +839,7 @@ namespace spades {
 				wounds.erase(wounds.begin());
 			wounds.push_back(w);
 			PlaceWounds(); // antes de o membro sair, para a marca ir junto
+			StopAnimation(); // levou outro tiro: vira ragdoll
 
 			// o tiro empurra o que acertou
 			const Vector3 push =
@@ -860,6 +987,9 @@ namespace spades {
 				CollideNode(g.n[0]);
 				CollideNode(g.n[1]);
 			}
+
+			if (anim != bsanim::Kind::None)
+				DriveAnimation();
 
 			SolveConstraints();
 

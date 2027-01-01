@@ -101,6 +101,9 @@ namespace spades {
 				return std::string(_Tr("BSpades", kGoreHelp[i]));
 			});
 			l.AddToggleField(_Tr("BSpades", "Bloody water"), "cg_bsWaterBlood");
+			l.AddToggleField("Animações de morte", "cg_bsDeathAnim");
+			l.AddHelp("Às vezes o corpo reage ao ferimento antes de virar ragdoll "
+			          "(gore 5 a 9).");
 
 			const auto number = [](float v) { return static_cast<int>(v + 0.5F); };
 			const float last = static_cast<float>(client::kBSpadesProfiles);

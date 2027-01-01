@@ -64,6 +64,7 @@ DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
 DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
 static constexpr std::size_t kMaxWoundsPerPlayer = 48;
 SPADES_SETTING(cg_bsGoreLevel);
+DEFINE_SPADES_SETTING(cg_bsDeathAnim, "1");
 SPADES_SETTING(cg_bsPropCollision);
 SPADES_SETTING(cg_bsWaterBlood);
 DEFINE_SPADES_SETTING(cg_ejectBrass, "1");
@@ -1672,8 +1673,34 @@ namespace spades {
 				// every body leaves a pool, even in one piece
 				stumpEffects->Add(*corp, outcome.severed | outcome.burst | Corpse::PartTorso);
 
-				corp->SetWounds(DeathWounds(killer, victim, kt, *corp),
-				                outcome.severed | outcome.burst);
+				const std::vector<Wound> deathWounds = DeathWounds(killer, victim, kt, *corp);
+				const int lost = outcome.severed | outcome.burst;
+				corp->SetWounds(deathWounds, lost);
+
+				// animação de morte: só em tiro ou pá, e só de vez em quando
+				if (cg_bsDeathAnim && !exploded && killerId != victimId
+					&& (kt == KillTypeWeapon || kt == KillTypeHeadshot || kt == KillTypeMelee)
+					&& SampleRandomFloat() < bsanim::Chance(gore)) {
+					// o último ferimento feito por quem matou diz onde pegou
+					const Wound* fatal = nullptr;
+					for (const Wound& w : deathWounds) {
+						if (w.shooter != killerId || time - w.time > 1.0F)
+							continue;
+						// num headshot, a marca na cabeça vale mais que as outras
+						if (kt == KillTypeHeadshot && w.part != Wound::Head)
+							continue;
+						if (!fatal || w.time >= fatal->time)
+							fatal = &w;
+					}
+
+					const bool headHit = kt == KillTypeHeadshot
+						|| (fatal && fatal->part == Wound::Head);
+					const bool torsoHit = !headHit && fatal && fatal->part == Wound::Torso;
+					const Vector3 spot = fatal
+						? victim.GetOrigin() + (fatal->hitPos - fatal->origin)
+						: corp->GetStumpPosition(Corpse::PartTorso);
+					corp->StartAnimation(bsanim::Classify(lost, gun, headHit, torsoHit), spot);
+				}
 
 				if (victim.IsLocalPlayer())
 					lastLocalCorpse = corp.get();

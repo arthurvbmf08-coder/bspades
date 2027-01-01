@@ -123,7 +123,7 @@ namespace spades {
 				stumps.pop_front();
 		}
 
-		void StumpEffects::Spurt(const Stump& s, const Vector3& bodyCenter) {
+		void StumpEffects::Spurt(const Stump& s, const Vector3& bodyCenter, int drops) {
 			if (!cg_particles || (int)cg_bsGoreLevel < 2)
 				return;
 
@@ -136,7 +136,7 @@ namespace spades {
 			const float strength = (1.0F - s.age / kSpurtTime) * (0.6F + 0.4F * sinf(s.age * 9.0F));
 
 			Handle<IImage> img = client.GetRenderer().RegisterWhiteImage();
-			for (int i = 0; i < 3; i++) {
+			for (int i = 0; i < drops; i++) {
 				auto ent = stmp::make_unique<ParticleSpriteEntity>(
 					client, img, MakeVector4(0.3F, 0.0F, 0.0F, 1.0F));
 				ent->SetTrajectory(s.pos, (out + RandomVector() * 0.25F) * (2.0F + 6.0F * strength));
@@ -216,6 +216,10 @@ namespace spades {
 					                             float& trail, float& blood) {
 						meat.Drag(cut, last, trail, blood, 0.045F);
 					});
+					c->ForCrawlTrail([this](const Vector3& pos, Vector3& last, float& trail,
+					                        float& blood) {
+						meat.Drag(pos, last, trail, blood, 0.12F);
+					});
 				}
 			}
 
@@ -238,7 +242,11 @@ namespace spades {
 						s.spurtTimer += dt;
 						if (s.spurtTimer >= kSpurtInterval) {
 							s.spurtTimer = 0.0F;
-							Spurt(s, corpse->GetCenter());
+							if (s.part == Corpse::PartHead && corpse->IsHeadlessAnimating())
+								// do quadril ao pescoço: o jato segue o tronco
+								Spurt(s, corpse->GetStumpPosition(Corpse::PartTorso), 8);
+							else
+								Spurt(s, corpse->GetCenter());
 						}
 					}
 				}
@@ -246,7 +254,7 @@ namespace spades {
 				if (!s.hasPool) {
 					if (!corpse)
 						TryMakePool(s, 6.0F);
-					else if (s.age >= kPoolDelay)
+					else if (s.age >= kPoolDelay && !corpse->IsAnimating())
 						TryMakePool(s, 1.0F);
 				} else {
 					s.poolAge += dt;

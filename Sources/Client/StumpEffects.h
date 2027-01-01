@@ -69,7 +69,7 @@ namespace spades {
 			std::list<Stump> stumps;
 			MeatChunks meat;
 
-			void Spurt(const Stump&, const Vector3& bodyCenter);
+			void Spurt(const Stump&, const Vector3& bodyCenter, int drops = 3);
 			void TryMakePool(Stump&, float maxDrop);
 
 		public:

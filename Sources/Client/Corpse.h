@@ -26,6 +26,7 @@
 #include <Core/Math.h>
 
 #include "BSpadesCorpseDamage.h"
+#include "BSpadesDeathAnim.h"
 #include "Gore.h"
 
 namespace spades {
@@ -116,6 +117,19 @@ namespace spades {
 			/** Último disparo que contou em cada `Wound::Part`. */
 			unsigned int lastShot[6] = {};
 
+			/** Animação de morte antes do ragdoll (ver `BSpadesDeathAnim.h`). */
+			bsanim::Kind anim = bsanim::Kind::None;
+			bsanim::Body animBody{};
+			float animTime = 0.0F;
+			Vector3 animRoot, animRight, animFront;
+			Vector3 crawlLast;
+			float crawlTrail = 0.0F, crawlBlood = 0.0F;
+
+			/** Puxa os nós para a pose da animação. */
+			void DriveAnimation();
+			void StopAnimation();
+			bool FindGround(const Vector3& from, float& z) const;
+
 			/** Posiciona nos voxels as marcas novas, na pose atual. */
 			void PlaceWounds() { AddToScene(true); }
 
@@ -171,6 +185,22 @@ namespace spades {
 			void Update(float dt, float worldTime);
 
 			int GetPlayerId() { return playerId; }
+
+			/**
+			 * Começa uma animação de morte. Chamar depois dos impulsos e do
+			 * desmembramento. `wound` é onde a mão deve ir (posição no mundo).
+			 */
+			void StartAnimation(bsanim::Kind, const Vector3& wound);
+			bool IsAnimating() const { return anim != bsanim::Kind::None; }
+			/** Ajoelhando sem cabeça: o pescoço esguicha. */
+			bool IsHeadlessAnimating() const { return anim == bsanim::Kind::HeadOff; }
+			/** Quem se arrasta sem as pernas deixa rastro. */
+			template <class F> void ForCrawlTrail(F f) {
+				if (anim != bsanim::Kind::Crawl)
+					return;
+				const Vector3 hips = (nodes[Torso3].pos + nodes[Torso4].pos) * 0.5F;
+				f(hips + MakeVector3(0.0F, 0.0F, 0.1F), crawlLast, crawlTrail, crawlBlood);
+			}
 
 			/** Sangue que o jogador já tinha no corpo ao morrer. */
 			void SetBloodLevel(int level) { bloodLevel = level; }
