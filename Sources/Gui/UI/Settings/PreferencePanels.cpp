@@ -620,6 +620,7 @@ namespace spades {
 			l.AddControl(_Tr("Preferences", "Minimap Scale"), "cg_keyChangeMapScale");
 			l.AddControl(_Tr("Preferences", "Toggle Map"), "cg_keyToggleMapZoom");
 			l.AddControl(_Tr("Preferences", "Flashlight"), "cg_keyFlashlight");
+			l.AddControl(_Tr("Preferences", "Clean Blood"), "cg_keyCleanBlood");
 			l.AddControl(_Tr("Preferences", "Global Chat"), "cg_keyGlobalChat");
 			l.AddControl(_Tr("Preferences", "Team Chat"), "cg_keyTeamChat");
 			l.AddControl(_Tr("Preferences", "Chat Log"), "cg_keyChatLog");

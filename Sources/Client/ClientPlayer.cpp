@@ -644,6 +644,7 @@ namespace spades {
 			classicViewWeaponOrigin = MakeVector3(0, 0, 0);
 			idleTime = inspectTime = inspectBlend = 0.0F;
 			cleaning = false;
+			faceWipe = false;
 			// fases diferentes, para os jogadores não piscarem todos juntos
 			blinkClock = static_cast<float>((p.GetId() * 7) % 10);
 			blinkLeft = shotHold = 0.0F;
@@ -1034,7 +1035,8 @@ namespace spades {
 			}
 		}
 
-		void ClientPlayer::DrawCloth(const Matrix4& eye, const Vector3& hand, bool stained) {
+		void ClientPlayer::DrawCloth(const Matrix4& eye, const Vector3& hand, bool stained,
+		                             float face) {
 			Handle<IModel>& cloth = stained ? clothStained : clothClean;
 			if (!cloth) {
 				// um retalho de pano, com manchas depois de usado
@@ -1053,8 +1055,12 @@ namespace spades {
 
 			ModelRenderParam param;
 			param.depthHack = true;
-			param.matrix = eye * Matrix4::Translate(hand + MakeVector3(0.0F, 0.03F, -0.03F))
-				* Matrix4::Scale(0.012F);
+			// inclinado para a câmera (deitado, só se via a borda); na passada no
+			// rosto fica de frente e um pouco maior
+			const Vector3 offset = MakeVector3(0.0F, 0.02F, -0.04F) * (1.0F - face);
+			param.matrix = eye * Matrix4::Translate(hand + offset)
+				* Matrix4::Rotate(MakeVector3(1, 0, 0), -1.05F - 0.52F * face)
+				* Matrix4::Scale(0.017F + 0.004F * face);
 			client.GetRenderer().RenderModel(*cloth, param);
 		}
 
@@ -1077,6 +1083,18 @@ namespace spades {
 			const bool running = cleaning && inspectBlend > 0.0F;
 			const float delay = dirty || running ? kCleanDelay : (float)cg_bsInspectDelay;
 
+			// pela tecla: começa na hora, sem a espera
+			const bool forced = cleanRequested && !busy && dirty && !running;
+			cleanRequested = false;
+			if (forced) {
+				idleTime = kCleanDelay;
+				inspectTime = 0.0F;
+				inspectBlend = 1.0F;
+				cleaning = true;
+				faceWipe = stain.ScreenLevel() >= kFaceWipeLevel;
+				return;
+			}
+
 			if (busy || delay <= 0.0F) {
 				idleTime = 0.0F;
 				inspectBlend = std::max(0.0F, inspectBlend - dt * 6.0F);
@@ -1091,13 +1109,14 @@ namespace spades {
 				inspectTime = 0.0F;
 				inspectBlend = 1.0F;
 				cleaning = dirty;
+				faceWipe = dirty && stain.ScreenLevel() >= kFaceWipeLevel;
 			} else if (inspectBlend >= 1.0F) {
 				inspectTime += dt;
-				if (cleaning && dirty && inspectTime >= kCleanDoneTime) {
+				if (cleaning && dirty && inspectTime >= CleanDoneTime(faceWipe)) {
 					client.dirt.erase(player.GetId());
 					client.bloodSplash.Clear();
 				}
-				if (inspectTime >= (cleaning ? kCleanDuration : InspectDuration(weapon))) {
+				if (inspectTime >= (cleaning ? CleanDuration(faceWipe) : InspectDuration(weapon))) {
 					inspectBlend = 0.0F;
 					idleTime = 0.0F; // conta mais 30 s para repetir
 				}
@@ -1598,7 +1617,7 @@ namespace spades {
 			Matrix4 inspectMove = Matrix4::Identity();
 			if (inspecting) {
 				inspectPose = cleaning
-					? GetCleanPose(inspectTime, inspectBlend)
+					? GetCleanPose(inspectTime, inspectBlend, faceWipe)
 					: GetInspectPose(ToInspectWeapon(w.GetWeaponType()), inspectTime,
 					                 inspectBlend);
 				const Matrix4 flip = Matrix4::Scale(side, 1.0F, 1.0F);
@@ -1633,8 +1652,14 @@ namespace spades {
 				sandboxedRenderer->SetInspect(nullptr, eyeMatrix, side);
 
 				if (cleaning) {
-					leftHand = CleanHandPosition(inspectTime, inspectBlend, leftHand, side);
-					DrawCloth(eyeMatrix, leftHand, inspectTime >= 2.0F);
+					leftHand =
+					  CleanHandPosition(inspectTime, inspectBlend, leftHand, side, faceWipe);
+					// 0 na arma, 1 diante da câmera
+					const float face =
+					  faceWipe ? std::min(1.0F, std::max(0.0F, (inspectTime - 4.7F) / 0.6F)) *
+					               std::min(1.0F, std::max(0.0F, (CleanDuration(true) - inspectTime) / 0.6F))
+					           : 0.0F;
+					DrawCloth(eyeMatrix, leftHand, inspectTime >= 2.0F, face);
 				}
 			}
 

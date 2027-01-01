@@ -63,6 +63,8 @@
 DEFINE_SPADES_SETTING(cg_hitIndicator, "1");
 DEFINE_SPADES_SETTING(cg_debugAim, "0");
 SPADES_SETTING(cg_keyReloadWeapon);
+SPADES_SETTING(cg_keyCleanBlood);
+SPADES_SETTING(cg_bsGoreLevel);
 SPADES_SETTING(cg_keyJump);
 SPADES_SETTING(cg_keyAttack);
 SPADES_SETTING(cg_keyAltAttack);
@@ -2033,6 +2035,28 @@ namespace spades {
 					Vector2 size = font.Measure(msg);
 					Vector2 pos = MakeVector2((sw - size.x) * 0.5F, sh * (2.0F / 3.0F));
 					font.DrawShadow(msg, pos, 1.0F, white, MakeVector4(0, 0, 0, 0.5F));
+				}
+			}
+
+			// BSpades: sujeira acima de 3, lembra a tecla de limpar a cada vez que suja mais
+			{
+				const bsgore::Dirt stain = GetDirt(p.GetId());
+				const int score = stain.kills + stain.meleeKills + stain.mutilations;
+				const bool heavy = (int)cg_bsGoreLevel >= 2 && stain.ScreenLevel() > 3;
+				if (score > dirtSeen && heavy)
+					cleanHintTime = time;
+				dirtSeen = score;
+
+				constexpr float kShow = 5.0F, kFade = 1.0F; // segundos na tela
+				const float age = time - cleanHintTime;
+				if (heavy && age >= 0.0F && age < kShow) {
+					const float alpha = std::min(1.0F, (kShow - age) / kFade);
+					const std::string hint =
+					  _Tr("Client", "Press [{0}] to clean yourself", TrKey(cg_keyCleanBlood));
+					IFont& font = fontManager->GetGuiFont();
+					const Vector2 size = font.Measure(hint);
+					font.DrawShadow(hint, MakeVector2((sw - size.x) * 0.5F, sh * 0.72F), 1.0F,
+					                MakeVector4(1, 1, 1, alpha), MakeVector4(0, 0, 0, 0.5F * alpha));
 				}
 			}
 

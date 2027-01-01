@@ -615,6 +615,9 @@ namespace spades {
 			void UpdateWaterBlood(float dt);
 			/** Sangue escorrendo na tela (gore 5+). */
 			BloodSplash bloodSplash;
+			/** Aviso de "aperte para se limpar". */
+			int dirtSeen = 0;
+			float cleanHintTime = -100.0F;
 			/** Kills, mortes e tempo jogado do jogador local. */
 			PlayerStats playerStats;
 			Handle<IModel> blockCursorModel;

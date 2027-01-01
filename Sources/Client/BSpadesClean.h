@@ -12,6 +12,13 @@ namespace spades {
 		constexpr float kCleanDuration = 6.8F;
 		constexpr float kCleanDoneTime = 6.0F; // a partir daqui está limpo
 
+		// com a tela no nível máximo, há também a passada no rosto (na câmera)
+		constexpr int kFaceWipeLevel = 5; // "acima de 4"
+		constexpr float kFaceExtra = 1.0F; // segundos a mais na animação
+
+		inline float CleanDuration(bool face) { return kCleanDuration + (face ? kFaceExtra : 0); }
+		inline float CleanDoneTime(bool face) { return kCleanDoneTime + (face ? kFaceExtra : 0); }
+
 		namespace clean {
 			// clang-format off
 			const InspectPose kWeapon[] = {
@@ -37,12 +44,25 @@ namespace spades {
 				// braço direito e peito
 				{3.5F, -0.20F, 0.36F, 0.24F}, {3.9F, -0.12F, 0.50F, 0.26F},
 				{4.3F, -0.20F, 0.34F, 0.24F}, {4.7F,  0.04F, 0.30F, 0.30F},
-				// passa no rosto
-				{5.2F,  0.22F, 0.30F, -0.02F}, {5.9F, -0.22F, 0.30F, 0.04F},
+				// termina no braço
+				{5.2F, -0.18F, 0.36F, 0.25F}, {5.9F, -0.08F, 0.48F, 0.24F},
+			};
+			const Key kFaceHand[] = {
+				{0.7F, -0.06F, 0.55F, 0.16F}, {1.1F, -0.08F, 0.82F, 0.14F},
+				{1.5F, -0.06F, 0.50F, 0.17F}, {1.9F, -0.08F, 0.84F, 0.14F},
+				{2.3F, -0.06F, 0.52F, 0.17F}, {2.9F, -0.08F, 0.80F, 0.14F},
+				{3.5F, -0.20F, 0.36F, 0.24F}, {3.9F, -0.12F, 0.50F, 0.26F},
+				{4.3F, -0.20F, 0.34F, 0.24F}, {4.7F,  0.04F, 0.30F, 0.30F},
+				// esfrega o pano na frente da câmera, de um lado ao outro
+				{5.3F,  0.20F, 0.23F, -0.03F}, {5.8F, -0.18F, 0.22F, -0.01F},
+				{6.3F,  0.18F, 0.22F,  0.04F}, {6.9F, -0.18F, 0.24F,  0.07F},
 			};
 		} // namespace clean
 
-		inline InspectPose GetCleanPose(float t, float blend) {
+		inline InspectPose GetCleanPose(float t, float blend, bool face) {
+			// no rosto, a arma espera abaixada até a passada acabar
+			if (face && t > kCleanDoneTime)
+				t = std::fmax(kCleanDoneTime, t - kFaceExtra);
 			InspectPose p = inspect::Sample(clean::kWeapon, t);
 			for (float* v : {&p.pitch, &p.yaw, &p.roll, &p.x, &p.y, &p.z})
 				*v *= blend;
@@ -50,25 +70,28 @@ namespace spades {
 		}
 
 		/** Posição da mão esquerda; `rest` é onde a skin a colocaria. */
-		inline Vector3 CleanHandPosition(float t, float blend, const Vector3& rest, float side) {
-			constexpr int n = static_cast<int>(sizeof(clean::kHand) / sizeof(clean::kHand[0]));
+		inline Vector3 CleanHandPosition(float t, float blend, const Vector3& rest, float side,
+		                                 bool face) {
+			const clean::Key* keys = face ? clean::kFaceHand : clean::kHand;
+			const int n = face ? static_cast<int>(sizeof(clean::kFaceHand) / sizeof(clean::Key))
+			                   : static_cast<int>(sizeof(clean::kHand) / sizeof(clean::Key));
 			const auto at = [side](const clean::Key& k) { return MakeVector3(k.x * side, k.y, k.z); };
 
 			Vector3 from = rest, to = rest;
-			float start = 0.0F, end = clean::kHand[0].time;
-			if (t >= clean::kHand[n - 1].time) { // volta para a arma
-				from = at(clean::kHand[n - 1]);
-				start = clean::kHand[n - 1].time;
-				end = kCleanDuration;
+			float start = 0.0F, end = keys[0].time;
+			if (t >= keys[n - 1].time) { // volta para a arma
+				from = at(keys[n - 1]);
+				start = keys[n - 1].time;
+				end = CleanDuration(face);
 			} else {
 				int i = 0;
-				while (t > clean::kHand[i].time)
+				while (t > keys[i].time)
 					i++;
-				to = at(clean::kHand[i]);
-				end = clean::kHand[i].time;
+				to = at(keys[i]);
+				end = keys[i].time;
 				if (i > 0) {
-					from = at(clean::kHand[i - 1]);
-					start = clean::kHand[i - 1].time;
+					from = at(keys[i - 1]);
+					start = keys[i - 1].time;
 				}
 			}
 

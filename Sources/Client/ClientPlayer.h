@@ -69,8 +69,10 @@ namespace spades {
 			/** BSpades: inspeção da arma do jogador parado. */
 			float idleTime, inspectTime, inspectBlend;
 			bool cleaning; // a animação atual é a de limpar o sangue
+			bool faceWipe; // limpeza com passada na câmera
+			bool cleanRequested = false; // tecla de limpar apertada
 			Handle<IModel> clothClean, clothStained;
-			void DrawCloth(const Matrix4& eye, const Vector3& hand, bool stained);
+			void DrawCloth(const Matrix4& eye, const Vector3& hand, bool stained, float face);
 			void UpdateInspect(float dt, bool firstPerson);
 
 			/** BSpades: piscada. Relógio do ciclo, quanto falta de olhos fechados e
@@ -205,6 +207,9 @@ namespace spades {
 
 			/** 0 = normal, 1 = aiming down the sight. */
 			float GetAimDownState() { return aimDownState; }
+
+			/** BSpades: limpa o sangue já, se estiver sujo e parado. */
+			void RequestClean() { cleanRequested = true; }
 
 			bool ShouldRenderInThirdPersonView();
 

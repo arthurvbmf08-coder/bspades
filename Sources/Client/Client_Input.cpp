@@ -20,6 +20,7 @@
  */
 
 #include "Client.h"
+#include "ClientPlayer.h"
 #include "ScoreboardView.h"
 
 #include <cstdio>
@@ -67,6 +68,7 @@ DEFINE_SPADES_SETTING(cg_keyToolWeapon, "3");
 DEFINE_SPADES_SETTING(cg_keyToolGrenade, "4");
 DEFINE_SPADES_SETTING(cg_keyReloadWeapon, "r");
 DEFINE_SPADES_SETTING(cg_keyFlashlight, "f");
+DEFINE_SPADES_SETTING(cg_keyCleanBlood, "k"); // limpa o sangue sem esperar
 DEFINE_SPADES_SETTING(cg_keyLastTool, "");
 
 DEFINE_SPADES_SETTING(cg_keyMoveLeft, "a");
@@ -1144,6 +1146,10 @@ namespace spades {
 					TakeScreenShot(false);
 				} else if (CheckKey(cg_keySaveMap, name) && down) {
 					TakeMapShot();
+				} else if (CheckKey(cg_keyCleanBlood, name) && down) {
+					if (!localPlayerIsSpectator && localPlayerIsAlive &&
+					    clientPlayers[p.GetId()])
+						clientPlayers[p.GetId()]->RequestClean();
 				} else if (CheckKey(cg_keyFlashlight, name) && down) {
 					// spectators and dead players shouldn't be able to toggle the flashlight
 					if (!localPlayerIsSpectator && localPlayerIsAlive) {

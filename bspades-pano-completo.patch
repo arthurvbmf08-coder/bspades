@@ -1,0 +1,312 @@
+diff --git a/Sources/Client/BSpadesClean.h b/Sources/Client/BSpadesClean.h
+index 470c9768..f46b231a 100644
+--- a/Sources/Client/BSpadesClean.h
++++ b/Sources/Client/BSpadesClean.h
+@@ -12,6 +12,13 @@ namespace spades {
+ 		constexpr float kCleanDuration = 6.8F;
+ 		constexpr float kCleanDoneTime = 6.0F; // a partir daqui está limpo
+ 
++		// com a tela no nível máximo, há também a passada no rosto (na câmera)
++		constexpr int kFaceWipeLevel = 5; // "acima de 4"
++		constexpr float kFaceExtra = 1.0F; // segundos a mais na animação
++
++		inline float CleanDuration(bool face) { return kCleanDuration + (face ? kFaceExtra : 0); }
++		inline float CleanDoneTime(bool face) { return kCleanDoneTime + (face ? kFaceExtra : 0); }
++
+ 		namespace clean {
+ 			// clang-format off
+ 			const InspectPose kWeapon[] = {
+@@ -37,12 +44,25 @@ namespace spades {
+ 				// braço direito e peito
+ 				{3.5F, -0.20F, 0.36F, 0.24F}, {3.9F, -0.12F, 0.50F, 0.26F},
+ 				{4.3F, -0.20F, 0.34F, 0.24F}, {4.7F,  0.04F, 0.30F, 0.30F},
+-				// passa no rosto
+-				{5.2F,  0.22F, 0.30F, -0.02F}, {5.9F, -0.22F, 0.30F, 0.04F},
++				// termina no braço
++				{5.2F, -0.18F, 0.36F, 0.25F}, {5.9F, -0.08F, 0.48F, 0.24F},
++			};
++			const Key kFaceHand[] = {
++				{0.7F, -0.06F, 0.55F, 0.16F}, {1.1F, -0.08F, 0.82F, 0.14F},
++				{1.5F, -0.06F, 0.50F, 0.17F}, {1.9F, -0.08F, 0.84F, 0.14F},
++				{2.3F, -0.06F, 0.52F, 0.17F}, {2.9F, -0.08F, 0.80F, 0.14F},
++				{3.5F, -0.20F, 0.36F, 0.24F}, {3.9F, -0.12F, 0.50F, 0.26F},
++				{4.3F, -0.20F, 0.34F, 0.24F}, {4.7F,  0.04F, 0.30F, 0.30F},
++				// esfrega o pano na frente da câmera, de um lado ao outro
++				{5.3F,  0.20F, 0.23F, -0.03F}, {5.8F, -0.18F, 0.22F, -0.01F},
++				{6.3F,  0.18F, 0.22F,  0.04F}, {6.9F, -0.18F, 0.24F,  0.07F},
+ 			};
+ 		} // namespace clean
+ 
+-		inline InspectPose GetCleanPose(float t, float blend) {
++		inline InspectPose GetCleanPose(float t, float blend, bool face) {
++			// no rosto, a arma espera abaixada até a passada acabar
++			if (face && t > kCleanDoneTime)
++				t = std::fmax(kCleanDoneTime, t - kFaceExtra);
+ 			InspectPose p = inspect::Sample(clean::kWeapon, t);
+ 			for (float* v : {&p.pitch, &p.yaw, &p.roll, &p.x, &p.y, &p.z})
+ 				*v *= blend;
+@@ -50,25 +70,28 @@ namespace spades {
+ 		}
+ 
+ 		/** Posição da mão esquerda; `rest` é onde a skin a colocaria. */
+-		inline Vector3 CleanHandPosition(float t, float blend, const Vector3& rest, float side) {
+-			constexpr int n = static_cast<int>(sizeof(clean::kHand) / sizeof(clean::kHand[0]));
++		inline Vector3 CleanHandPosition(float t, float blend, const Vector3& rest, float side,
++		                                 bool face) {
++			const clean::Key* keys = face ? clean::kFaceHand : clean::kHand;
++			const int n = face ? static_cast<int>(sizeof(clean::kFaceHand) / sizeof(clean::Key))
++			                   : static_cast<int>(sizeof(clean::kHand) / sizeof(clean::Key));
+ 			const auto at = [side](const clean::Key& k) { return MakeVector3(k.x * side, k.y, k.z); };
+ 
+ 			Vector3 from = rest, to = rest;
+-			float start = 0.0F, end = clean::kHand[0].time;
+-			if (t >= clean::kHand[n - 1].time) { // volta para a arma
+-				from = at(clean::kHand[n - 1]);
+-				start = clean::kHand[n - 1].time;
+-				end = kCleanDuration;
++			float start = 0.0F, end = keys[0].time;
++			if (t >= keys[n - 1].time) { // volta para a arma
++				from = at(keys[n - 1]);
++				start = keys[n - 1].time;
++				end = CleanDuration(face);
+ 			} else {
+ 				int i = 0;
+-				while (t > clean::kHand[i].time)
++				while (t > keys[i].time)
+ 					i++;
+-				to = at(clean::kHand[i]);
+-				end = clean::kHand[i].time;
++				to = at(keys[i]);
++				end = keys[i].time;
+ 				if (i > 0) {
+-					from = at(clean::kHand[i - 1]);
+-					start = clean::kHand[i - 1].time;
++					from = at(keys[i - 1]);
++					start = keys[i - 1].time;
+ 				}
+ 			}
+ 
+diff --git a/Sources/Client/Client.h b/Sources/Client/Client.h
+index 09e0c1ee..91f7753e 100644
+--- a/Sources/Client/Client.h
++++ b/Sources/Client/Client.h
+@@ -615,6 +615,9 @@ namespace spades {
+ 			void UpdateWaterBlood(float dt);
+ 			/** Sangue escorrendo na tela (gore 5+). */
+ 			BloodSplash bloodSplash;
++			/** Aviso de "aperte para se limpar". */
++			int dirtSeen = 0;
++			float cleanHintTime = -100.0F;
+ 			/** Kills, mortes e tempo jogado do jogador local. */
+ 			PlayerStats playerStats;
+ 			Handle<IModel> blockCursorModel;
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index 174832e1..18b817f8 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -644,6 +644,7 @@ namespace spades {
+ 			classicViewWeaponOrigin = MakeVector3(0, 0, 0);
+ 			idleTime = inspectTime = inspectBlend = 0.0F;
+ 			cleaning = false;
++			faceWipe = false;
+ 			// fases diferentes, para os jogadores não piscarem todos juntos
+ 			blinkClock = static_cast<float>((p.GetId() * 7) % 10);
+ 			blinkLeft = shotHold = 0.0F;
+@@ -1034,7 +1035,8 @@ namespace spades {
+ 			}
+ 		}
+ 
+-		void ClientPlayer::DrawCloth(const Matrix4& eye, const Vector3& hand, bool stained) {
++		void ClientPlayer::DrawCloth(const Matrix4& eye, const Vector3& hand, bool stained,
++		                             float face) {
+ 			Handle<IModel>& cloth = stained ? clothStained : clothClean;
+ 			if (!cloth) {
+ 				// um retalho de pano, com manchas depois de usado
+@@ -1053,8 +1055,12 @@ namespace spades {
+ 
+ 			ModelRenderParam param;
+ 			param.depthHack = true;
+-			param.matrix = eye * Matrix4::Translate(hand + MakeVector3(0.0F, 0.03F, -0.03F))
+-				* Matrix4::Scale(0.012F);
++			// inclinado para a câmera (deitado, só se via a borda); na passada no
++			// rosto fica de frente e um pouco maior
++			const Vector3 offset = MakeVector3(0.0F, 0.02F, -0.04F) * (1.0F - face);
++			param.matrix = eye * Matrix4::Translate(hand + offset)
++				* Matrix4::Rotate(MakeVector3(1, 0, 0), -1.05F - 0.52F * face)
++				* Matrix4::Scale(0.017F + 0.004F * face);
+ 			client.GetRenderer().RenderModel(*cloth, param);
+ 		}
+ 
+@@ -1077,6 +1083,18 @@ namespace spades {
+ 			const bool running = cleaning && inspectBlend > 0.0F;
+ 			const float delay = dirty || running ? kCleanDelay : (float)cg_bsInspectDelay;
+ 
++			// pela tecla: começa na hora, sem a espera
++			const bool forced = cleanRequested && !busy && dirty && !running;
++			cleanRequested = false;
++			if (forced) {
++				idleTime = kCleanDelay;
++				inspectTime = 0.0F;
++				inspectBlend = 1.0F;
++				cleaning = true;
++				faceWipe = stain.ScreenLevel() >= kFaceWipeLevel;
++				return;
++			}
++
+ 			if (busy || delay <= 0.0F) {
+ 				idleTime = 0.0F;
+ 				inspectBlend = std::max(0.0F, inspectBlend - dt * 6.0F);
+@@ -1091,13 +1109,14 @@ namespace spades {
+ 				inspectTime = 0.0F;
+ 				inspectBlend = 1.0F;
+ 				cleaning = dirty;
++				faceWipe = dirty && stain.ScreenLevel() >= kFaceWipeLevel;
+ 			} else if (inspectBlend >= 1.0F) {
+ 				inspectTime += dt;
+-				if (cleaning && dirty && inspectTime >= kCleanDoneTime) {
++				if (cleaning && dirty && inspectTime >= CleanDoneTime(faceWipe)) {
+ 					client.dirt.erase(player.GetId());
+ 					client.bloodSplash.Clear();
+ 				}
+-				if (inspectTime >= (cleaning ? kCleanDuration : InspectDuration(weapon))) {
++				if (inspectTime >= (cleaning ? CleanDuration(faceWipe) : InspectDuration(weapon))) {
+ 					inspectBlend = 0.0F;
+ 					idleTime = 0.0F; // conta mais 30 s para repetir
+ 				}
+@@ -1598,7 +1617,7 @@ namespace spades {
+ 			Matrix4 inspectMove = Matrix4::Identity();
+ 			if (inspecting) {
+ 				inspectPose = cleaning
+-					? GetCleanPose(inspectTime, inspectBlend)
++					? GetCleanPose(inspectTime, inspectBlend, faceWipe)
+ 					: GetInspectPose(ToInspectWeapon(w.GetWeaponType()), inspectTime,
+ 					                 inspectBlend);
+ 				const Matrix4 flip = Matrix4::Scale(side, 1.0F, 1.0F);
+@@ -1633,8 +1652,14 @@ namespace spades {
+ 				sandboxedRenderer->SetInspect(nullptr, eyeMatrix, side);
+ 
+ 				if (cleaning) {
+-					leftHand = CleanHandPosition(inspectTime, inspectBlend, leftHand, side);
+-					DrawCloth(eyeMatrix, leftHand, inspectTime >= 2.0F);
++					leftHand =
++					  CleanHandPosition(inspectTime, inspectBlend, leftHand, side, faceWipe);
++					// 0 na arma, 1 diante da câmera
++					const float face =
++					  faceWipe ? std::min(1.0F, std::max(0.0F, (inspectTime - 4.7F) / 0.6F)) *
++					               std::min(1.0F, std::max(0.0F, (CleanDuration(true) - inspectTime) / 0.6F))
++					           : 0.0F;
++					DrawCloth(eyeMatrix, leftHand, inspectTime >= 2.0F, face);
+ 				}
+ 			}
+ 
+diff --git a/Sources/Client/ClientPlayer.h b/Sources/Client/ClientPlayer.h
+index f96bbcde..6fdfa4d7 100644
+--- a/Sources/Client/ClientPlayer.h
++++ b/Sources/Client/ClientPlayer.h
+@@ -69,8 +69,10 @@ namespace spades {
+ 			/** BSpades: inspeção da arma do jogador parado. */
+ 			float idleTime, inspectTime, inspectBlend;
+ 			bool cleaning; // a animação atual é a de limpar o sangue
++			bool faceWipe; // limpeza com passada na câmera
++			bool cleanRequested = false; // tecla de limpar apertada
+ 			Handle<IModel> clothClean, clothStained;
+-			void DrawCloth(const Matrix4& eye, const Vector3& hand, bool stained);
++			void DrawCloth(const Matrix4& eye, const Vector3& hand, bool stained, float face);
+ 			void UpdateInspect(float dt, bool firstPerson);
+ 
+ 			/** BSpades: piscada. Relógio do ciclo, quanto falta de olhos fechados e
+@@ -206,6 +208,9 @@ namespace spades {
+ 			/** 0 = normal, 1 = aiming down the sight. */
+ 			float GetAimDownState() { return aimDownState; }
+ 
++			/** BSpades: limpa o sangue já, se estiver sujo e parado. */
++			void RequestClean() { cleanRequested = true; }
++
+ 			bool ShouldRenderInThirdPersonView();
+ 
+ 			/**
+diff --git a/Sources/Client/Client_Draw.cpp b/Sources/Client/Client_Draw.cpp
+index 107f2ee8..cf9eb1e8 100644
+--- a/Sources/Client/Client_Draw.cpp
++++ b/Sources/Client/Client_Draw.cpp
+@@ -63,6 +63,8 @@
+ DEFINE_SPADES_SETTING(cg_hitIndicator, "1");
+ DEFINE_SPADES_SETTING(cg_debugAim, "0");
+ SPADES_SETTING(cg_keyReloadWeapon);
++SPADES_SETTING(cg_keyCleanBlood);
++SPADES_SETTING(cg_bsGoreLevel);
+ SPADES_SETTING(cg_keyJump);
+ SPADES_SETTING(cg_keyAttack);
+ SPADES_SETTING(cg_keyAltAttack);
+@@ -2036,6 +2038,28 @@ namespace spades {
+ 				}
+ 			}
+ 
++			// BSpades: sujeira acima de 3, lembra a tecla de limpar a cada vez que suja mais
++			{
++				const bsgore::Dirt stain = GetDirt(p.GetId());
++				const int score = stain.kills + stain.meleeKills + stain.mutilations;
++				const bool heavy = (int)cg_bsGoreLevel >= 2 && stain.ScreenLevel() > 3;
++				if (score > dirtSeen && heavy)
++					cleanHintTime = time;
++				dirtSeen = score;
++
++				constexpr float kShow = 5.0F, kFade = 1.0F; // segundos na tela
++				const float age = time - cleanHintTime;
++				if (heavy && age >= 0.0F && age < kShow) {
++					const float alpha = std::min(1.0F, (kShow - age) / kFade);
++					const std::string hint =
++					  _Tr("Client", "Press [{0}] to clean yourself", TrKey(cg_keyCleanBlood));
++					IFont& font = fontManager->GetGuiFont();
++					const Vector2 size = font.Measure(hint);
++					font.DrawShadow(hint, MakeVector2((sw - size.x) * 0.5F, sh * 0.72F), 1.0F,
++					                MakeVector4(1, 1, 1, alpha), MakeVector4(0, 0, 0, 0.5F * alpha));
++				}
++			}
++
+ 			// draw remaining ammo counter
+ 			{
+ 				bool drawIcon = (int)cg_hudAmmoStyle < 1;
+diff --git a/Sources/Client/Client_Input.cpp b/Sources/Client/Client_Input.cpp
+index 73a31a87..5a0b8519 100644
+--- a/Sources/Client/Client_Input.cpp
++++ b/Sources/Client/Client_Input.cpp
+@@ -20,6 +20,7 @@
+  */
+ 
+ #include "Client.h"
++#include "ClientPlayer.h"
+ #include "ScoreboardView.h"
+ 
+ #include <cstdio>
+@@ -67,6 +68,7 @@ DEFINE_SPADES_SETTING(cg_keyToolWeapon, "3");
+ DEFINE_SPADES_SETTING(cg_keyToolGrenade, "4");
+ DEFINE_SPADES_SETTING(cg_keyReloadWeapon, "r");
+ DEFINE_SPADES_SETTING(cg_keyFlashlight, "f");
++DEFINE_SPADES_SETTING(cg_keyCleanBlood, "k"); // limpa o sangue sem esperar
+ DEFINE_SPADES_SETTING(cg_keyLastTool, "");
+ 
+ DEFINE_SPADES_SETTING(cg_keyMoveLeft, "a");
+@@ -1144,6 +1146,10 @@ namespace spades {
+ 					TakeScreenShot(false);
+ 				} else if (CheckKey(cg_keySaveMap, name) && down) {
+ 					TakeMapShot();
++				} else if (CheckKey(cg_keyCleanBlood, name) && down) {
++					if (!localPlayerIsSpectator && localPlayerIsAlive &&
++					    clientPlayers[p.GetId()])
++						clientPlayers[p.GetId()]->RequestClean();
+ 				} else if (CheckKey(cg_keyFlashlight, name) && down) {
+ 					// spectators and dead players shouldn't be able to toggle the flashlight
+ 					if (!localPlayerIsSpectator && localPlayerIsAlive) {
+diff --git a/Sources/Gui/UI/Settings/PreferencePanels.cpp b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+index 679cb1ba..a213cdbc 100644
+--- a/Sources/Gui/UI/Settings/PreferencePanels.cpp
++++ b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+@@ -620,6 +620,7 @@ namespace spades {
+ 			l.AddControl(_Tr("Preferences", "Minimap Scale"), "cg_keyChangeMapScale");
+ 			l.AddControl(_Tr("Preferences", "Toggle Map"), "cg_keyToggleMapZoom");
+ 			l.AddControl(_Tr("Preferences", "Flashlight"), "cg_keyFlashlight");
++			l.AddControl(_Tr("Preferences", "Clean Blood"), "cg_keyCleanBlood");
+ 			l.AddControl(_Tr("Preferences", "Global Chat"), "cg_keyGlobalChat");
+ 			l.AddControl(_Tr("Preferences", "Team Chat"), "cg_keyTeamChat");
+ 			l.AddControl(_Tr("Preferences", "Chat Log"), "cg_keyChatLog");
