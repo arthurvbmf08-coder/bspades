@@ -466,17 +466,14 @@ namespace spades {
 			// sem mira de ferro: P6 (grande demais) e P4 (peças soltas)
 			const int number = profile % kBSpadesProfiles + 1;
 			classicMetrics.hipAim = number == 6 || number == 4;
-			classicMetrics.pin = number == 5 && weapon == BSpadesSMG;
+			classicMetrics.pin = weapon == BSpadesSMG &&
+			                     (number == 5 || profile == kBSpadesProfiles + 8); // P9 do time B
 
 			// o eixo do corpo dos rifles do P2 e P5 é corrigido no pivô do próprio modelo
 			classicMetrics.bodyX = 0.0F;
-			// pistola do P4 (time A): menor, e no zoom a ponta continua visível
-			const bool pistol = profile == 3 && weapon == BSpadesRifle;
-			if (pistol)
-				classicMetrics.scale *= 0.62F;
-			classicMetrics.hipZ = pistol ? 0.05F : 0.0F;
-			classicMetrics.aimX = pistol ? -0.015F : -0.09F;
-			classicMetrics.aimZ = pistol ? 0.11F : 0.1F;
+			classicMetrics.hipZ = 0.0F;
+			classicMetrics.aimX = -0.09F;
+			classicMetrics.aimZ = 0.1F;
 		}
 
 		asIScriptObject* BSpadesCreateSkin(int profile, int tool, bool view, IRenderer& renderer,
@@ -597,10 +594,10 @@ namespace spades {
 			const float maxHeight = weapon == BSpadesRifle ? 0.55F : 0.75F;
 			const float scale = std::min((vanilla.max.y - vanilla.min.y) * 0.05F / length,
 			                             maxHeight / height);
-			// ajuste por perfil (time A): pistolas do P4 e P8 menores, anti-tanque do P9 maior
+			// ajuste por perfil (time A): pistola do P8 menor, anti-tanque do P9 maior
 			float size = 1.0F;
 			if (weapon == BSpadesRifle)
-				size = profile == 3 || profile == 7 ? 0.5F : profile == 8 ? 1.7F : 1.0F;
+				size = profile == 7 ? 0.5F : profile == 8 ? 1.7F : 1.0F;
 			const Matrix4 fit = Matrix4::Scale(scale * size) *
 			                    Matrix4::Translate((bounds.min + bounds.max) * -0.5F);
 			for (BSpadesPart& part : parts)

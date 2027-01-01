@@ -102,8 +102,8 @@
 			float reload = ReloadProgress;
 			Vector3 leftHand, rightHand;
 			
-			leftHand = mat * Vector3(1.f, 1.f, 1.f);
-			rightHand = mat * Vector3(0.f, 1.f, 1.f);
+			leftHand = mat * Vector3(5.f, 2.f, 11.f); // mao de apoio, sob o grip
+			rightHand = mat * Vector3(-2.f, -1.f, 8.f); // mao do gatilho, no grip
 			
 			Vector3 leftHand2 = mat * Vector3(5.f, -10.f, 4.f);
 			Vector3 rightHand3 = mat * Vector3(-2.f, -7.f, -4.f);
