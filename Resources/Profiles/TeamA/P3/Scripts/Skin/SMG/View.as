@@ -44,7 +44,7 @@ namespace spades {
 		// some important numbers
 		private float globalScale = 0.008f;											// scale of the weapon matrix
 		private Vector3 weaponPivot = Vector3( 4.5f, 40.f, 17.f );					// pivot of the weapon if viewed from slab6
-		private Vector3 sightOffset = Vector3( 4.5f, 98.f, -5.5f ) - weaponPivot;	// the position of the front sight with respect to the pivot of the gun
+		private Vector3 sightOffset = Vector3( 4.5f, 98.f, -3.97f ) - weaponPivot;	// the position of the front sight with respect to the pivot of the gun
 		private float shootRand1 = GetRandom(); 									// random number every time the gun is fired, used for the random rotation in the Y-axis due to recoil
 		private float shootRand2 = GetRandom(); 									// random number every time the gun is fired, used for the random Y-axis translation due to recoil
 		private int flashTextureRand = GetRandom( muzzleFlashes.length );			// random number corresponding to the index of the muzzle flash's texture

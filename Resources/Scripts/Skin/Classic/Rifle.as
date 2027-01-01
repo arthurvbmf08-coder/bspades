@@ -16,6 +16,7 @@ namespace spades {
 		private float gunScale;
 		private float globalScale;
 		private bool hipAim;
+		private float bodyX, hipZ, aimX, aimZ;
 
 		ClassicViewRifleSkin(Renderer@ r, AudioDevice@ dev) {
 			super(r);
@@ -36,6 +37,10 @@ namespace spades {
 			@scopeImage = renderer.RegisterImage("Gfx/Rifle.png");
 
 			hipAim = BSpadesClassicHipAim();
+			bodyX = BSpadesClassicBodyX();
+			hipZ = BSpadesClassicHipZ();
+			aimX = BSpadesClassicAimX();
+			aimZ = BSpadesClassicAimZ();
 			hasIronSight = !hipAim;
 			keepTargetWhileAiming = hipAim;
 			ironSightPoint = Vector3(0.0F, 16.0F, BSpadesClassicSightHeight()) * globalScale;
@@ -73,7 +78,7 @@ namespace spades {
 			if (hipAim) {
 				// continua como na cintura, um pouco mais baixa
 				float aim = AimDownSightStateSmooth;
-				mat = CreateTranslateMatrix(Vector3(-0.09F * aim, 0.0F, 0.1F * aim)) * mat;
+				mat = CreateTranslateMatrix(Vector3(aimX * aim, 0.0F, aimZ * aim + hipZ * (1.0F - aim))) * mat;
 			}
 			Vector3 leftHand = mat * Vector3(1.0F, 6.0F, 1.0F);
 			Vector3 rightHand = mat * Vector3(0.0F, -8.0F, 2.0F);
@@ -82,7 +87,7 @@ namespace spades {
 			param.depthHack = true;
 			Matrix4 weapMatrix = eyeMatrix * mat;
 
-			param.matrix = weapMatrix * CreateScaleMatrix(gunScale);
+			param.matrix = weapMatrix * CreateTranslateMatrix(bodyX, 0.0F, 0.0F) * CreateScaleMatrix(gunScale);
 			renderer.AddModel(gunModel, param);
 
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.0125F, -8.0F, -4.5F) * CreateScaleMatrix(0.025F);
@@ -103,7 +108,7 @@ namespace spades {
 					drop = 1.0F - SmoothStep((t - 0.45F) / 0.25F);
 				leftHand = Mix(leftHand, mat * Vector3(0.0F, 3.0F, 5.0F + drop * 15.0F), Min(drop * 3.0F, 1.0F));
 			}
-			param.matrix = weapMatrix * CreateTranslateMatrix(0.0F, 0.0F, drop * 20.0F)
+			param.matrix = weapMatrix * CreateTranslateMatrix(bodyX, 0.0F, drop * 20.0F)
 				* CreateScaleMatrix(gunScale);
 			renderer.AddModel(magazineModel, param);
 

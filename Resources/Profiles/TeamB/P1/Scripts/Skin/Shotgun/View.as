@@ -109,7 +109,7 @@
 				("Models/Weapons/Shotgun/Sight2.kv6");
 				
 			@reddot = renderer.RegisterImage
-				("Gfx/White.tga"); 
+				("Gfx/BSDot.png"); 
 
 				
 			@fireSound = dev.RegisterSound
@@ -212,8 +212,6 @@
 				else {*/
 				// draw reddot image
 				float reddotOpacity = (AimDownSightState > 0.8f) ? AimDownSightState * 5.f - 4.f : 0.f;
-				renderer.ColorP = Vector4(reddotOpacity, reddotOpacity * 0.1f, reddotOpacity * 0.1f, reddotOpacity); // premultiplied alpha
-				
 				float sightSize = 0.006f;
 				
 				// scale sight according to the fov value
@@ -228,10 +226,17 @@
 				float scale = 0.5f / sightPos.y;
 				sightSize *= scale;
 				
-				renderer.DrawImage(reddot,
-					AABB2((renderer.ScreenWidth - sightSize) * 0.5f,
-							(renderer.ScreenHeight - sightSize) * 0.5f,
-							sightSize, sightSize));
+				// brilho em camadas: halo somado à cena, núcleo avermelhado e centro claro
+				float flicker = 0.95f + 0.05f * sin(float(renderer.ScreenWidth) + swing.x * 900.f + ReadyState * 20.f);
+				float o = reddotOpacity * flicker;
+				Vector2 c = Vector2(renderer.ScreenWidth, renderer.ScreenHeight) * 0.5f;
+				float halo = sightSize * 3.4f, core = sightSize * 1.7f, hot = sightSize * 0.7f;
+				renderer.ColorP = Vector4(o * 0.55f, o * 0.04f, o * 0.06f, 0.f);
+				renderer.DrawImage(reddot, AABB2(c.x - halo * 0.5f, c.y - halo * 0.5f, halo, halo));
+				renderer.ColorP = Vector4(o * 0.9f, o * 0.08f, o * 0.1f, o * 0.75f);
+				renderer.DrawImage(reddot, AABB2(c.x - core * 0.5f, c.y - core * 0.5f, core, core));
+				renderer.ColorP = Vector4(o * 0.5f, o * 0.35f, o * 0.3f, 0.f);
+				renderer.DrawImage(reddot, AABB2(c.x - hot * 0.5f, c.y - hot * 0.5f, hot, hot));
 				return;
 				//}
 			}

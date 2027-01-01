@@ -163,6 +163,18 @@
 			return idle;
 		}
 
+		// quanto falta para o quadro encostar na borda de baixo da tela
+		float FrameDrop() {
+			if(IsReloading){
+				float reload = ReloadProgress * 0.5f;
+				float[] r = {22.0f, 12.0f, 18.0f, 20.0f, 13.0f};
+				return r[reload < 0.1f ? 0 : reload < 0.2f ? 1 : reload < 0.3f ? 2 : reload < 0.4f ? 3 : 4];
+			}
+			float[] s = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 4.0f};
+			if(readyState < 0.7f) return s[int(Max(readyState, 0.f) * 10.f)];
+			return 0.f;
+		}
+
 		void DrawWeaponFrame() {
 			Image@ img = CurrentFrame();
 			float sw = renderer.ScreenWidth;
@@ -171,7 +183,7 @@
 			float kx = sh * 0.0028f;
 			float ky = sh * 0.0046f;
 			float cx = sw * 0.5f + swing.x * sh;
-			float cy = sh - 44.f * ky + (1.f - raiseState) * sh * 0.5f + abs(swing.z) * sh;
+			float cy = sh - 44.f * ky + FrameDrop() * ky + (1.f - raiseState) * sh * 0.5f + abs(swing.z) * sh;
 			renderer.ColorP = Vector4(1.f, 1.f, 1.f, 1.f);
 			// os arquivos estão de ponta-cabeça
 			renderer.DrawImage(img,

@@ -738,7 +738,7 @@ namespace spades {
 				sandbox->SetCapture(&parts);
 				tool.AddToScene();
 				sandbox->SetCapture(nullptr);
-				BSpadesNormalizeParts(renderer, weapon, parts);
+				BSpadesNormalizeParts(renderer, weapon, parts, profile);
 			} catch (const std::exception& ex) {
 				SPLog("Não foi possível montar a arma do perfil %d: %s", profile, ex.what());
 				parts.clear();

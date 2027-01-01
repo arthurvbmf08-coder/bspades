@@ -60,7 +60,7 @@ namespace spades {
 		 * Põe as peças capturadas da primeira pessoa no tamanho da arma padrão e
 		 * centradas na origem.
 		 */
-		void BSpadesNormalizeParts(IRenderer& renderer, int weapon, std::vector<BSpadesPart>&);
+		void BSpadesNormalizeParts(IRenderer& renderer, int weapon, std::vector<BSpadesPart>&, int profile);
 
 		/** Caixa que envolve todas as peças. */
 		AABB3 BSpadesPartsBounds(const std::vector<BSpadesPart>&);

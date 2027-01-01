@@ -8,6 +8,7 @@ namespace spades {
 		private Model@ sightModel2;
 		private Model@ sightModel3;
 		private Model@ magazineModel;
+		private Model@ pinModel;
 
 		private AudioChunk@ fireSound;
 		private AudioChunk@ fireFarSound;
@@ -38,6 +39,8 @@ namespace spades {
 			@scopeImage = renderer.RegisterImage("Gfx/SMG.png");
 
 			hipAim = BSpadesClassicHipAim();
+			if (BSpadesClassicPin())
+				@pinModel = renderer.RegisterModel("Models/Weapons/SMG/SightPin.kv6");
 			hasIronSight = !hipAim;
 			keepTargetWhileAiming = hipAim;
 			ironSightPoint = Vector3(0.0F, 5.0F, BSpadesClassicSightHeight()) * globalScale;
@@ -62,17 +65,6 @@ namespace spades {
 				param.volume = 0.2F;
 				audioDevice.PlayLocal(reloadSound, Vector3(0.4F, -0.3F, 0.5F), param);
 			}
-		}
-
-		void Draw2D() {
-			// pino fino para as miras em anel: a ponta fica no centro da tela
-			if (BSpadesClassicPin() and AimDownSightStateSmooth > 0.95F) {
-				float h = renderer.ScreenHeight;
-				renderer.ColorP = Vector4(0.02F, 0.02F, 0.02F, 1.0F);
-				renderer.DrawImage(renderer.RegisterImage("Gfx/White.tga"),
-					AABB2((renderer.ScreenWidth - h * 0.003F) * 0.5F, h * 0.5F, h * 0.003F, h * 0.028F));
-			}
-			BasicViewWeapon::Draw2D();
 		}
 
 		void AddToScene() {
@@ -109,6 +101,13 @@ namespace spades {
 			param.matrix = weapMatrix * CreateTranslateMatrix(0.04F, -9.0F, -4.9F) * CreateScaleMatrix(0.08F);
 			if (AimDownSightStateSmooth < 0.5F)
 				renderer.AddModel(sightModel3, param);
+
+			// pino fino dentro do anel, com a ponta no centro da tela
+			if (pinModel !is null) {
+				param.matrix = weapMatrix * CreateTranslateMatrix(0.0F, 5.0F, -4.9F)
+					* CreateScaleMatrix(0.05F, 0.05F, 0.06F);
+				renderer.AddModel(pinModel, param);
+			}
 
 			// carregador: sai e volta durante a recarga
 			float drop = 0.0F;

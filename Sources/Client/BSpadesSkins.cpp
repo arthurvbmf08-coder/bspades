@@ -206,7 +206,9 @@ namespace spades {
 				if (hasScript(pair) && ModelNames(pair, tool) == ModelNames(profile, tool))
 					return pair;
 				// um script que usa a mira desenhada que este perfil traz
-				for (int other = 0; view && other < 2 * kBSpadesProfiles; other++) {
+				// (o P4 fica de fora: a pistola pegava o script do P8 e sumia no zoom)
+				for (int other = 0; view && profile % kBSpadesProfiles + 1 != 4 &&
+				                    other < 2 * kBSpadesProfiles; other++) {
 					if (hasScript(other) &&
 					    DrawsMyImage(profile, tool,
 					                 FindInProfile(other, ScriptPath(tool, view))))
@@ -232,7 +234,15 @@ namespace spades {
 				float sightHeight = -4.6F;
 				bool hipAim = false; // mirar = só zoom, sem alinhar mira
 				bool pin = false;    // pino desenhado dentro da mira em anel
+				float bodyX = 0.0F;    // centraliza o corpo da arma na mira
+				float hipZ = 0.0F;     // abaixa a arma na cintura
+				float aimX = -0.09F, aimZ = 0.1F; // deslocamento no zoom sem mira
 			} classicMetrics;
+
+			float ClassicBodyX() { return classicMetrics.bodyX; }
+			float ClassicHipZ() { return classicMetrics.hipZ; }
+			float ClassicAimX() { return classicMetrics.aimX; }
+			float ClassicAimZ() { return classicMetrics.aimZ; }
 
 			float ClassicGunScale() { return classicMetrics.gunScale; }
 			float ClassicScale() { return classicMetrics.scale; }
@@ -457,6 +467,18 @@ namespace spades {
 			const int number = profile % kBSpadesProfiles + 1;
 			classicMetrics.hipAim = number == 6 || number == 4;
 			classicMetrics.pin = number == 5 && weapon == BSpadesSMG;
+
+			// rifles do P2 e P5: o corpo era um voxel fora do eixo das miras
+			classicMetrics.bodyX = weapon == BSpadesRifle && (number == 2 || number == 5)
+			                         ? -classicMetrics.gunScale
+			                         : 0.0F;
+			// pistola do P4 (time A): menor, e no zoom a ponta continua visível
+			const bool pistol = profile == 3 && weapon == BSpadesRifle;
+			if (pistol)
+				classicMetrics.scale *= 0.62F;
+			classicMetrics.hipZ = pistol ? 0.05F : 0.0F;
+			classicMetrics.aimX = pistol ? -0.015F : -0.09F;
+			classicMetrics.aimZ = pistol ? 0.11F : 0.1F;
 		}
 
 		asIScriptObject* BSpadesCreateSkin(int profile, int tool, bool view, IRenderer& renderer,
@@ -536,7 +558,7 @@ namespace spades {
 		}
 
 		void BSpadesNormalizeParts(IRenderer& renderer, int weapon,
-		                           std::vector<BSpadesPart>& parts) {
+		                           std::vector<BSpadesPart>& parts, int profile) {
 			if (parts.empty())
 				return;
 			const std::string path =
@@ -577,7 +599,11 @@ namespace spades {
 			const float maxHeight = weapon == BSpadesRifle ? 0.55F : 0.75F;
 			const float scale = std::min((vanilla.max.y - vanilla.min.y) * 0.05F / length,
 			                             maxHeight / height);
-			const Matrix4 fit = Matrix4::Scale(scale) *
+			// ajuste por perfil (time A): pistolas do P4 e P8 menores, anti-tanque do P9 maior
+			float size = 1.0F;
+			if (weapon == BSpadesRifle)
+				size = profile == 3 || profile == 7 ? 0.5F : profile == 8 ? 1.7F : 1.0F;
+			const Matrix4 fit = Matrix4::Scale(scale * size) *
 			                    Matrix4::Translate((bounds.min + bounds.max) * -0.5F);
 			for (BSpadesPart& part : parts)
 				part.matrix = fit * part.matrix;
@@ -602,6 +628,14 @@ namespace spades {
 				  "bool BSpadesClassicHipAim()", asFUNCTION(ClassicHipAim), asCALL_CDECL));
 				manager->CheckError(eng->RegisterGlobalFunction(
 				  "bool BSpadesClassicPin()", asFUNCTION(ClassicPin), asCALL_CDECL));
+				manager->CheckError(eng->RegisterGlobalFunction(
+				  "float BSpadesClassicBodyX()", asFUNCTION(ClassicBodyX), asCALL_CDECL));
+				manager->CheckError(eng->RegisterGlobalFunction(
+				  "float BSpadesClassicHipZ()", asFUNCTION(ClassicHipZ), asCALL_CDECL));
+				manager->CheckError(eng->RegisterGlobalFunction(
+				  "float BSpadesClassicAimX()", asFUNCTION(ClassicAimX), asCALL_CDECL));
+				manager->CheckError(eng->RegisterGlobalFunction(
+				  "float BSpadesClassicAimZ()", asFUNCTION(ClassicAimZ), asCALL_CDECL));
 			}
 		};
 		static BSpadesClassicRegistrar bspadesClassicRegistrar;

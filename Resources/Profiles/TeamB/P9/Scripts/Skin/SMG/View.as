@@ -89,8 +89,10 @@
 			return (per*per*per + 1);
 		}
 
+		private Model@ pinModel;
 		ViewSMGSkin(Renderer@ r, AudioDevice@ dev){
 			super(r);
+			@pinModel = renderer.RegisterModel("Models/Weapons/SMG/SightPin.kv6");
 			@audioDevice = dev;
 			@gunModel = renderer.RegisterModel
 				("Models/Weapons/SMG/WeaponNoMag.kv6");
@@ -236,7 +238,7 @@
 			mat = mat * CreateTranslateMatrix(recoilOffset*1);
 			
 			// default offset from when the player is not aiming (i.e. default position)
-			mat = CreateTranslateMatrix( Mix( Vector3(-0.13, 0.5,0.2), Vector3(0.0, 0.35, -(0.-pivot.z/1.4)*globalScale), AimDownSightStateSmooth)) * mat; 
+			mat = CreateTranslateMatrix( Mix( Vector3(-0.13, 0.5,0.2), Vector3(0.0, 0.35, 4.66*0.033), AimDownSightStateSmooth)) * mat; 
 
 			// offset from when the player is walking
 			// again, don't move the gun when the weapon is aimed
@@ -364,6 +366,7 @@
 				sightMat *= CreateScaleMatrix(0.042f);
 				param.matrix = sightMat;
 							renderer.AddModel(sightModel2, param); // front
+				DrawSightPin(weapMatrix, param);
 					}
 		else if (reloadProgress < 0.20) { //hold the gun in place during the reload (left hand)
 				float per = ( (reloadProgress-0.1)/(0.20-0.1) );
@@ -394,6 +397,7 @@
 				sightMat *= CreateScaleMatrix(0.042f);
 				param.matrix = sightMat;
 				renderer.AddModel(sightModel2, param); // front
+				DrawSightPin(weapMatrix, param);
 		}
 		else if (reloadProgress < 0.30) { //mag gets pulled out
 				float per = ( (reloadProgress-0.20)/(0.30-0.20) );
@@ -428,6 +432,7 @@
 				sightMat *= CreateScaleMatrix(0.042f);
 				param.matrix = sightMat;
 				renderer.AddModel(sightModel2, param); // front
+				DrawSightPin(weapMatrix, param);
 		}
 		else if (reloadProgress < 0.45) { //mag gets off screen
 				float per = ( (reloadProgress-0.30)/(0.45-0.30) );
@@ -462,6 +467,7 @@
 				sightMat *= CreateScaleMatrix(0.042f);
 				param.matrix = sightMat;
 				renderer.AddModel(sightModel2, param); // front
+				DrawSightPin(weapMatrix, param);
 		}
 		else if (reloadProgress < 0.60) { //new mag comes in screen
 				float per = ( (reloadProgress-0.45)/(0.60-0.45) );
@@ -496,6 +502,7 @@
 				sightMat *= CreateScaleMatrix(0.042f);
 				param.matrix = sightMat;
 				renderer.AddModel(sightModel2, param); // front
+				DrawSightPin(weapMatrix, param);
 				
 		}
 		else if (reloadProgress < 0.70) { //new mag gets clicked in
@@ -531,6 +538,7 @@
 				sightMat *= CreateScaleMatrix(0.042f);
 				param.matrix = sightMat;
 				renderer.AddModel(sightModel2, param); // front
+				DrawSightPin(weapMatrix, param);
 		}
 		else if (reloadProgress < 0.80) { //hand moves to charging handle
 				float per = ( (reloadProgress-0.70)/(0.80-0.70) );
@@ -561,6 +569,7 @@
 				sightMat *= CreateScaleMatrix(0.042f);
 				param.matrix = sightMat;
 				renderer.AddModel(sightModel2, param); // front
+				DrawSightPin(weapMatrix, param);
 		}
 		else if (reloadProgress < 0.88) { //charging handle pulled
 				float per = ( (reloadProgress-0.80)/(0.88-0.80) );
@@ -591,6 +600,7 @@
 				sightMat *= CreateScaleMatrix(0.042f);
 				param.matrix = sightMat;
 				renderer.AddModel(sightModel2, param); // front
+				DrawSightPin(weapMatrix, param);
 			}
 		else if (reloadProgress < 1.0) { //weapon goes back to default position
 				float per = ( (reloadProgress-0.88)/(1.0-0.88) );
@@ -620,12 +630,20 @@
 				sightMat *= CreateScaleMatrix(0.042f);
 				param.matrix = sightMat;
 				renderer.AddModel(sightModel2, param); // front
+				DrawSightPin(weapMatrix, param);
 				
 				
 			}
 			
 				
 	}
+		// pino fino da mira, com a ponta no centro da tela
+		void DrawSightPin(Matrix4 weapMatrix, ModelRenderParam param) {
+			param.matrix = weapMatrix * CreateTranslateMatrix(0.0f, -6.71f, -4.66f)
+				* CreateScaleMatrix(0.022f, 0.022f, 0.028f);
+			renderer.AddModel(pinModel, param);
+		}
+
 		void AddToScene() {
 			Matrix4 mat = CreateScaleMatrix(0.033);
 			mat = GetViewWeaponMatrix() * mat;
@@ -675,6 +693,7 @@
 				sightMat *= CreateScaleMatrix(0.042f);
 				param.matrix = sightMat;
 				renderer.AddModel(sightModel2, param); // front
+				DrawSightPin(weapMatrix, param);
 				}
 
 			LeftHandPosition = leftHand;
