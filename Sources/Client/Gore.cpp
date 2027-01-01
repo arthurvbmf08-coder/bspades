@@ -168,8 +168,9 @@ namespace spades {
 
 			void RenderWounded(IRenderer& r, IModel& model, const ModelRenderParam& param,
 			                   const std::string& path, std::vector<Wound>* wounds, int partMask,
-			                   int bloodLevel, BloodArea area) {
+			                   int bloodLevel, BloodArea area, const std::string& blinkPath) {
 				IModel* drawn = &model;
+				Handle<IModel> closed;
 				if ((int)cg_bsGoreLevel < 2)
 					bloodLevel = 0;
 				bool carved = false;
@@ -211,7 +212,7 @@ namespace spades {
 								[](const Carving& a, const Carving& b) { return a.hole < b.hole; });
 
 							std::string key = path + "|" + std::to_string(static_cast<int>(area)) + "|"
-								+ std::to_string(bloodLevel);
+								+ std::to_string(bloodLevel) + "|" + blinkPath;
 							for (const Carving& c : carvings) {
 								key += ":" + std::to_string(c.x) + "," + std::to_string(c.y) + ","
 									+ std::to_string(c.z) + "," + std::to_string(c.hole);
@@ -227,6 +228,15 @@ namespace spades {
 								if (bloodLevel > 0)
 									Stain(*m, area, bloodLevel);
 								Carve(*m, carvings);
+								if (!blinkPath.empty()) {
+									Handle<VoxelModel> open = LoadModel(path);
+									Handle<VoxelModel> blink = LoadModel(blinkPath);
+									if (bloodLevel > 0) {
+										Stain(*open, area, bloodLevel);
+										Stain(*blink, area, bloodLevel);
+									}
+									CloseEyes(*m, *open, *blink);
+								}
 								painted = r.CreateModel(*m);
 							}
 							drawn = painted.GetPointerOrNull();
@@ -237,10 +247,18 @@ namespace spades {
 					}
 				}
 
-				if (!carved && bloodLevel > 0) {
-					Handle<IModel> stained = GetBloodyModel(r, path, area, bloodLevel);
-					if (stained)
-						drawn = stained.GetPointerOrNull(); // the cache keeps it alive
+				if (!carved) {
+					// sem ferimentos, o modelo piscando é desenhado inteiro
+					const std::string& look = blinkPath.empty() ? path : blinkPath;
+					if (!blinkPath.empty()) {
+						closed = r.RegisterModel(blinkPath.c_str());
+						drawn = closed.GetPointerOrNull();
+					}
+					if (bloodLevel > 0) {
+						Handle<IModel> stained = GetBloodyModel(r, look, area, bloodLevel);
+						if (stained)
+							drawn = stained.GetPointerOrNull(); // the cache keeps it alive
+					}
 				}
 
 				r.RenderModel(*drawn, param);

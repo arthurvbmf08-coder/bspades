@@ -941,11 +941,13 @@ namespace spades {
 			const Vector3 tY2 = nodes[Torso4].pos + nodes[Torso3].pos;
 			const Vector3 center = tY1 * 0.5F;
 
-			const auto draw = [&](IModel& m, const std::string& path, int mask) {
+			const auto draw = [&](IModel& m, const std::string& path, int mask,
+			                      const std::string& blinkPath = std::string()) {
 				if (placeOnly)
 					gore::PlaceWounds(m, param.matrix, path, wounds, mask);
 				else
-					gore::RenderWounded(renderer, m, param, path, &wounds, mask, bloodLevel);
+					gore::RenderWounded(renderer, m, param, path, &wounds, mask, bloodLevel,
+					                    gore::BloodArea::Body, blinkPath);
 			};
 			const auto stump = [&](const Vector3& pos, const Vector3& dir) {
 				if (!placeOnly)
@@ -1012,7 +1014,8 @@ namespace spades {
 				const std::string headPath = !isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", teamId)
 					: isZombiePlayer ? TeamModelFile(modelPath, "XmasHat.kv6", teamId)
 					: std::string("Models/Player/XmasHat.kv6");
-				draw(*model, headPath, 1 << Wound::Head);
+				// todo morto fica de olhos fechados, inclusive a cabeça arrancada
+				draw(*model, headPath, 1 << Wound::Head, BlinkHeadPath(headPath));
 				if (headGib) {
 					stump(headBase, -aZ);
 					stump(center,

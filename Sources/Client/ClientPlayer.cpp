@@ -639,6 +639,9 @@ namespace spades {
 			lastFront = MakeVector3(0, 0, 0);
 			classicViewWeaponOrigin = MakeVector3(0, 0, 0);
 			idleTime = inspectTime = inspectBlend = 0.0F;
+			// fases diferentes, para os jogadores não piscarem todos juntos
+			blinkClock = static_cast<float>((p.GetId() * 7) % 10);
+			blinkLeft = shotHold = 0.0F;
 
 			sandboxedRenderer = Handle<SandboxedRenderer>::New(client.GetRenderer());
 			skinAudio = Handle<BSpadesAudioDevice>::New(
@@ -803,8 +806,29 @@ namespace spades {
 			return (currentTool != player.GetTool()) || (toolRaiseState < 0.999F);
 		}
 
+		void ClientPlayer::UpdateBlink(float dt) {
+			constexpr float kInterval = 10.0F; // segundos entre piscadas
+			constexpr float kDuration = 0.15F; // tempo de olhos fechados
+
+			shotHold = std::max(shotHold - dt, 0.0F);
+			blinkLeft = std::max(blinkLeft - dt, 0.0F);
+
+			const WeaponInput weapon = player.GetWeaponInput();
+			const bool busy = shotHold > 0.0F ||
+			                  (player.IsToolWeapon() && (weapon.primary || weapon.secondary));
+
+			blinkClock += dt;
+			if (blinkClock >= kInterval) {
+				blinkClock = fmodf(blinkClock, kInterval);
+				blinkLeft = kDuration;
+			}
+			if (busy || !player.IsAlive())
+				blinkLeft = 0.0F; // abre os olhos na hora; o corpo cuida dos mortos
+		}
+
 		void ClientPlayer::Update(float dt) {
 			time += dt;
+			UpdateBlink(dt);
 
 			{
 				const FlashlightBeam& beam =
@@ -1930,10 +1954,13 @@ namespace spades {
 					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
 
 				param.matrix = head * scaler;
-				gore::RenderWounded(renderer, *model, param,
+				const std::string headPath =
 					!client.isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())
 						: p.IsZombie() ? TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())
-						: std::string("Models/Player/XmasHat.kv6"), marks, 1 << Wound::Head, bloodLevel);
+						: std::string("Models/Player/XmasHat.kv6");
+				gore::RenderWounded(renderer, *model, param, headPath, marks, 1 << Wound::Head,
+					bloodLevel, gore::BloodArea::Body,
+					blinkLeft > 0.0F ? BlinkHeadPath(headPath) : std::string());
 			}
 
 			// Headlamp, shown while the flashlight is lit
@@ -2269,6 +2296,10 @@ namespace spades {
 
 		void ClientPlayer::FiredWeapon() {
 			Player& p = player;
+
+			// continua de olhos abertos entre um tiro e outro
+			shotHold = 1.0F;
+			blinkLeft = 0.0F;
 
 			bool isThirdPerson = ShouldRenderInThirdPersonView();
 

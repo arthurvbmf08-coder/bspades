@@ -70,6 +70,11 @@ namespace spades {
 			float idleTime, inspectTime, inspectBlend;
 			void UpdateInspect(float dt, bool firstPerson);
 
+			/** BSpades: piscada. Relógio do ciclo, quanto falta de olhos fechados e
+			 * quanto falta para considerar que parou de atirar. */
+			float blinkClock, blinkLeft, shotHold;
+			void UpdateBlink(float dt);
+
 			/** This player's lamp as the camera sees it, this frame. */
 			FlashlightGlare flashlightGlare;
 

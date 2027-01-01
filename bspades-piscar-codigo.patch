@@ -1,0 +1,278 @@
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index e272c2d..7964f32 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -639,6 +639,9 @@ namespace spades {
+ 			lastFront = MakeVector3(0, 0, 0);
+ 			classicViewWeaponOrigin = MakeVector3(0, 0, 0);
+ 			idleTime = inspectTime = inspectBlend = 0.0F;
++			// fases diferentes, para os jogadores não piscarem todos juntos
++			blinkClock = static_cast<float>((p.GetId() * 7) % 10);
++			blinkLeft = shotHold = 0.0F;
+ 
+ 			sandboxedRenderer = Handle<SandboxedRenderer>::New(client.GetRenderer());
+ 			skinAudio = Handle<BSpadesAudioDevice>::New(
+@@ -803,8 +806,29 @@ namespace spades {
+ 			return (currentTool != player.GetTool()) || (toolRaiseState < 0.999F);
+ 		}
+ 
++		void ClientPlayer::UpdateBlink(float dt) {
++			constexpr float kInterval = 10.0F; // segundos entre piscadas
++			constexpr float kDuration = 0.15F; // tempo de olhos fechados
++
++			shotHold = std::max(shotHold - dt, 0.0F);
++			blinkLeft = std::max(blinkLeft - dt, 0.0F);
++
++			const WeaponInput weapon = player.GetWeaponInput();
++			const bool busy = shotHold > 0.0F ||
++			                  (player.IsToolWeapon() && (weapon.primary || weapon.secondary));
++
++			blinkClock += dt;
++			if (blinkClock >= kInterval) {
++				blinkClock = fmodf(blinkClock, kInterval);
++				blinkLeft = kDuration;
++			}
++			if (busy || !player.IsAlive())
++				blinkLeft = 0.0F; // abre os olhos na hora; o corpo cuida dos mortos
++		}
++
+ 		void ClientPlayer::Update(float dt) {
+ 			time += dt;
++			UpdateBlink(dt);
+ 
+ 			{
+ 				const FlashlightBeam& beam =
+@@ -1930,10 +1954,13 @@ namespace spades {
+ 					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
+ 
+ 				param.matrix = head * scaler;
+-				gore::RenderWounded(renderer, *model, param,
++				const std::string headPath =
+ 					!client.isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())
+ 						: p.IsZombie() ? TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())
+-						: std::string("Models/Player/XmasHat.kv6"), marks, 1 << Wound::Head, bloodLevel);
++						: std::string("Models/Player/XmasHat.kv6");
++				gore::RenderWounded(renderer, *model, param, headPath, marks, 1 << Wound::Head,
++					bloodLevel, gore::BloodArea::Body,
++					blinkLeft > 0.0F ? BlinkHeadPath(headPath) : std::string());
+ 			}
+ 
+ 			// Headlamp, shown while the flashlight is lit
+@@ -2270,6 +2297,10 @@ namespace spades {
+ 		void ClientPlayer::FiredWeapon() {
+ 			Player& p = player;
+ 
++			// continua de olhos abertos entre um tiro e outro
++			shotHold = 1.0F;
++			blinkLeft = 0.0F;
++
+ 			bool isThirdPerson = ShouldRenderInThirdPersonView();
+ 
+ 			// make dlight
+diff --git a/Sources/Client/ClientPlayer.h b/Sources/Client/ClientPlayer.h
+index 09122e1..ecd77d3 100644
+--- a/Sources/Client/ClientPlayer.h
++++ b/Sources/Client/ClientPlayer.h
+@@ -70,6 +70,11 @@ namespace spades {
+ 			float idleTime, inspectTime, inspectBlend;
+ 			void UpdateInspect(float dt, bool firstPerson);
+ 
++			/** BSpades: piscada. Relógio do ciclo, quanto falta de olhos fechados e
++			 * quanto falta para considerar que parou de atirar. */
++			float blinkClock, blinkLeft, shotHold;
++			void UpdateBlink(float dt);
++
+ 			/** This player's lamp as the camera sees it, this frame. */
+ 			FlashlightGlare flashlightGlare;
+ 
+diff --git a/Sources/Client/Corpse.cpp b/Sources/Client/Corpse.cpp
+index 180fbdf..67c73f3 100644
+--- a/Sources/Client/Corpse.cpp
++++ b/Sources/Client/Corpse.cpp
+@@ -941,11 +941,13 @@ namespace spades {
+ 			const Vector3 tY2 = nodes[Torso4].pos + nodes[Torso3].pos;
+ 			const Vector3 center = tY1 * 0.5F;
+ 
+-			const auto draw = [&](IModel& m, const std::string& path, int mask) {
++			const auto draw = [&](IModel& m, const std::string& path, int mask,
++			                      const std::string& blinkPath = std::string()) {
+ 				if (placeOnly)
+ 					gore::PlaceWounds(m, param.matrix, path, wounds, mask);
+ 				else
+-					gore::RenderWounded(renderer, m, param, path, &wounds, mask, bloodLevel);
++					gore::RenderWounded(renderer, m, param, path, &wounds, mask, bloodLevel,
++					                    gore::BloodArea::Body, blinkPath);
+ 			};
+ 			const auto stump = [&](const Vector3& pos, const Vector3& dir) {
+ 				if (!placeOnly)
+@@ -1012,7 +1014,8 @@ namespace spades {
+ 				const std::string headPath = !isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", teamId)
+ 					: isZombiePlayer ? TeamModelFile(modelPath, "XmasHat.kv6", teamId)
+ 					: std::string("Models/Player/XmasHat.kv6");
+-				draw(*model, headPath, 1 << Wound::Head);
++				// todo morto fica de olhos fechados, inclusive a cabeça arrancada
++				draw(*model, headPath, 1 << Wound::Head, BlinkHeadPath(headPath));
+ 				if (headGib) {
+ 					stump(headBase, -aZ);
+ 					stump(center,
+diff --git a/Sources/Client/Gore.cpp b/Sources/Client/Gore.cpp
+index 94d15bc..5bf84c9 100644
+--- a/Sources/Client/Gore.cpp
++++ b/Sources/Client/Gore.cpp
+@@ -168,8 +168,9 @@ namespace spades {
+ 
+ 			void RenderWounded(IRenderer& r, IModel& model, const ModelRenderParam& param,
+ 			                   const std::string& path, std::vector<Wound>* wounds, int partMask,
+-			                   int bloodLevel, BloodArea area) {
++			                   int bloodLevel, BloodArea area, const std::string& blinkPath) {
+ 				IModel* drawn = &model;
++				Handle<IModel> closed;
+ 				if ((int)cg_bsGoreLevel < 2)
+ 					bloodLevel = 0;
+ 				bool carved = false;
+@@ -211,7 +212,7 @@ namespace spades {
+ 								[](const Carving& a, const Carving& b) { return a.hole < b.hole; });
+ 
+ 							std::string key = path + "|" + std::to_string(static_cast<int>(area)) + "|"
+-								+ std::to_string(bloodLevel);
++								+ std::to_string(bloodLevel) + "|" + blinkPath;
+ 							for (const Carving& c : carvings) {
+ 								key += ":" + std::to_string(c.x) + "," + std::to_string(c.y) + ","
+ 									+ std::to_string(c.z) + "," + std::to_string(c.hole);
+@@ -227,6 +228,15 @@ namespace spades {
+ 								if (bloodLevel > 0)
+ 									Stain(*m, area, bloodLevel);
+ 								Carve(*m, carvings);
++								if (!blinkPath.empty()) {
++									Handle<VoxelModel> open = LoadModel(path);
++									Handle<VoxelModel> blink = LoadModel(blinkPath);
++									if (bloodLevel > 0) {
++										Stain(*open, area, bloodLevel);
++										Stain(*blink, area, bloodLevel);
++									}
++									CloseEyes(*m, *open, *blink);
++								}
+ 								painted = r.CreateModel(*m);
+ 							}
+ 							drawn = painted.GetPointerOrNull();
+@@ -237,10 +247,18 @@ namespace spades {
+ 					}
+ 				}
+ 
+-				if (!carved && bloodLevel > 0) {
+-					Handle<IModel> stained = GetBloodyModel(r, path, area, bloodLevel);
+-					if (stained)
+-						drawn = stained.GetPointerOrNull(); // the cache keeps it alive
++				if (!carved) {
++					// sem ferimentos, o modelo piscando é desenhado inteiro
++					const std::string& look = blinkPath.empty() ? path : blinkPath;
++					if (!blinkPath.empty()) {
++						closed = r.RegisterModel(blinkPath.c_str());
++						drawn = closed.GetPointerOrNull();
++					}
++					if (bloodLevel > 0) {
++						Handle<IModel> stained = GetBloodyModel(r, look, area, bloodLevel);
++						if (stained)
++							drawn = stained.GetPointerOrNull(); // the cache keeps it alive
++					}
+ 				}
+ 
+ 				r.RenderModel(*drawn, param);
+diff --git a/Sources/Client/Gore.h b/Sources/Client/Gore.h
+index 55cc8b1..b06c5a1 100644
+--- a/Sources/Client/Gore.h
++++ b/Sources/Client/Gore.h
+@@ -59,10 +59,13 @@ namespace spades {
+ 			/**
+ 			 * Draws the body part model loaded from `path`, with the marks of the parts in
+ 			 * `partMask` (bits of `Wound::Part`) painted on it. `wounds` may be null.
++			 * `blinkPath`, se não for vazio, é a versão de olhos fechados a desenhar;
++			 * os ferimentos continuam calculados sobre `path`.
+ 			 */
+ 			void RenderWounded(IRenderer&, IModel&, const ModelRenderParam&, const std::string& path,
+ 			                   std::vector<Wound>* wounds, int partMask, int bloodLevel = 0,
+-			                   BloodArea area = BloodArea::Body);
++			                   BloodArea area = BloodArea::Body,
++			                   const std::string& blinkPath = std::string());
+ 
+ 			/** Só posiciona nos voxels as marcas novas das partes em `partMask`. */
+ 			void PlaceWounds(IModel&, const Matrix4&, const std::string& path,
+diff --git a/Sources/Client/GoreCarve.h b/Sources/Client/GoreCarve.h
+index b19e82a..91c689e 100644
+--- a/Sources/Client/GoreCarve.h
++++ b/Sources/Client/GoreCarve.h
+@@ -443,6 +443,50 @@ namespace spades {
+ 				}
+ 			} // namespace carve
+ 
++			/**
++			 * Põe as pálpebras numa cabeça já ferida: copia para `out` os voxels em que
++			 * `blink` difere de `open`, só onde o gore não mexeu. `open` é a cabeça
++			 * antes dos ferimentos (com o mesmo sangue de `out`).
++			 */
++			inline void CloseEyes(VoxelModel& out, const VoxelModel& open, const VoxelModel& blink) {
++				const Vector3 offset = open.GetOrigin() - blink.GetOrigin();
++				const int dx = static_cast<int>(floorf(offset.x + 0.5F));
++				const int dy = static_cast<int>(floorf(offset.y + 0.5F));
++				const int dz = static_cast<int>(floorf(offset.z + 0.5F));
++
++				const auto untouched = [&](int x, int y, int z) {
++					if (out.IsSolid(x, y, z) != open.IsSolid(x, y, z))
++						return false;
++					return !open.IsSolid(x, y, z) || out.GetColor(x, y, z) == open.GetColor(x, y, z);
++				};
++
++				struct Change { int x, y, z; bool solid; uint32_t color; };
++				std::vector<Change> changes; // aplicadas no fim, para não afetar o teste
++				for (int x = 0; x < open.GetWidth(); x++)
++				for (int y = 0; y < open.GetHeight(); y++)
++				for (int z = 0; z < open.GetDepth(); z++) {
++					const bool was = open.IsSolid(x, y, z);
++					const bool is = blink.IsSolid(x + dx, y + dy, z + dz);
++					if ((!was && !is) || !untouched(x, y, z))
++						continue;
++					const uint32_t color = is ? blink.GetColor(x + dx, y + dy, z + dz) : 0;
++					if (was && is && color == open.GetColor(x, y, z))
++						continue;
++					// pálpebra saliente não pode sobrar flutuando sobre um ferimento
++					if (!was && !(untouched(x - 1, y, z) && untouched(x + 1, y, z) &&
++					              untouched(x, y - 1, z) && untouched(x, y + 1, z) &&
++					              untouched(x, y, z - 1) && untouched(x, y, z + 1)))
++						continue;
++					changes.push_back({x, y, z, is, color});
++				}
++				for (const Change& c : changes) {
++					if (c.solid)
++						out.SetSolid(c.x, c.y, c.z, c.color);
++					else
++						out.SetAir(c.x, c.y, c.z);
++				}
++			}
++
+ 			/** Applies the wounds to the model, which gets modified. */
+ 			inline void Carve(VoxelModel& m, const std::vector<Carving>& list) {
+ 				// os ossos saem do modelo ainda inteiro
+diff --git a/Sources/Client/TeamModels.h b/Sources/Client/TeamModels.h
+index 2c19035..945c465 100644
+--- a/Sources/Client/TeamModels.h
++++ b/Sources/Client/TeamModels.h
+@@ -39,6 +39,19 @@ namespace spades {
+ 			return false;
+ 		}
+ 
++		// Cabeça de olhos fechados: o HeadBlink.kv6 da mesma pasta do Head.kv6 em
++		// uso, para nunca piscar com o rosto de outro perfil. Vazio se não houver
++		// (ou se a "cabeça" for o gorro de Natal).
++		inline std::string BlinkHeadPath(const std::string& headPath) {
++			const std::string name = "/Head.kv6";
++			if (headPath.size() < name.size() ||
++			    headPath.compare(headPath.size() - name.size(), name.size(), name) != 0)
++				return std::string();
++			const std::string path =
++			  headPath.substr(0, headPath.size() - name.size()) + "/HeadBlink.kv6";
++			return TeamFileExists(path) ? path : std::string();
++		}
++
+ 		// Modelo de personagem conforme o perfil escolhido para o time e a arma.
+ 		// `modelPath` é "Models/Player/<arma>/". Um espaço sem o arquivo usa o P1
+ 		// do próprio time; sem nenhum, o modelo base.

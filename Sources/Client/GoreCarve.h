@@ -443,6 +443,50 @@ namespace spades {
 				}
 			} // namespace carve
 
+			/**
+			 * Põe as pálpebras numa cabeça já ferida: copia para `out` os voxels em que
+			 * `blink` difere de `open`, só onde o gore não mexeu. `open` é a cabeça
+			 * antes dos ferimentos (com o mesmo sangue de `out`).
+			 */
+			inline void CloseEyes(VoxelModel& out, const VoxelModel& open, const VoxelModel& blink) {
+				const Vector3 offset = open.GetOrigin() - blink.GetOrigin();
+				const int dx = static_cast<int>(floorf(offset.x + 0.5F));
+				const int dy = static_cast<int>(floorf(offset.y + 0.5F));
+				const int dz = static_cast<int>(floorf(offset.z + 0.5F));
+
+				const auto untouched = [&](int x, int y, int z) {
+					if (out.IsSolid(x, y, z) != open.IsSolid(x, y, z))
+						return false;
+					return !open.IsSolid(x, y, z) || out.GetColor(x, y, z) == open.GetColor(x, y, z);
+				};
+
+				struct Change { int x, y, z; bool solid; uint32_t color; };
+				std::vector<Change> changes; // aplicadas no fim, para não afetar o teste
+				for (int x = 0; x < open.GetWidth(); x++)
+				for (int y = 0; y < open.GetHeight(); y++)
+				for (int z = 0; z < open.GetDepth(); z++) {
+					const bool was = open.IsSolid(x, y, z);
+					const bool is = blink.IsSolid(x + dx, y + dy, z + dz);
+					if ((!was && !is) || !untouched(x, y, z))
+						continue;
+					const uint32_t color = is ? blink.GetColor(x + dx, y + dy, z + dz) : 0;
+					if (was && is && color == open.GetColor(x, y, z))
+						continue;
+					// pálpebra saliente não pode sobrar flutuando sobre um ferimento
+					if (!was && !(untouched(x - 1, y, z) && untouched(x + 1, y, z) &&
+					              untouched(x, y - 1, z) && untouched(x, y + 1, z) &&
+					              untouched(x, y, z - 1) && untouched(x, y, z + 1)))
+						continue;
+					changes.push_back({x, y, z, is, color});
+				}
+				for (const Change& c : changes) {
+					if (c.solid)
+						out.SetSolid(c.x, c.y, c.z, c.color);
+					else
+						out.SetAir(c.x, c.y, c.z);
+				}
+			}
+
 			/** Applies the wounds to the model, which gets modified. */
 			inline void Carve(VoxelModel& m, const std::vector<Carving>& list) {
 				// os ossos saem do modelo ainda inteiro

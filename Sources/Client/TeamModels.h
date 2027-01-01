@@ -39,6 +39,19 @@ namespace spades {
 			return false;
 		}
 
+		// Cabeça de olhos fechados: o HeadBlink.kv6 da mesma pasta do Head.kv6 em
+		// uso, para nunca piscar com o rosto de outro perfil. Vazio se não houver
+		// (ou se a "cabeça" for o gorro de Natal).
+		inline std::string BlinkHeadPath(const std::string& headPath) {
+			const std::string name = "/Head.kv6";
+			if (headPath.size() < name.size() ||
+			    headPath.compare(headPath.size() - name.size(), name.size(), name) != 0)
+				return std::string();
+			const std::string path =
+			  headPath.substr(0, headPath.size() - name.size()) + "/HeadBlink.kv6";
+			return TeamFileExists(path) ? path : std::string();
+		}
+
 		// Modelo de personagem conforme o perfil escolhido para o time e a arma.
 		// `modelPath` é "Models/Player/<arma>/". Um espaço sem o arquivo usa o P1
 		// do próprio time; sem nenhum, o modelo base.
