@@ -371,10 +371,11 @@ namespace spades {
 			param.drawOutline = false;
 
 			for (const Footprint& f : footprints) {
-				const float size = f.print.strength * Clamp((kFootprintLife - f.age) / 3.0F, 0.0F, 1.0F);
+				const float size = Clamp((kFootprintLife - f.age) / 3.0F, 0.0F, 1.0F);
 				param.matrix = Matrix4::Translate(f.print.x, f.print.y, f.z - 0.016F)
 					* Matrix4::Rotate(MakeVector3(0, 0, 1), f.print.yaw)
-					* Matrix4::Scale(0.34F * size / 4.0F, 0.24F * size / 4.0F, 0.02F / 4.0F);
+					// a sola do pé: 5 x 3 voxels do modelo da perna, na escala do jogador (0.1)
+					* Matrix4::Scale(0.5F * size / 4.0F, 0.3F * size / 4.0F, 0.02F / 4.0F);
 				client.GetRenderer().RenderModel(*tileModel, param);
 			}
 		}
