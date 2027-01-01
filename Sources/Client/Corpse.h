@@ -85,7 +85,6 @@ namespace spades {
 			bool isLocalPlayer;
 			bool isZombiePlayer;
 			int teamId;
-			bool isChristmasOn;
 
 			int bloodLevel = 0;
 
@@ -160,7 +159,7 @@ namespace spades {
 			 * @param p The player to create a corpse from. Can be destroyed
 			 *			after `Corpse` is constructed.
 			 */
-			Corpse(IRenderer& renderer, GameMap& map, Player& p, bool isChristmasOn);
+			Corpse(IRenderer& renderer, GameMap& map, Player& p);
 			~Corpse();
 
 			/**

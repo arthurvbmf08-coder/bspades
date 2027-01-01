@@ -198,21 +198,13 @@ namespace spades {
 					World* world = client->GetWorld();
 					const bool zombie = world && world->IsTeamZombie(teamId);
 
-					// Same choice as ClientPlayer: zombies have their own Christmas head,
-					// everyone else shares one.
-					if (client->isChristmasOn && !zombie)
-						return "Models/Player/XmasHat.kv6";
-
 					const char* name = "Rifle";
 					if (weapon == SMG_WEAPON)
 						name = "SMG";
 					else if (weapon == SHOTGUN_WEAPON)
 						name = "Shotgun";
 
-					const std::string modelPath = ClientPlayer::GetModelPath(zombie, name);
-					if (client->isChristmasOn)
-						return modelPath + "XmasHat.kv6";
-					return modelPath + "Head.kv6";
+					return ClientPlayer::GetModelPath(zombie, name) + "Head.kv6";
 				}
 				bool HasLocalPlayer() override { return client->HasLocalPlayer(); }
 				float GetTime() const override { return client->GetTime(); }
@@ -700,10 +692,7 @@ namespace spades {
 			int day = tm.tm_mday;
 			isChristmasOn = (month == 12 && day >= 20 && day <= 27);
 			if (isChristmasOn) {
-				renderer->RegisterModel("Models/MapObjects/XmasTree.kv6");
 				renderer->RegisterModel("Models/MapObjects/XmasGift.kv6");
-				renderer->RegisterModel("Models/Player/XmasHat.kv6");
-				renderer->RegisterModel("Models/Player/Zombie/XmasHat.kv6");
 			}
 
 			std::string fullHostStr = hostname.ToString(false);

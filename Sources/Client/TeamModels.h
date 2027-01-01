@@ -40,8 +40,7 @@ namespace spades {
 		}
 
 		// Cabeça de olhos fechados: o HeadBlink.kv6 da mesma pasta do Head.kv6 em
-		// uso, para nunca piscar com o rosto de outro perfil. Vazio se não houver
-		// (ou se a "cabeça" for o gorro de Natal).
+		// uso, para nunca piscar com o rosto de outro perfil. Vazio se não houver.
 		inline std::string BlinkHeadPath(const std::string& headPath) {
 			const std::string name = "/Head.kv6";
 			if (headPath.size() < name.size() ||

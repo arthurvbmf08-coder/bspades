@@ -1,0 +1,204 @@
+diff --git a/Sources/Client/Client.cpp b/Sources/Client/Client.cpp
+index edacd0b..11acc1c 100644
+--- a/Sources/Client/Client.cpp
++++ b/Sources/Client/Client.cpp
+@@ -198,21 +198,13 @@ namespace spades {
+ 					World* world = client->GetWorld();
+ 					const bool zombie = world && world->IsTeamZombie(teamId);
+ 
+-					// Same choice as ClientPlayer: zombies have their own Christmas head,
+-					// everyone else shares one.
+-					if (client->isChristmasOn && !zombie)
+-						return "Models/Player/XmasHat.kv6";
+-
+ 					const char* name = "Rifle";
+ 					if (weapon == SMG_WEAPON)
+ 						name = "SMG";
+ 					else if (weapon == SHOTGUN_WEAPON)
+ 						name = "Shotgun";
+ 
+-					const std::string modelPath = ClientPlayer::GetModelPath(zombie, name);
+-					if (client->isChristmasOn)
+-						return modelPath + "XmasHat.kv6";
+-					return modelPath + "Head.kv6";
++					return ClientPlayer::GetModelPath(zombie, name) + "Head.kv6";
+ 				}
+ 				bool HasLocalPlayer() override { return client->HasLocalPlayer(); }
+ 				float GetTime() const override { return client->GetTime(); }
+@@ -700,10 +692,7 @@ namespace spades {
+ 			int day = tm.tm_mday;
+ 			isChristmasOn = (month == 12 && day >= 20 && day <= 27);
+ 			if (isChristmasOn) {
+-				renderer->RegisterModel("Models/MapObjects/XmasTree.kv6");
+ 				renderer->RegisterModel("Models/MapObjects/XmasGift.kv6");
+-				renderer->RegisterModel("Models/Player/XmasHat.kv6");
+-				renderer->RegisterModel("Models/Player/Zombie/XmasHat.kv6");
+ 			}
+ 
+ 			std::string fullHostStr = hostname.ToString(false);
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index 7964f32..50df476 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -1945,19 +1945,10 @@ namespace spades {
+ 
+ 			// Head
+ 			{
+-				// Zombies have their own Christmas head, everyone else shares one.
+-				if (!client.isChristmasOn)
+-					model = renderer.RegisterModel((TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())).c_str());
+-				else if (p.IsZombie())
+-					model = renderer.RegisterModel((TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())).c_str());
+-				else
+-					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
++				const std::string headPath = TeamModelFile(modelPath, "Head.kv6", p.GetTeamId());
++				model = renderer.RegisterModel(headPath.c_str());
+ 
+ 				param.matrix = head * scaler;
+-				const std::string headPath =
+-					!client.isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())
+-						: p.IsZombie() ? TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())
+-						: std::string("Models/Player/XmasHat.kv6");
+ 				gore::RenderWounded(renderer, *model, param, headPath, marks, 1 << Wound::Head,
+ 					bloodLevel, gore::BloodArea::Body,
+ 					blinkLeft > 0.0F ? BlinkHeadPath(headPath) : std::string());
+diff --git a/Sources/Client/Client_Input.cpp b/Sources/Client/Client_Input.cpp
+index 2a4faf6..73a31a8 100644
+--- a/Sources/Client/Client_Input.cpp
++++ b/Sources/Client/Client_Input.cpp
+@@ -944,7 +944,7 @@ namespace spades {
+ 						}
+ 
+ 						if (CheckKey(cg_keySpawnCorpse, name) && down && cg_debugCorpse) {
+-							auto corp = stmp::make_unique<Corpse>(*renderer, *map, p, isChristmasOn);
++							auto corp = stmp::make_unique<Corpse>(*renderer, *map, p);
+ 							corp->AddImpulse(p.GetFront() * 32.0F);
+ 							corpses.emplace_back(std::move(corp));
+ 							RemoveCorpses();
+diff --git a/Sources/Client/Client_Scene.cpp b/Sources/Client/Client_Scene.cpp
+index a7d4b49..58205d2 100644
+--- a/Sources/Client/Client_Scene.cpp
++++ b/Sources/Client/Client_Scene.cpp
+@@ -615,9 +615,7 @@ namespace spades {
+ 			if (!mode)
+ 				return;
+ 
+-			Handle<IModel> base = isChristmasOn
+-				? renderer->RegisterModel("Models/MapObjects/XmasTree.kv6")
+-				: renderer->RegisterModel("Models/MapObjects/CheckPoint.kv6");
++			Handle<IModel> base = renderer->RegisterModel("Models/MapObjects/CheckPoint.kv6");
+ 			Handle<IModel> intel = isChristmasOn
+ 				? renderer->RegisterModel("Models/MapObjects/XmasGift.kv6")
+ 				: renderer->RegisterModel("Models/MapObjects/Intel.kv6");
+@@ -640,23 +638,8 @@ namespace spades {
+ 
+ 					// draw base
+ 					param.matrix = Matrix4::Translate(team.basePos);
+-					if (isChristmasOn) { // cheap trick
+-						float angle = ((int)time % 4) * kHalfPi;
+-						param.matrix = param.matrix * Matrix4::Rotate(MakeVector3(0, 0, 1), angle);
+-					}
+ 					param.matrix = param.matrix * Matrix4::Scale(0.3F);
+ 					renderer->RenderModel(*base, param);
+-
+-					// add light
+-					if (isChristmasOn) {
+-						DynamicLightParam l;
+-						l.type = DynamicLightTypePoint;
+-						l.origin = param.matrix.GetOrigin() - MakeVector3(0.0F, 0.0F, 4.0F);
+-						l.radius = 5.0F;
+-						l.color = MakeVector3(2.0F, 2.0F, 0.0F);
+-						l.useLensFlare = true;
+-						flashDlights.push_back(l);
+-					}
+ 				}
+ 			} else if (mode->ModeType() == IGameMode::m_TC) {
+ 				auto& tc = dynamic_cast<TCGameMode&>(mode.value());
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index aea3917..5c9f932 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -1589,7 +1589,7 @@ namespace spades {
+ 
+ 			// create ragdoll corpse
+ 			if (cg_ragdoll) {
+-				auto corp = stmp::make_unique<Corpse>(*renderer, *map, victim, isChristmasOn);
++				auto corp = stmp::make_unique<Corpse>(*renderer, *map, victim);
+ 				corp->SetBloodLevel(GetDirt(victimId).BodyLevel());
+ 
+ 				if (exploded) {
+diff --git a/Sources/Client/Corpse.cpp b/Sources/Client/Corpse.cpp
+index 67c73f3..96149e9 100644
+--- a/Sources/Client/Corpse.cpp
++++ b/Sources/Client/Corpse.cpp
+@@ -138,8 +138,8 @@ namespace spades {
+ 			}
+ 		} // namespace
+ 
+-		Corpse::Corpse(IRenderer& renderer, GameMap& map, Player& p, bool isChristmasOn)
+-			: renderer{renderer}, map{map}, isChristmasOn{isChristmasOn}, missingParts{0} {
++		Corpse::Corpse(IRenderer& renderer, GameMap& map, Player& p)
++			: renderer{renderer}, map{map}, missingParts{0} {
+ 			SPADES_MARK_FUNCTION();
+ 
+ 			static unsigned int nextSerial = 0;
+@@ -977,12 +977,8 @@ namespace spades {
+ 				stump(center, (center - hips).Normalize());
+ 			}
+ 			if (!(missingParts & PartHead) || headGib) {
+-				if (!isChristmasOn)
+-					model = renderer.RegisterModel((TeamModelFile(modelPath, "Head.kv6", teamId)).c_str());
+-				else if (isZombiePlayer)
+-					model = renderer.RegisterModel((TeamModelFile(modelPath, "XmasHat.kv6", teamId)).c_str());
+-				else
+-					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
++				const std::string headPath = TeamModelFile(modelPath, "Head.kv6", teamId);
++				model = renderer.RegisterModel(headPath.c_str());
+ 
+ 				const Vector3 headBase = headGib ? headGib->n[0].pos : center;
+ 
+@@ -1011,9 +1007,6 @@ namespace spades {
+ 				}
+ 
+ 				param.matrix = headMatrix;
+-				const std::string headPath = !isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", teamId)
+-					: isZombiePlayer ? TeamModelFile(modelPath, "XmasHat.kv6", teamId)
+-					: std::string("Models/Player/XmasHat.kv6");
+ 				// todo morto fica de olhos fechados, inclusive a cabeça arrancada
+ 				draw(*model, headPath, 1 << Wound::Head, BlinkHeadPath(headPath));
+ 				if (headGib) {
+diff --git a/Sources/Client/Corpse.h b/Sources/Client/Corpse.h
+index 1f25104..c42a902 100644
+--- a/Sources/Client/Corpse.h
++++ b/Sources/Client/Corpse.h
+@@ -85,7 +85,6 @@ namespace spades {
+ 			bool isLocalPlayer;
+ 			bool isZombiePlayer;
+ 			int teamId;
+-			bool isChristmasOn;
+ 
+ 			int bloodLevel = 0;
+ 
+@@ -160,7 +159,7 @@ namespace spades {
+ 			 * @param p The player to create a corpse from. Can be destroyed
+ 			 *			after `Corpse` is constructed.
+ 			 */
+-			Corpse(IRenderer& renderer, GameMap& map, Player& p, bool isChristmasOn);
++			Corpse(IRenderer& renderer, GameMap& map, Player& p);
+ 			~Corpse();
+ 
+ 			/**
+diff --git a/Sources/Client/TeamModels.h b/Sources/Client/TeamModels.h
+index 945c465..5eb6e0f 100644
+--- a/Sources/Client/TeamModels.h
++++ b/Sources/Client/TeamModels.h
+@@ -40,8 +40,7 @@ namespace spades {
+ 		}
+ 
+ 		// Cabeça de olhos fechados: o HeadBlink.kv6 da mesma pasta do Head.kv6 em
+-		// uso, para nunca piscar com o rosto de outro perfil. Vazio se não houver
+-		// (ou se a "cabeça" for o gorro de Natal).
++		// uso, para nunca piscar com o rosto de outro perfil. Vazio se não houver.
+ 		inline std::string BlinkHeadPath(const std::string& headPath) {
+ 			const std::string name = "/Head.kv6";
+ 			if (headPath.size() < name.size() ||

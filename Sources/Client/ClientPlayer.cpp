@@ -1945,19 +1945,10 @@ namespace spades {
 
 			// Head
 			{
-				// Zombies have their own Christmas head, everyone else shares one.
-				if (!client.isChristmasOn)
-					model = renderer.RegisterModel((TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())).c_str());
-				else if (p.IsZombie())
-					model = renderer.RegisterModel((TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())).c_str());
-				else
-					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
+				const std::string headPath = TeamModelFile(modelPath, "Head.kv6", p.GetTeamId());
+				model = renderer.RegisterModel(headPath.c_str());
 
 				param.matrix = head * scaler;
-				const std::string headPath =
-					!client.isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", p.GetTeamId())
-						: p.IsZombie() ? TeamModelFile(modelPath, "XmasHat.kv6", p.GetTeamId())
-						: std::string("Models/Player/XmasHat.kv6");
 				gore::RenderWounded(renderer, *model, param, headPath, marks, 1 << Wound::Head,
 					bloodLevel, gore::BloodArea::Body,
 					blinkLeft > 0.0F ? BlinkHeadPath(headPath) : std::string());

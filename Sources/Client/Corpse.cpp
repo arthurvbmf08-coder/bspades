@@ -138,8 +138,8 @@ namespace spades {
 			}
 		} // namespace
 
-		Corpse::Corpse(IRenderer& renderer, GameMap& map, Player& p, bool isChristmasOn)
-			: renderer{renderer}, map{map}, isChristmasOn{isChristmasOn}, missingParts{0} {
+		Corpse::Corpse(IRenderer& renderer, GameMap& map, Player& p)
+			: renderer{renderer}, map{map}, missingParts{0} {
 			SPADES_MARK_FUNCTION();
 
 			static unsigned int nextSerial = 0;
@@ -977,12 +977,8 @@ namespace spades {
 				stump(center, (center - hips).Normalize());
 			}
 			if (!(missingParts & PartHead) || headGib) {
-				if (!isChristmasOn)
-					model = renderer.RegisterModel((TeamModelFile(modelPath, "Head.kv6", teamId)).c_str());
-				else if (isZombiePlayer)
-					model = renderer.RegisterModel((TeamModelFile(modelPath, "XmasHat.kv6", teamId)).c_str());
-				else
-					model = renderer.RegisterModel("Models/Player/XmasHat.kv6");
+				const std::string headPath = TeamModelFile(modelPath, "Head.kv6", teamId);
+				model = renderer.RegisterModel(headPath.c_str());
 
 				const Vector3 headBase = headGib ? headGib->n[0].pos : center;
 
@@ -1011,9 +1007,6 @@ namespace spades {
 				}
 
 				param.matrix = headMatrix;
-				const std::string headPath = !isChristmasOn ? TeamModelFile(modelPath, "Head.kv6", teamId)
-					: isZombiePlayer ? TeamModelFile(modelPath, "XmasHat.kv6", teamId)
-					: std::string("Models/Player/XmasHat.kv6");
 				// todo morto fica de olhos fechados, inclusive a cabeça arrancada
 				draw(*model, headPath, 1 << Wound::Head, BlinkHeadPath(headPath));
 				if (headGib) {

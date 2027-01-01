@@ -615,9 +615,7 @@ namespace spades {
 			if (!mode)
 				return;
 
-			Handle<IModel> base = isChristmasOn
-				? renderer->RegisterModel("Models/MapObjects/XmasTree.kv6")
-				: renderer->RegisterModel("Models/MapObjects/CheckPoint.kv6");
+			Handle<IModel> base = renderer->RegisterModel("Models/MapObjects/CheckPoint.kv6");
 			Handle<IModel> intel = isChristmasOn
 				? renderer->RegisterModel("Models/MapObjects/XmasGift.kv6")
 				: renderer->RegisterModel("Models/MapObjects/Intel.kv6");
@@ -640,23 +638,8 @@ namespace spades {
 
 					// draw base
 					param.matrix = Matrix4::Translate(team.basePos);
-					if (isChristmasOn) { // cheap trick
-						float angle = ((int)time % 4) * kHalfPi;
-						param.matrix = param.matrix * Matrix4::Rotate(MakeVector3(0, 0, 1), angle);
-					}
 					param.matrix = param.matrix * Matrix4::Scale(0.3F);
 					renderer->RenderModel(*base, param);
-
-					// add light
-					if (isChristmasOn) {
-						DynamicLightParam l;
-						l.type = DynamicLightTypePoint;
-						l.origin = param.matrix.GetOrigin() - MakeVector3(0.0F, 0.0F, 4.0F);
-						l.radius = 5.0F;
-						l.color = MakeVector3(2.0F, 2.0F, 0.0F);
-						l.useLensFlare = true;
-						flashDlights.push_back(l);
-					}
 				}
 			} else if (mode->ModeType() == IGameMode::m_TC) {
 				auto& tc = dynamic_cast<TCGameMode&>(mode.value());

@@ -1589,7 +1589,7 @@ namespace spades {
 
 			// create ragdoll corpse
 			if (cg_ragdoll) {
-				auto corp = stmp::make_unique<Corpse>(*renderer, *map, victim, isChristmasOn);
+				auto corp = stmp::make_unique<Corpse>(*renderer, *map, victim);
 				corp->SetBloodLevel(GetDirt(victimId).BodyLevel());
 
 				if (exploded) {
