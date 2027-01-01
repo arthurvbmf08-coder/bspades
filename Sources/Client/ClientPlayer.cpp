@@ -26,6 +26,7 @@
 #include "CTFGameMode.h"
 #include "Client.h"
 #include "ClientPlayer.h"
+#include "BSpadesClean.h"
 #include "BSpadesInspect.h"
 #include "BSpadesSkins.h"
 #include <Core/Bitmap.h>
@@ -69,6 +70,7 @@ DEFINE_SPADES_SETTING(cg_viewWeaponX, "0");
 DEFINE_SPADES_SETTING(cg_viewWeaponY, "0");
 DEFINE_SPADES_SETTING(cg_viewWeaponZ, "0");
 DEFINE_SPADES_SETTING(cg_viewWeaponSide, "1");
+SPADES_SETTING(cg_bsBloodSplash);
 DEFINE_SPADES_SETTING(cg_bsInspectDelay, "30"); // segundos parado; 0 desliga
 DEFINE_SPADES_SETTING(cg_hideBody, "0");
 DEFINE_SPADES_SETTING(cg_hideArms, "0");
@@ -260,8 +262,10 @@ namespace spades {
 			}
 
 			void SetBlood(const bsgore::Dirt& d) {
-				bloodySpade = d.spade;
-				bloodLevel = d.BodyLevel();
+				// só armas e ferramentas passam por aqui; mãos e corpo não
+				const bool show = cg_bsBloodSplash;
+				bloodySpade = show && d.spade;
+				bloodLevel = show ? d.BodyLevel() : 0;
 			}
 
 			/** Liga a inspeção para o próximo desenho da arma em primeira pessoa. */
@@ -639,6 +643,7 @@ namespace spades {
 			lastFront = MakeVector3(0, 0, 0);
 			classicViewWeaponOrigin = MakeVector3(0, 0, 0);
 			idleTime = inspectTime = inspectBlend = 0.0F;
+			cleaning = false;
 			// fases diferentes, para os jogadores não piscarem todos juntos
 			blinkClock = static_cast<float>((p.GetId() * 7) % 10);
 			blinkLeft = shotHold = 0.0F;
@@ -1029,6 +1034,30 @@ namespace spades {
 			}
 		}
 
+		void ClientPlayer::DrawCloth(const Matrix4& eye, const Vector3& hand, bool stained) {
+			Handle<IModel>& cloth = stained ? clothStained : clothClean;
+			if (!cloth) {
+				// um retalho de pano, com manchas depois de usado
+				auto voxels = Handle<VoxelModel>::New(10, 10, 2);
+				for (int x = 0; x < 10; x++)
+				for (int y = 0; y < 10; y++) {
+					if ((x == 0 || x == 9) && (y == 0 || y == 9))
+						continue; // cantos arredondados
+					const bool red = stained && (x * 7 + y * 5) % 11 < 4;
+					for (int z = 0; z < 2; z++)
+						voxels->SetSolid(x, y, z, red ? 0x10106E : 0xB4C8D2); // 0xBBGGRR
+				}
+				voxels->SetOrigin(MakeVector3(-5.0F, -5.0F, -1.0F));
+				cloth = client.GetRenderer().CreateModel(*voxels);
+			}
+
+			ModelRenderParam param;
+			param.depthHack = true;
+			param.matrix = eye * Matrix4::Translate(hand + MakeVector3(0.0F, 0.03F, -0.03F))
+				* Matrix4::Scale(0.012F);
+			client.GetRenderer().RenderModel(*cloth, param);
+		}
+
 		void ClientPlayer::UpdateInspect(float dt, bool firstPerson) {
 			const PlayerInput in = player.GetInput();
 			const WeaponInput wi = player.GetWeaponInput();
@@ -1041,7 +1070,12 @@ namespace spades {
 			  player.GetVelocity().GetSquaredLength() > 0.0025F;
 
 			const InspectWeapon weapon = ToInspectWeapon(player.GetWeapon().GetWeaponType());
-			const float delay = (float)cg_bsInspectDelay;
+			// sujo de sangue, limpa em vez de inspecionar
+			const bsgore::Dirt stain = client.GetDirt(player.GetId());
+			const bool dirty = player.IsLocalPlayer() && (int)cg_bsGoreLevel >= 2
+				&& (stain.ScreenLevel() > 0 || stain.spade);
+			const bool running = cleaning && inspectBlend > 0.0F;
+			const float delay = dirty || running ? kCleanDelay : (float)cg_bsInspectDelay;
 
 			if (busy || delay <= 0.0F) {
 				idleTime = 0.0F;
@@ -1056,9 +1090,14 @@ namespace spades {
 			else if (inspectBlend <= 0.0F) {
 				inspectTime = 0.0F;
 				inspectBlend = 1.0F;
+				cleaning = dirty;
 			} else if (inspectBlend >= 1.0F) {
 				inspectTime += dt;
-				if (inspectTime >= InspectDuration(weapon)) {
+				if (cleaning && dirty && inspectTime >= kCleanDoneTime) {
+					client.dirt.erase(player.GetId());
+					client.bloodSplash.Clear();
+				}
+				if (inspectTime >= (cleaning ? kCleanDuration : InspectDuration(weapon))) {
 					inspectBlend = 0.0F;
 					idleTime = 0.0F; // conta mais 30 s para repetir
 				}
@@ -1558,8 +1597,10 @@ namespace spades {
 			InspectPose inspectPose{};
 			Matrix4 inspectMove = Matrix4::Identity();
 			if (inspecting) {
-				inspectPose = GetInspectPose(ToInspectWeapon(w.GetWeaponType()), inspectTime,
-				                             inspectBlend);
+				inspectPose = cleaning
+					? GetCleanPose(inspectTime, inspectBlend)
+					: GetInspectPose(ToInspectWeapon(w.GetWeaponType()), inspectTime,
+					                 inspectBlend);
 				const Matrix4 flip = Matrix4::Scale(side, 1.0F, 1.0F);
 				inspectMove = flip * InspectWeaponMatrix(inspectPose) * flip;
 				ScriptIViewToolSkin interface(curSkin);
@@ -1590,6 +1631,11 @@ namespace spades {
 					leftHand += (grip - leftHand) * hold;
 				}
 				sandboxedRenderer->SetInspect(nullptr, eyeMatrix, side);
+
+				if (cleaning) {
+					leftHand = CleanHandPosition(inspectTime, inspectBlend, leftHand, side);
+					DrawCloth(eyeMatrix, leftHand, inspectTime >= 2.0F);
+				}
 			}
 
 			Vector3 o = p.GetFront();

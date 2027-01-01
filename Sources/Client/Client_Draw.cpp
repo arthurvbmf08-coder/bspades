@@ -126,6 +126,8 @@ SPADES_SETTING(cg_keyExtendedPalette);
 
 SPADES_SETTING(cg_minimapSize);
 
+SPADES_SETTING(cg_bsBloodSplash);
+
 namespace spades {
 	namespace client {
 
@@ -2631,7 +2633,8 @@ namespace spades {
 				ent->Render2D();
 
 			// por baixo do HUD
-			bloodSplash.Draw(*renderer);
+			if (cg_bsBloodSplash)
+				bloodSplash.Draw(*renderer);
 
 			stmp::optional<Player&> maybePlayer = world->GetLocalPlayer();
 

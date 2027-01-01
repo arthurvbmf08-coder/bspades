@@ -68,6 +68,9 @@ namespace spades {
 
 			/** BSpades: inspeção da arma do jogador parado. */
 			float idleTime, inspectTime, inspectBlend;
+			bool cleaning; // a animação atual é a de limpar o sangue
+			Handle<IModel> clothClean, clothStained;
+			void DrawCloth(const Matrix4& eye, const Vector3& hand, bool stained);
 			void UpdateInspect(float dt, bool firstPerson);
 
 			/** BSpades: piscada. Relógio do ciclo, quanto falta de olhos fechados e

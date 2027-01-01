@@ -101,6 +101,7 @@ namespace spades {
 				return std::string(_Tr("BSpades", kGoreHelp[i]));
 			});
 			l.AddToggleField(_Tr("BSpades", "Bloody water"), "cg_bsWaterBlood");
+			l.AddToggleField("Sangue na tela e nas armas", "cg_bsBloodSplash");
 			l.AddToggleField("Animações de morte", "cg_bsDeathAnim");
 			l.AddHelp("Às vezes o corpo reage ao ferimento antes de virar ragdoll "
 			          "(gore 5 a 9).");

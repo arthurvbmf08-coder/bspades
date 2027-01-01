@@ -62,6 +62,7 @@ DEFINE_SPADES_SETTING(cg_ragdoll, "1");
 DEFINE_SPADES_SETTING(cg_corpseLifetime, "120");
 // Kills closer than this, in blocks, splash blood on the gun.
 DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
+DEFINE_SPADES_SETTING(cg_bsBloodSplash, "1"); // sangue na tela e nas armas
 static constexpr std::size_t kMaxWoundsPerPlayer = 48;
 SPADES_SETTING(cg_bsGoreLevel);
 DEFINE_SPADES_SETTING(cg_bsDeathAnim, "1");
@@ -1336,7 +1337,24 @@ namespace spades {
 					d.spade = true;
 				if (close) {
 					(kt == KillTypeMelee ? d.meleeKills : d.kills)++;
-					if (killer.IsLocalPlayer() && (int)cg_bsGoreLevel >= 5)
+					if (killer.IsLocalPlayer() && (int)cg_bsGoreLevel >= 5 && cg_bsBloodSplash)
+						bloodSplash.Spawn(d.ScreenLevel());
+				}
+			}
+
+			// qualquer morte perto de você suja, mesmo sem ser sua
+			auto local = world->GetLocalPlayer();
+			if ((int)cg_bsGoreLevel >= 2 && local && local->IsAlive() && !local->IsSpectator()
+				&& local->GetId() != victimId && !victim.IsSpectator()
+				&& kt != KillTypeTeamChange && kt != KillTypeClassChange) {
+				const bool grenade = kt == KillTypeGrenade;
+				const float range = (float)cg_closeKillDistance + (grenade ? 2.0F : 0.0F);
+				// as suas kills de tiro e de pá já contaram acima
+				const bool counted = killer.IsLocalPlayer() && !grenade && kt != KillTypeFall;
+				if (!counted && (local->GetEye() - victim.GetEye()).GetLength() <= range) {
+					bsgore::Dirt& d = dirt[local->GetId()];
+					d.kills++;
+					if ((int)cg_bsGoreLevel >= 5 && cg_bsBloodSplash)
 						bloodSplash.Spawn(d.ScreenLevel());
 				}
 			}
@@ -1914,7 +1932,7 @@ namespace spades {
 					if (d.lastShot != corpseShot) {
 						d.lastShot = corpseShot;
 						d.mutilations++;
-						if (by.IsLocalPlayer() && level >= 5)
+						if (by.IsLocalPlayer() && level >= 5 && cg_bsBloodSplash)
 							bloodSplash.Spawn(d.ScreenLevel());
 					}
 				}
