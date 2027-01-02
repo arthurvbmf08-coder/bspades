@@ -996,6 +996,7 @@ namespace spades {
 				Vector3 position; // onde começou: sair daqui cancela
 				Player::ToolType tool;
 				float nextSmoke;
+				float nextResend; // só o local, nos emotes sem fim
 			};
 			std::map<int, ActiveEmote> activeEmotes; // por id do jogador
 			std::map<std::string, Handle<IModel>> emoteModels;

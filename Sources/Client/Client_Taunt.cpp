@@ -129,8 +129,13 @@ namespace spades {
 				if (e.taunt >= taunts::emoteCode) {
 					if (e.taunt == taunts::emoteCode)
 						activeEmotes.erase(e.playerId);
-					else
-						StartEmote(e.playerId, e.taunt - taunts::emoteCode);
+					else {
+						// um reenvio não recomeça a animação de quem já está vendo
+						const int id = e.taunt - taunts::emoteCode;
+						const ActiveEmote* current = FindEmote(e.playerId);
+						if (!current || current->id != id || emotes::Duration(id) > 0.0F)
+							StartEmote(e.playerId, id);
+					}
 					continue;
 				}
 

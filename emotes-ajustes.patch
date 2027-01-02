@@ -1,0 +1,89 @@
+diff --git a/Sources/Client/Client.h b/Sources/Client/Client.h
+index 7098418..e2f80a4 100644
+--- a/Sources/Client/Client.h
++++ b/Sources/Client/Client.h
+@@ -996,6 +996,7 @@ namespace spades {
+ 				Vector3 position; // onde começou: sair daqui cancela
+ 				Player::ToolType tool;
+ 				float nextSmoke;
++				float nextResend; // só o local, nos emotes sem fim
+ 			};
+ 			std::map<int, ActiveEmote> activeEmotes; // por id do jogador
+ 			std::map<std::string, Handle<IModel>> emoteModels;
+diff --git a/Sources/Client/Client_Emote.cpp b/Sources/Client/Client_Emote.cpp
+index 7dcb067..2b4e877 100644
+--- a/Sources/Client/Client_Emote.cpp
++++ b/Sources/Client/Client_Emote.cpp
+@@ -73,6 +73,7 @@ namespace spades {
+ 			e.position = player->GetEye();
+ 			e.tool = player->GetTool();
+ 			e.nextSmoke = 0.0F;
++			e.nextResend = 10.0F;
+ 			activeEmotes[playerId] = e;
+ 			return true;
+ 		}
+@@ -135,6 +136,10 @@ namespace spades {
+ 				const float t = EmoteTime(e);
+ 				const float duration = emotes::Duration(e.id);
+ 
++				// a posição dos outros ainda pode estar sendo corrigida pela rede
++				if (!local && player && t < 0.5F)
++					e.position = player->GetEye();
++
+ 				const bool finished = duration > 0.0F && t >= duration;
+ 				const bool broken = !player || !IsIdle(*player) || player->GetTool() != e.tool ||
+ 				                    (player->GetEye() - e.position).GetLength() > 0.35F;
+@@ -154,6 +159,12 @@ namespace spades {
+ 					continue;
+ 				}
+ 
++				// quem entrou depois também precisa saber de um emote sem fim
++				if (local && duration <= 0.0F && t >= e.nextResend) {
++					e.nextResend = t + 10.0F;
++					tauntChannel->Send(id, player->GetName(), taunts::emoteCode + e.id);
++				}
++
+ 				// fumaça do cigarro: um fio da ponta e a baforada pela boca
+ 				if (e.id == emotes::HellYeah && t >= e.nextSmoke && t > 7.0F && t < 12.8F) {
+ 					const bool exhale = (t > 9.1F && t < 10.1F) || (t > 11.9F && t < 12.8F);
+diff --git a/Sources/Client/Client_Taunt.cpp b/Sources/Client/Client_Taunt.cpp
+index bc9d564..622baf7 100644
+--- a/Sources/Client/Client_Taunt.cpp
++++ b/Sources/Client/Client_Taunt.cpp
+@@ -129,8 +129,13 @@ namespace spades {
+ 				if (e.taunt >= taunts::emoteCode) {
+ 					if (e.taunt == taunts::emoteCode)
+ 						activeEmotes.erase(e.playerId);
+-					else
+-						StartEmote(e.playerId, e.taunt - taunts::emoteCode);
++					else {
++						// um reenvio não recomeça a animação de quem já está vendo
++						const int id = e.taunt - taunts::emoteCode;
++						const ActiveEmote* current = FindEmote(e.playerId);
++						if (!current || current->id != id || emotes::Duration(id) > 0.0F)
++							StartEmote(e.playerId, id);
++					}
+ 					continue;
+ 				}
+ 
+diff --git a/Sources/Client/Emotes.h b/Sources/Client/Emotes.h
+index 0082c0b..bfc8e5f 100644
+--- a/Sources/Client/Emotes.h
++++ b/Sources/Client/Emotes.h
+@@ -183,6 +183,8 @@ namespace spades {
+ 						p.elbowL = {-0.9F, 0.1F, -1.0F};
+ 						const float pry = Window(1.15F, 1.3F, 1.35F, 1.6F, t);
+ 						p.handR = Lerp(p.handR, {0.08F, 0.72F, -0.17F + 0.14F * pry}, open);
++						// cotovelo para baixo, como quem leva algo à frente do rosto
++						p.elbowR = Lerp(p.elbowR, {0.35F, 0.1F, -1.0F}, open);
+ 						p.headPitch = -0.2F * open + 0.5F * drink
+ 						            + 0.03F * std::sin(t * 9.0F) * drink; // goles
+ 						p.lean = -0.14F * drink;
+@@ -195,6 +197,7 @@ namespace spades {
+ 						                            Window(10.2F, 10.8F, 11.4F, 12.0F, t));
+ 						p.handR = Lerp(p.handR, {0.52F, 0.5F, -0.72F}, out);
+ 						p.handR = Lerp(p.handR, mouth + V{0.1F, 0.08F, -0.05F}, drag);
++						p.elbowR = Lerp(p.elbowR, {0.35F, 0.1F, -1.0F}, out);
+ 						const float exhale = std::max(Window(9.0F, 9.4F, 9.9F, 10.4F, t),
+ 						                              Window(11.8F, 12.1F, 12.5F, 12.9F, t));
+ 						p.headPitch += 0.3F * exhale;

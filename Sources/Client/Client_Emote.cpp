@@ -73,6 +73,7 @@ namespace spades {
 			e.position = player->GetEye();
 			e.tool = player->GetTool();
 			e.nextSmoke = 0.0F;
+			e.nextResend = 10.0F;
 			activeEmotes[playerId] = e;
 			return true;
 		}
@@ -135,6 +136,10 @@ namespace spades {
 				const float t = EmoteTime(e);
 				const float duration = emotes::Duration(e.id);
 
+				// a posição dos outros ainda pode estar sendo corrigida pela rede
+				if (!local && player && t < 0.5F)
+					e.position = player->GetEye();
+
 				const bool finished = duration > 0.0F && t >= duration;
 				const bool broken = !player || !IsIdle(*player) || player->GetTool() != e.tool ||
 				                    (player->GetEye() - e.position).GetLength() > 0.35F;
@@ -152,6 +157,12 @@ namespace spades {
 						activeEmotes.erase(id);
 					}
 					continue;
+				}
+
+				// quem entrou depois também precisa saber de um emote sem fim
+				if (local && duration <= 0.0F && t >= e.nextResend) {
+					e.nextResend = t + 10.0F;
+					tauntChannel->Send(id, player->GetName(), taunts::emoteCode + e.id);
 				}
 
 				// fumaça do cigarro: um fio da ponta e a baforada pela boca

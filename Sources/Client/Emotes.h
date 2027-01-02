@@ -183,6 +183,8 @@ namespace spades {
 						p.elbowL = {-0.9F, 0.1F, -1.0F};
 						const float pry = Window(1.15F, 1.3F, 1.35F, 1.6F, t);
 						p.handR = Lerp(p.handR, {0.08F, 0.72F, -0.17F + 0.14F * pry}, open);
+						// cotovelo para baixo, como quem leva algo à frente do rosto
+						p.elbowR = Lerp(p.elbowR, {0.35F, 0.1F, -1.0F}, open);
 						p.headPitch = -0.2F * open + 0.5F * drink
 						            + 0.03F * std::sin(t * 9.0F) * drink; // goles
 						p.lean = -0.14F * drink;
@@ -195,6 +197,7 @@ namespace spades {
 						                            Window(10.2F, 10.8F, 11.4F, 12.0F, t));
 						p.handR = Lerp(p.handR, {0.52F, 0.5F, -0.72F}, out);
 						p.handR = Lerp(p.handR, mouth + V{0.1F, 0.08F, -0.05F}, drag);
+						p.elbowR = Lerp(p.elbowR, {0.35F, 0.1F, -1.0F}, out);
 						const float exhale = std::max(Window(9.0F, 9.4F, 9.9F, 10.4F, t),
 						                              Window(11.8F, 12.1F, 12.5F, 12.9F, t));
 						p.headPitch += 0.3F * exhale;
