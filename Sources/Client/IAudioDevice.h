@@ -68,6 +68,14 @@ namespace spades {
 			/** Fades out and stops every sound still playing with `tag`. */
 			virtual void StopTagged(int tag) { (void)tag; }
 
+			/** Moves the sounds playing with `tag` to `origin` and scales their gain by
+			 * `volume`. Distance attenuation is then the caller's, not the device's. */
+			virtual void UpdateTagged(int tag, const Vector3& origin, float volume) {
+				(void)tag;
+				(void)origin;
+				(void)volume;
+			}
+
 			virtual void Respatialize(const Vector3& eye, const Vector3& front,
 			                          const Vector3& up) = 0;
 		};

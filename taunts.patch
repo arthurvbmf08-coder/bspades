@@ -1,0 +1,1187 @@
+diff -ruN Sources.orig/Audio/ALDevice.cpp Sources/Audio/ALDevice.cpp
+--- Sources.orig/Audio/ALDevice.cpp	2027-01-02 11:08:18.918974859 +0000
++++ Sources/Audio/ALDevice.cpp	2027-01-02 11:11:37.842279108 +0000
+@@ -438,6 +438,20 @@
+ 				}
+ 			}
+ 
++			void UpdateTagged(int tag, const Vector3& origin, float volume) {
++				SPADES_MARK_FUNCTION();
++
++				const ALfloat pos[] = {origin.x, origin.y, origin.z};
++				for (ALSrc* src : srcs) {
++					if (src->tag != tag || src->fading || !src->IsPlaying())
++						continue;
++					al::qalSourcefv(src->handle, AL_POSITION, pos);
++					al::qalSourcef(src->handle, AL_ROLLOFF_FACTOR, 0.0F);
++					al::qalSourcef(src->handle, AL_GAIN, src->param.volume * volume);
++					ALCheckErrorPrecise();
++				}
++			}
++
+ 			// Stops every fading sound now, for when no frame may come to finish it.
+ 			void FinishFades() {
+ 				for (ALSrc* src : srcs) {
+@@ -964,6 +978,13 @@
+ 				d->StopTagged(tag);
+ 		}
+ 
++		void ALDevice::UpdateTagged(int tag, const spades::Vector3& origin, float volume) {
++			SPADES_MARK_FUNCTION();
++
++			if (tag != 0)
++				d->UpdateTagged(tag, origin, volume);
++		}
++
+ 		void ALDevice::Respatialize(const spades::Vector3& eye, const spades::Vector3& front,
+ 									const spades::Vector3& up) {
+ 			SPADES_MARK_FUNCTION();
+diff -ruN Sources.orig/Audio/ALDevice.h Sources/Audio/ALDevice.h
+--- Sources.orig/Audio/ALDevice.h	2027-01-02 11:08:18.918990834 +0000
++++ Sources/Audio/ALDevice.h	2027-01-02 11:11:37.841420972 +0000
+@@ -58,6 +58,7 @@
+ 
+ 			void SetPlayTag(int tag) override;
+ 			void StopTagged(int tag) override;
++			void UpdateTagged(int tag, const Vector3& origin, float volume) override;
+ 
+ 			void Respatialize(const Vector3& eye, const Vector3& front, const Vector3& up) override;
+ 		};
+diff -ruN Sources.orig/Client/Client.cpp Sources/Client/Client.cpp
+--- Sources.orig/Client/Client.cpp	2027-01-02 11:08:18.919700362 +0000
++++ Sources/Client/Client.cpp	2027-01-02 11:11:37.849715794 +0000
+@@ -45,6 +45,8 @@
+ #include "MapView.h"
+ #include "PaletteView.h"
+ #include "PieMenuView.h"
++#include "SocialWheel.h"
++#include "Taunts.h"
+ #include "ScoreboardView.h"
+ #include "TCProgressView.h"
+ #include "Teamplay.h"
+@@ -164,6 +166,9 @@
+ 			paletteView = stmp::make_unique<PaletteView>(this);
+ 			pieMenuView = stmp::make_unique<PieMenuView>(this, chatFont,
+ 				&fontManager->GetHeadingFont());
++			socialWheel = stmp::make_unique<SocialWheel>(*renderer, chatFont,
++				&fontManager->GetHeadingFont());
++			tauntChannel = stmp::make_unique<taunts::Channel>();
+ 			tcView = stmp::make_unique<TCProgressView>(*this);
+ 			cursor = stmp::make_unique<gui::SoftwareCursor>(*renderer);
+ 
+@@ -233,6 +238,10 @@
+ 			// mean nothing in the next one.
+ 			if (pieMenuView)
+ 				pieMenuView->Close();
++			if (socialWheel) {
++				socialWheel->Close();
++				StopAllTaunts();
++			}
+ 
+ 			RemoveAllLocalEntities();
+ 
+@@ -970,6 +979,14 @@
+ 			}
+ 			pieMenuView->Update(dt);
+ 
++			// a rodinha fecha quando outra tela toma o mouse, ou ao morrer
++			if (socialWheel->IsOpen()) {
++				auto local = world ? world->GetLocalPlayer() : stmp::optional<Player&>();
++				if (NeedsAbsoluteMouseCoordinate() || !local || !local->IsAlive() ||
++				    local->IsSpectator() || pieMenuView->IsOpen())
++					socialWheel->Close();
++			}
++
+ 			UpdateDamageIndicators(dt);
+ 			UpdateAutoFocus(dt);
+ 
+@@ -1019,6 +1036,7 @@
+ 			} catch (const std::exception& ex) {
+ 				SPLog("Audio subsystem returned error (ignored):\n%s", ex.what());
+ 			}
++			UpdateTaunts();
+ 
+ 			// render scene
+ 			Stopwatch drawTimer;
+diff -ruN Sources.orig/Client/Client.h Sources/Client/Client.h
+--- Sources.orig/Client/Client.h	2027-01-02 11:08:18.919734419 +0000
++++ Sources/Client/Client.h	2027-01-02 11:11:44.873586066 +0000
+@@ -94,6 +94,10 @@
+ 		class BloodMarks;
+ 		class ClientUI;
+ 		class PieMenuView;
++		class SocialWheel;
++		namespace taunts {
++			class Channel;
++		}
+ 		class Teamplay;
+ 
+ 		class Client : public IWorldListener, public gui::View {
+@@ -194,6 +198,11 @@
+ 
+ 			// pie menu
+ 			std::unique_ptr<PieMenuView> pieMenuView;
++
++			// rodinha social e taunts
++			std::unique_ptr<SocialWheel> socialWheel;
++			std::unique_ptr<taunts::Channel> tauntChannel;
++			std::map<int, double> activeTaunts; // id do jogador -> fim do som
+ 			/** The menu the server sent last, which replaces the client's own
+ 			 * entirely. It takes effect on the next open: the view keeps its own copy
+ 			 * of the rings on show, so a ring never changes under a held thumb. */
+@@ -774,6 +783,8 @@
+ 			 * extension requires the body shape itself for an ESP Mark.
+ 			 */
+ 			bool ShouldRevealPlayer(Player&, Vector3& outColor);
++			/** Inimigo tocando um taunt ao alcance: ganha outline. */
++			bool IsTauntHighlighted(Player&);
+ 
+ 			/** Whether anything at all could be revealed this frame, asked of the same
+ 			 * two sources as `ShouldRevealPlayer` before any player is examined. */
+@@ -965,6 +976,11 @@
+ 			void LocalPlayerCreated();
+ 			/** Avisa a parte social em que servidor o jogador está. */
+ 			void UpdateSocial();
++
++			void UseTaunt(int taunt);
++			void StartTaunt(int playerId, int taunt);
++			void UpdateTaunts();
++			void StopAllTaunts();
+ 			/** Clique num "+" do placar. */
+ 			bool scoreboardCursor = false;
+ 
+diff -ruN Sources.orig/Client/ClientPlayer.cpp Sources/Client/ClientPlayer.cpp
+--- Sources.orig/Client/ClientPlayer.cpp	2027-01-02 11:08:18.919771410 +0000
++++ Sources/Client/ClientPlayer.cpp	2027-01-02 11:11:37.844942118 +0000
+@@ -122,6 +122,7 @@
+ 			AABB3 clipBox;
+ 			bool allowDepthHack;
+ 			bool allowPlayerXRay = false;
++			bool xrayOutline = false;
+ 			Vector3 xrayColor = MakeVector3(1, 1, 1);
+ 
+ 			void OnProhibitedAction() {}
+@@ -206,8 +207,9 @@
+ 			 * It is also the permission: a skin that flags a model itself gets nothing,
+ 			 * since only this client decides who is revealed.
+ 			 */
+-			void SetPlayerXRay(bool enable, const Vector3& color) {
++			void SetPlayerXRay(bool enable, const Vector3& color, bool outline = false) {
+ 				allowPlayerXRay = enable;
++				xrayOutline = outline;
+ 				xrayColor = color;
+ 			}
+ 
+@@ -376,6 +378,7 @@
+ 				if (allowPlayerXRay) {
+ 					p.xray = true;
+ 					p.xrayColor = xrayColor;
++					p.xrayOutline = xrayOutline;
+ 				} else if (p.xray) {
+ 					OnProhibitedAction();
+ 					p.xray = false;
+@@ -1888,9 +1891,16 @@
+ 			// be told for the player and what they are holding to come out as one shape.
+ 			Vector3 xrayColor;
+ 			bool reveal = client.ShouldRevealPlayer(player, xrayColor);
++			// A taunting enemy gets an outline; a server mark takes precedence.
++			bool outline = !reveal && client.IsTauntHighlighted(player);
++			if (outline) {
++				reveal = true;
++				xrayColor = MakeVector3(1.0F, 0.75F, 0.05F);
++			}
+ 			param.xray = reveal;
+ 			param.xrayColor = xrayColor;
+-			sandboxedRenderer->SetPlayerXRay(reveal, xrayColor);
++			param.xrayOutline = outline;
++			sandboxedRenderer->SetPlayerXRay(reveal, xrayColor, outline);
+ 			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetDirt(player.GetId())
+ 			                                                   : bsgore::Dirt{});
+ 
+diff -ruN Sources.orig/Client/Client_Draw.cpp Sources/Client/Client_Draw.cpp
+--- Sources.orig/Client/Client_Draw.cpp	2027-01-02 11:08:18.919999205 +0000
++++ Sources/Client/Client_Draw.cpp	2027-01-02 11:12:08.047907012 +0000
+@@ -47,6 +47,7 @@
+ #include "MapView.h"
+ #include "PaletteView.h"
+ #include "PieMenuView.h"
++#include "SocialWheel.h"
+ #include "ScreenShot.h"
+ #include "ScoreboardView.h"
+ #include "TCGameMode.h"
+@@ -1017,6 +1018,9 @@
+ 					return true;
+ 			}
+ 
++			if (!activeTaunts.empty())
++				return true; // o passe só desenha quem estiver marcado
++
+ 			// The team overlay only reveals anybody while it is on screen.
+ 			return teamplay->IsTeamESPEnabled() && teamOverlayAlpha > 0.0F;
+ 		}
+@@ -2745,6 +2749,7 @@
+ 
+ 				if (pieMenuView && pieMenuView->IsOpen())
+ 					pieMenuView->Draw();
++				socialWheel->Draw();
+ 
+ 				DrawAlert();
+ 				centerMessageView->Draw();
+diff -ruN Sources.orig/Client/Client_Input.cpp Sources/Client/Client_Input.cpp
+--- Sources.orig/Client/Client_Input.cpp	2027-01-02 11:08:18.920045316 +0000
++++ Sources/Client/Client_Input.cpp	2027-01-02 11:11:37.850893629 +0000
+@@ -39,6 +39,7 @@
+ #include "MapView.h"
+ #include "PaletteView.h"
+ #include "PieMenuView.h"
++#include "SocialWheel.h"
+ #include "Teamplay.h"
+ 
+ #include "GameMap.h"
+@@ -102,6 +103,7 @@
+ DEFINE_SPADES_SETTING(cg_keySpawnCorpse, "p");
+ 
+ DEFINE_SPADES_SETTING(cg_keyPieMenu, "MiddleMouseButton");
++DEFINE_SPADES_SETTING(cg_keySocialWheel, ".");
+ 
+ // Teamplay protocol extension
+ DEFINE_SPADES_SETTING(cg_keyTeamOverlay, "z");
+@@ -184,6 +186,11 @@
+ 				return;
+ 			}
+ 
++			if (socialWheel && socialWheel->IsOpen()) {
++				socialWheel->HandleMouseDelta(x, y);
++				return;
++			}
++
+ 			// The menu takes the mouse for itself: the same motion cannot pick a slice
+ 			// and turn the head at once without doing both badly.
+ 			if (pieMenuView && pieMenuView->IsOpen()) {
+@@ -409,6 +416,33 @@
+ 				return;
+ 			}
+ 
++			// Rodinha social: só toma os cliques, os números e o Esc; o resto passa,
++			// para dar para continuar andando.
++			if (socialWheel && socialWheel->IsOpen()) {
++				if (name == "Escape" || CheckKey(cg_keySocialWheel, name)) {
++					if (down)
++						socialWheel->Close();
++					return;
++				}
++				if (name == "LeftMouseButton") {
++					if (down)
++						UseTaunt(socialWheel->Click());
++					weapInput = WeaponInput();
++					return;
++				}
++				if (name == "RightMouseButton") {
++					if (down)
++						socialWheel->SwitchTab();
++					weapInput = WeaponInput();
++					return;
++				}
++				if (name.size() == 1 && name[0] >= '0' && name[0] <= '9') {
++					if (down)
++						UseTaunt(socialWheel->Select((name[0] - '0' + 9) % 10));
++					return;
++				}
++			}
++
+ 			if (name == "Escape") {
+ 				if (down) {
+ 					if (inGameLimbo) {
+@@ -788,6 +822,15 @@
+ 					return;
+ 				}
+ 
++				if (CheckKey(cg_keySocialWheel, name) && down) {
++					if (localPlayerIsAlive && !localPlayerIsSpectating &&
++					    !pieMenuView->IsOpen()) {
++						socialWheel->Open();
++						weapInput = WeaponInput();
++					}
++					return;
++				}
++
+ 				// Pie menu: hold to open, release to commit. Stays available while dead
+ 				// and waiting to respawn, which is when calling out what just happened
+ 				// matters most. Spectators get the server's spectator rings. What a
+diff -ruN Sources.orig/Client/Client_Taunt.cpp Sources/Client/Client_Taunt.cpp
+--- Sources.orig/Client/Client_Taunt.cpp	1970-01-01 00:00:00.000000000 +0000
++++ Sources/Client/Client_Taunt.cpp	2027-01-02 11:12:47.074929852 +0000
+@@ -0,0 +1,122 @@
++// Taunts: tocar, seguir o jogador, atenuar pela distância e decidir quem ganha outline.
++#include "Client.h"
++
++#include <chrono>
++
++#include "IAudioChunk.h"
++#include "IAudioDevice.h"
++#include "Player.h"
++#include "SocialWheel.h"
++#include "Taunts.h"
++#include "World.h"
++#include <Core/Debug.h>
++#include <Core/Settings.h>
++#include <Core/Strings.h>
++
++SPADES_SETTING(cg_playerName);
++
++namespace spades {
++	namespace client {
++		namespace {
++			const int tauntTagBase = 0x54000000; // longe das tags de recarga
++
++			double Now() {
++				return std::chrono::duration<double>(
++				         std::chrono::steady_clock::now().time_since_epoch())
++				  .count();
++			}
++
++			// cheio até 3 blocos, cai até 20% aos 12, mudo além disso
++			float Loudness(float distance) {
++				if (distance > taunts::radius)
++					return 0.0F;
++				return 1.0F - 0.8F * Clamp((distance - 3.0F) / (taunts::radius - 3.0F), 0.0F, 1.0F);
++			}
++		} // namespace
++
++		void Client::StartTaunt(int playerId, int taunt) {
++			auto player = world ? world->GetPlayer(playerId) : stmp::optional<Player&>();
++			if (!player || !player->IsAlive() || player->IsSpectator() ||
++			    activeTaunts.count(playerId))
++				return; // um taunt por vez por jogador
++
++			char file[64];
++			snprintf(file, sizeof(file), "Sounds/Taunts/taunt%02d.opus", taunt);
++			Handle<IAudioChunk> chunk;
++			try {
++				chunk = audioDevice->RegisterSound(file);
++			} catch (const std::exception& ex) {
++				SPLog("Taunts: %s", ex.what());
++				return;
++			}
++
++			const float distance = (player->GetEye() - lastSceneDef.viewOrigin).GetLength();
++			audioDevice->SetPlayTag(tauntTagBase + playerId);
++			audioDevice->Play(chunk.GetPointerOrNull(), player->GetEye(), AudioParam());
++			audioDevice->SetPlayTag(0);
++			audioDevice->UpdateTagged(tauntTagBase + playerId, player->GetEye(),
++			                          Loudness(distance));
++
++			activeTaunts[playerId] = Now() + taunts::Get(taunt).duration;
++		}
++
++		void Client::UseTaunt(int taunt) {
++			if (!world || IsDemoMode() || taunt <= 0)
++				return;
++			auto player = world->GetLocalPlayer();
++			if (!player || !player->IsAlive() || player->IsSpectator() ||
++			    activeTaunts.count(player->GetId()))
++				return;
++			StartTaunt(player->GetId(), taunt);
++			tauntChannel->Send(player->GetId(), player->GetName(), taunt);
++			if (social::Snapshot().uid.empty())
++				ShowAlert(_Tr("Client", "Entre na sua conta para os outros ouvirem."),
++				          AlertType::Notice);
++		}
++
++		void Client::UpdateTaunts() {
++			// fica conectado durante a troca de mapa; só cai ao sair do servidor
++			const bool online = net && !IsDemoMode();
++			tauntChannel->SetServer(online ? hostname.ToString(false) : "");
++
++			for (const taunts::Event& e : tauntChannel->Poll()) {
++				if (!world || e.playerId < 0 ||
++				    e.playerId >= static_cast<int>(world->GetNumPlayerSlots()))
++					continue;
++				auto player = world->GetPlayer(e.playerId);
++				if (!player || player->GetName() != e.name ||
++				    world->GetLocalPlayerIndex() == e.playerId)
++					continue;
++				StartTaunt(e.playerId, e.taunt);
++			}
++
++			for (auto it = activeTaunts.begin(); it != activeTaunts.end();) {
++				auto player = world ? world->GetPlayer(it->first) : stmp::optional<Player&>();
++				const int tag = tauntTagBase + it->first;
++				if (!player || !player->IsAlive() || player->IsSpectator() || Now() >= it->second) {
++					audioDevice->StopTagged(tag);
++					it = activeTaunts.erase(it);
++					continue;
++				}
++				const float distance = (player->GetEye() - lastSceneDef.viewOrigin).GetLength();
++				audioDevice->UpdateTagged(tag, player->GetEye(), Loudness(distance));
++				++it;
++			}
++		}
++
++		void Client::StopAllTaunts() {
++			for (const auto& entry : activeTaunts)
++				audioDevice->StopTagged(tauntTagBase + entry.first);
++			activeTaunts.clear();
++		}
++
++		bool Client::IsTauntHighlighted(Player& p) {
++			if (!world || !p.IsAlive() || !activeTaunts.count(p.GetId()))
++				return false;
++			auto local = world->GetLocalPlayer();
++			return local && !local->IsSpectator() && &p != &local.value() &&
++			       !local->IsTeammate(p) &&
++			       (p.GetEye() - lastSceneDef.viewOrigin).GetLength() <= taunts::radius;
++		}
++	} // namespace client
++} // namespace spades
+diff -ruN Sources.orig/Client/IAudioDevice.h Sources/Client/IAudioDevice.h
+--- Sources.orig/Client/IAudioDevice.h	2027-01-02 11:08:18.920807173 +0000
++++ Sources/Client/IAudioDevice.h	2027-01-02 11:11:37.841231521 +0000
+@@ -68,6 +68,14 @@
+ 			/** Fades out and stops every sound still playing with `tag`. */
+ 			virtual void StopTagged(int tag) { (void)tag; }
+ 
++			/** Moves the sounds playing with `tag` to `origin` and scales their gain by
++			 * `volume`. Distance attenuation is then the caller's, not the device's. */
++			virtual void UpdateTagged(int tag, const Vector3& origin, float volume) {
++				(void)tag;
++				(void)origin;
++				(void)volume;
++			}
++
+ 			virtual void Respatialize(const Vector3& eye, const Vector3& front,
+ 			                          const Vector3& up) = 0;
+ 		};
+diff -ruN Sources.orig/Client/IRenderer.h Sources/Client/IRenderer.h
+--- Sources.orig/Client/IRenderer.h	2027-01-02 11:08:18.920978812 +0000
++++ Sources/Client/IRenderer.h	2027-01-02 11:11:37.842597568 +0000
+@@ -84,6 +84,10 @@
+ 			 */
+ 			bool xray = false;
+ 
++			/** With `xray`: instead of tinting the hidden parts, draws a line around the
++			 * whole silhouette, in plain sight or behind walls. */
++			bool xrayOutline = false;
++
+ 			/** The colour the model is tinted with where `xray` reveals it. */
+ 			Vector3 xrayColor = MakeVector3(1, 1, 1);
+ 		};
+diff -ruN Sources.orig/Client/SocialWheel.cpp Sources/Client/SocialWheel.cpp
+--- Sources.orig/Client/SocialWheel.cpp	1970-01-01 00:00:00.000000000 +0000
++++ Sources/Client/SocialWheel.cpp	2027-01-02 11:21:51.123287787 +0000
+@@ -0,0 +1,211 @@
++#include "SocialWheel.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdlib>
++
++#include "IFont.h"
++#include "IRenderer.h"
++#include "Taunts.h"
++#include <Core/Settings.h>
++
++DEFINE_SPADES_SETTING(cg_bsTauntInventory, "");
++
++namespace spades {
++	namespace client {
++		namespace {
++			const float slotRing = 165.0F;   // distância dos slots ao centro
++			const float slotRadius = 47.0F;
++			const float deadZone = 70.0F;
++
++			Vector2 SlotPos(int i) {
++				const float a = kTwoPi * static_cast<float>(i) / taunts::inventorySize;
++				return MakeVector2(sinf(a) * slotRing, -cosf(a) * slotRing);
++			}
++		} // namespace
++
++		SocialWheel::SocialWheel(IRenderer& renderer, IFont* font, IFont* bigFont)
++		    : renderer(renderer), font(font), bigFont(bigFont) {}
++
++		std::vector<int> SocialWheel::Inventory() {
++			const std::string text = cg_bsTauntInventory;
++			std::vector<int> out;
++			size_t start = 0;
++			while (start < text.size() &&
++			       out.size() < static_cast<size_t>(taunts::inventorySize)) {
++				size_t end = text.find(',', start);
++				if (end == std::string::npos)
++					end = text.size();
++				const int id = std::atoi(text.substr(start, end - start).c_str());
++				if (id >= 1 && id <= taunts::count &&
++				    std::find(out.begin(), out.end(), id) == out.end())
++					out.push_back(id);
++				start = end + 1;
++			}
++			return out;
++		}
++
++		void SocialWheel::Toggle(int id) {
++			std::vector<int> items = Inventory();
++			const auto it = std::find(items.begin(), items.end(), id);
++			if (it != items.end())
++				items.erase(it);
++			else if (items.size() < static_cast<size_t>(taunts::inventorySize))
++				items.push_back(id);
++			std::string text;
++			for (int item : items)
++				text += (text.empty() ? "" : ",") + std::to_string(item);
++			cg_bsTauntInventory = text;
++		}
++
++		void SocialWheel::Open() {
++			open = true;
++			editing = false;
++			tab = 0;
++			cursor = MakeVector2(0.0F, 0.0F);
++		}
++
++		void SocialWheel::SwitchTab() {
++			tab = 1 - tab;
++			editing = false;
++		}
++
++		void SocialWheel::HandleMouseDelta(float dx, float dy) {
++			cursor.x = Clamp(cursor.x + dx, -340.0F, 340.0F);
++			cursor.y = Clamp(cursor.y + dy, -260.0F, 260.0F);
++		}
++
++		AABB2 SocialWheel::TabRect(int i) const {
++			return AABB2(i == 0 ? -132.0F : 4.0F, -258.0F, 128.0F, 30.0F);
++		}
++		AABB2 SocialWheel::EditRect() const { return AABB2(-80.0F, 226.0F, 160.0F, 30.0F); }
++		AABB2 SocialWheel::GridRect(int i) const { // 4 colunas x 5 linhas
++			return AABB2(-330.0F + 166.0F * static_cast<float>(i % 4),
++			             -190.0F + 78.0F * static_cast<float>(i / 4), 160.0F, 70.0F);
++		}
++
++		int SocialWheel::HoveredSlot() const {
++			const float len = cursor.GetLength();
++			if (len < deadZone || len > slotRing + slotRadius + 20.0F ||
++			    TabRect(0).Contains(cursor) || TabRect(1).Contains(cursor) ||
++			    EditRect().Contains(cursor))
++				return -1;
++			float a = atan2f(cursor.x, -cursor.y);
++			if (a < 0.0F)
++				a += kTwoPi;
++			const float span = kTwoPi / taunts::inventorySize;
++			return static_cast<int>((a + span * 0.5F) / span) % taunts::inventorySize;
++		}
++
++		int SocialWheel::Select(int slot) {
++			if (!open || editing || tab != 1)
++				return 0;
++			const std::vector<int> items = Inventory();
++			if (slot < 0 || slot >= static_cast<int>(items.size()))
++				return 0;
++			open = false;
++			return items[static_cast<size_t>(slot)];
++		}
++
++		int SocialWheel::Click() {
++			if (!open)
++				return 0;
++			for (int i = 0; i < 2; i++) {
++				if (TabRect(i).Contains(cursor)) {
++					if (i != tab)
++						SwitchTab();
++					return 0;
++				}
++			}
++			if (tab != 1)
++				return 0;
++			if (EditRect().Contains(cursor)) {
++				editing = !editing;
++				return 0;
++			}
++			if (editing) {
++				for (int i = 0; i < taunts::count; i++)
++					if (GridRect(i).Contains(cursor))
++						Toggle(i + 1);
++				return 0;
++			}
++			return Select(HoveredSlot());
++		}
++
++		void SocialWheel::Fill(const AABB2& rect, Vector4 color) {
++			renderer.SetColorAlphaPremultiplied(
++			  MakeVector4(color.x * color.w, color.y * color.w, color.z * color.w, color.w));
++			renderer.DrawImage(nullptr, rect);
++		}
++
++		void SocialWheel::Disc(Vector2 center, float radius, Vector4 color) {
++			for (float y = -radius; y < radius; y += 2.0F) {
++				const float w = sqrtf(std::max(0.0F, radius * radius - (y + 1.0F) * (y + 1.0F)));
++				Fill(AABB2(center.x - w, center.y + y, w * 2.0F, 2.0F), color);
++			}
++		}
++
++		void SocialWheel::Text(IFont& f, const std::string& text, Vector2 center, float alpha) {
++			const Vector2 size = f.Measure(text);
++			f.DrawShadow(text, center - size * 0.5F, 1.0F, MakeVector4(1, 1, 1, alpha),
++			             MakeVector4(0, 0, 0, 0.6F * alpha));
++		}
++
++		void SocialWheel::Draw() {
++			if (!open)
++				return;
++			const Vector2 mid = MakeVector2(renderer.ScreenWidth(), renderer.ScreenHeight()) * 0.5F;
++			const auto At = [&](const AABB2& r) {
++				return AABB2(mid.x + r.min.x, mid.y + r.min.y, r.GetWidth(), r.GetHeight());
++			};
++			const auto Center = [&](const AABB2& r) { return mid + (r.min + r.max) * 0.5F; };
++			const Vector4 idle = MakeVector4(0, 0, 0, 0.65F);
++			const Vector4 active = MakeVector4(0.9F, 0.55F, 0.1F, 0.9F);
++
++			for (int i = 0; i < 2; i++) {
++				Fill(At(TabRect(i)),
++				     i == tab ? active
++				              : TabRect(i).Contains(cursor) ? MakeVector4(0.3F, 0.3F, 0.3F, 0.8F)
++				                                            : idle);
++				Text(*font, i == 0 ? "Emotes" : "Taunts", Center(TabRect(i)), 1.0F);
++			}
++
++			const std::vector<int> items = Inventory();
++			if (editing) {
++				for (int i = 0; i < taunts::count; i++) {
++					const bool chosen = std::find(items.begin(), items.end(), i + 1) != items.end();
++					Vector4 color = chosen ? active : idle;
++					if (GridRect(i).Contains(cursor))
++						color = color + MakeVector4(0.2F, 0.2F, 0.2F, 0.1F);
++					Fill(At(GridRect(i)), color);
++					Text(*font, taunts::Get(i + 1).name, Center(GridRect(i)), 1.0F);
++				}
++				Text(*font, std::to_string(items.size()) + "/10", mid + MakeVector2(0, -208), 1.0F);
++			} else {
++				const int hovered = HoveredSlot();
++				Disc(mid, deadZone - 6.0F, idle);
++				for (int i = 0; i < taunts::inventorySize; i++) {
++					const bool used = tab == 1 && i < static_cast<int>(items.size());
++					const Vector2 p = mid + SlotPos(i);
++					Disc(p, slotRadius, used && i == hovered ? active : idle);
++					if (used)
++						Text(*font, taunts::Get(items[static_cast<size_t>(i)]).name, p, 1.0F);
++					Text(*font, std::to_string((i + 1) % 10), p + MakeVector2(0, -29), 0.5F);
++				}
++				Text(*bigFont, tab == 0 ? "Em breve" : "Taunts", mid, 0.9F);
++				if (tab == 1 && items.empty())
++					Text(*font, "Inventário vazio", mid + MakeVector2(0, 24), 0.8F);
++			}
++
++			if (tab == 1) {
++				Fill(At(EditRect()), EditRect().Contains(cursor) ? active : idle);
++				Text(*font, editing ? "Pronto" : "Editar inventário", Center(EditRect()), 1.0F);
++			}
++
++			// cursor
++			const Vector2 c = mid + cursor;
++			Disc(c, 5.0F, MakeVector4(0, 0, 0, 0.9F));
++			Disc(c, 3.0F, MakeVector4(1, 1, 1, 1));
++		}
++	} // namespace client
++} // namespace spades
+diff -ruN Sources.orig/Client/SocialWheel.h Sources/Client/SocialWheel.h
+--- Sources.orig/Client/SocialWheel.h	1970-01-01 00:00:00.000000000 +0000
++++ Sources/Client/SocialWheel.h	2027-01-02 11:21:51.122689384 +0000
+@@ -0,0 +1,61 @@
++#pragma once
++
++#include <string>
++#include <vector>
++
++#include <Core/Math.h>
++
++namespace spades {
++	namespace client {
++		class IFont;
++		class IRenderer;
++
++		/**
++		 * Rodinha social (tecla "."): abas Emotes e Taunts, e a tela que escolhe os
++		 * 10 taunts do inventário. Tem um cursor próprio, movido pelo mouse do jogo,
++		 * para o jogador continuar andando com ela aberta.
++		 */
++		class SocialWheel {
++		public:
++			SocialWheel(IRenderer&, IFont* font, IFont* bigFont);
++
++			/** Sempre abre na aba de emotes. */
++			void Open();
++			void Close() { open = false; }
++			bool IsOpen() const { return open; }
++
++			void HandleMouseDelta(float dx, float dy);
++			/** Clique esquerdo. Devolve o taunt a tocar (1 a 20), ou 0. */
++			int Click();
++			/** Tecla numérica (0 = décimo). Mesmo retorno de `Click`. */
++			int Select(int slot);
++			void SwitchTab();
++			void Draw();
++
++			/** O inventário salvo: até 10 ids, sem repetição. */
++			static std::vector<int> Inventory();
++			/** Põe ou tira um taunt do inventário; cheio, não põe. */
++			static void Toggle(int id);
++
++		private:
++			IRenderer& renderer;
++			IFont* font;
++			IFont* bigFont;
++
++			bool open = false;
++			bool editing = false;
++			int tab = 0; // 0 emotes, 1 taunts
++			Vector2 cursor = {0.0F, 0.0F}; // relativo ao centro da tela
++
++			// tudo relativo ao centro da tela
++			AABB2 TabRect(int index) const;
++			AABB2 EditRect() const;
++			AABB2 GridRect(int index) const;
++			int HoveredSlot() const;
++
++			void Fill(const AABB2&, Vector4 color); // coordenadas de tela
++			void Disc(Vector2 center, float radius, Vector4 color);
++			void Text(IFont&, const std::string&, Vector2 center, float alpha);
++		};
++	} // namespace client
++} // namespace spades
+diff -ruN Sources.orig/Client/Taunts.cpp Sources/Client/Taunts.cpp
+--- Sources.orig/Client/Taunts.cpp	1970-01-01 00:00:00.000000000 +0000
++++ Sources/Client/Taunts.cpp	2027-01-02 11:11:09.014422773 +0000
+@@ -0,0 +1,196 @@
++#include "Taunts.h"
++
++#include <algorithm>
++#include <atomic>
++#include <chrono>
++#include <cstdlib>
++#include <mutex>
++#include <thread>
++
++#include <curl/curl.h>
++#include <json/json.h>
++
++#include "Account.h"
++#include "AccountConfig.h"
++#include "Net.h"
++#include "PlayerStats.h" // EncodeKey
++#include <Core/Debug.h>
++
++namespace spades {
++	namespace client {
++		namespace taunts {
++			namespace {
++				std::string Path(const std::string& server) {
++					const std::string key = EncodeKey(server);
++					char* e = curl_easy_escape(nullptr, key.c_str(), static_cast<int>(key.size()));
++					const std::string out = std::string("taunts/") + (e ? e : "");
++					curl_free(e);
++					return out;
++				}
++			} // namespace
++
++			struct Channel::Stream {
++				std::string path, uid;
++				std::atomic<bool> stop{false};
++				std::mutex mutex;
++				std::vector<Event> events;
++
++				// só a thread de leitura
++				std::string buffer, event;
++				bool first = true; // o 1º "put" é o que já estava no banco: ignorado
++				bool reconnect = false;
++				std::thread thread;
++
++				Stream(const std::string& path, const std::string& uid) : path(path), uid(uid) {
++					thread = std::thread([this] { Run(); });
++				}
++				~Stream() {
++					stop = true;
++					thread.join();
++				}
++
++				void Line(const std::string& line) {
++					if (line.compare(0, 7, "event: ") == 0) {
++						event = line.substr(7);
++						if (event == "auth_revoked" || event == "cancel")
++							reconnect = true;
++						return;
++					}
++					if (line.compare(0, 6, "data: ") != 0 || event != "put")
++						return;
++					Json::Value v;
++					Json::Reader reader;
++					if (!reader.parse(line.substr(6), v, false) || !v.isObject())
++						return;
++					if (first) {
++						first = false;
++						return;
++					}
++					const Json::Value& data = v["data"];
++					if (!v["path"].isString() || v["path"].asString() == "/" + uid ||
++					    !data.isObject() || !data["id"].isInt() || !data["taunt"].isInt() ||
++					    !data["name"].isString())
++						return;
++					const Event e{data["id"].asInt(), data["taunt"].asInt(),
++					              data["name"].asString()};
++					if (e.taunt < 1 || e.taunt > count)
++						return;
++					std::lock_guard<std::mutex> lock(mutex);
++					if (events.size() < 32)
++						events.push_back(e);
++				}
++
++				static size_t Write(char* ptr, size_t size, size_t n, void* self) {
++					Stream& s = *static_cast<Stream*>(self);
++					s.buffer.append(ptr, size * n);
++					size_t end;
++					while ((end = s.buffer.find('\n')) != std::string::npos) {
++						s.Line(s.buffer.substr(0, end));
++						s.buffer.erase(0, end + 1);
++					}
++					if (s.reconnect || s.buffer.size() > 1024 * 1024)
++						return 0;
++					return size * n;
++				}
++
++				static int Progress(void* self, curl_off_t, curl_off_t, curl_off_t, curl_off_t) {
++					return static_cast<Stream*>(self)->stop ? 1 : 0;
++				}
++
++				void Listen() {
++					const std::string url = std::string(BSPADES_FIREBASE_DB_URL) + "/" + path +
++					                        ".json?auth=" + account::GetToken().idToken;
++					std::unique_ptr<CURL, void (*)(CURL*)> curl(curl_easy_init(),
++					                                            curl_easy_cleanup);
++					if (!curl)
++						return;
++					std::unique_ptr<curl_slist, void (*)(curl_slist*)> headers(
++					  curl_slist_append(nullptr, "Accept: text/event-stream"),
++					  curl_slist_free_all);
++					buffer.clear();
++					event.clear();
++					first = true;
++					reconnect = false;
++					curl_easy_setopt(curl.get(), CURLOPT_URL, url.c_str());
++					curl_easy_setopt(curl.get(), CURLOPT_HTTPHEADER, headers.get());
++					curl_easy_setopt(curl.get(), CURLOPT_FOLLOWLOCATION, 1L);
++					curl_easy_setopt(curl.get(), CURLOPT_FAILONERROR, 1L);
++					curl_easy_setopt(curl.get(), CURLOPT_WRITEFUNCTION, Write);
++					curl_easy_setopt(curl.get(), CURLOPT_WRITEDATA, this);
++					curl_easy_setopt(curl.get(), CURLOPT_XFERINFOFUNCTION, Progress);
++					curl_easy_setopt(curl.get(), CURLOPT_XFERINFODATA, this);
++					curl_easy_setopt(curl.get(), CURLOPT_NOPROGRESS, 0L);
++					curl_easy_setopt(curl.get(), CURLOPT_NOSIGNAL, 1L);
++					curl_easy_setopt(curl.get(), CURLOPT_CONNECTTIMEOUT, 10L);
++					// o Firebase manda "keep-alive" a cada 30 s; 75 s mudo = conexão morta
++					curl_easy_setopt(curl.get(), CURLOPT_LOW_SPEED_LIMIT, 1L);
++					curl_easy_setopt(curl.get(), CURLOPT_LOW_SPEED_TIME, 75L);
++					const CURLcode rc = curl_easy_perform(curl.get());
++					if (rc != CURLE_OK && !stop && !reconnect)
++						SPLog("Taunts: %s", curl_easy_strerror(rc));
++				}
++
++				void Run() {
++					while (!stop) {
++						try {
++							Listen();
++						} catch (const std::exception& ex) {
++							SPLog("Taunts: %s", ex.what());
++						}
++						// espera antes de reconectar
++						for (int i = 0; i < 50 && !stop; i++)
++							std::this_thread::sleep_for(std::chrono::milliseconds(100));
++					}
++				}
++			};
++
++			Channel::Channel() {}
++			Channel::~Channel() {}
++
++			void Channel::SetServer(const std::string& newServer) {
++				const std::string uid = account::IsConfigured() ? account::Uid() : "";
++				const std::string wanted = uid.empty() ? "" : newServer;
++				if (wanted == server)
++					return;
++				server = wanted;
++				stream.reset();
++				if (!server.empty())
++					stream.reset(new Stream(Path(server), uid));
++			}
++
++			void Channel::Send(int playerId, const std::string& name, int taunt) {
++				if (!stream)
++					return;
++				Json::Value at(Json::objectValue);
++				at[".sv"] = "timestamp"; // muda sempre: o mesmo taunt gera um novo evento
++				Json::Value body(Json::objectValue);
++				body["at"] = at;
++				body["id"] = playerId;
++				body["taunt"] = taunt;
++				body["name"] = name.substr(0, 64);
++				const std::string path = stream->path + "/" + stream->uid;
++				Json::FastWriter writer;
++				const std::string text = writer.write(body);
++				std::thread([path, text] {
++					try {
++						net::Request("PUT",
++						             std::string(BSPADES_FIREBASE_DB_URL) + "/" + path +
++						               ".json?auth=" + account::GetToken().idToken,
++						             text, "application/json");
++					} catch (const std::exception& ex) {
++						SPLog("Taunts: %s", ex.what());
++					}
++				}).detach();
++			}
++
++			std::vector<Event> Channel::Poll() {
++				std::vector<Event> out;
++				if (stream) {
++					std::lock_guard<std::mutex> lock(stream->mutex);
++					out.swap(stream->events);
++				}
++				return out;
++			}
++		} // namespace taunts
++	} // namespace client
++} // namespace spades
+diff -ruN Sources.orig/Client/Taunts.h Sources/Client/Taunts.h
+--- Sources.orig/Client/Taunts.h	1970-01-01 00:00:00.000000000 +0000
++++ Sources/Client/Taunts.h	2027-01-02 11:11:09.013040460 +0000
+@@ -0,0 +1,61 @@
++#pragma once
++
++#include <memory>
++#include <string>
++#include <vector>
++
++namespace spades {
++	namespace client {
++		namespace taunts {
++			const int count = 20;
++			const int inventorySize = 10;
++			const float radius = 12.0F; // blocos
++
++			struct Info {
++				const char* name;
++				float duration; // segundos, sem o silêncio do fim
++			};
++
++			/** `id` vai de 1 a `count`. */
++			inline const Info& Get(int id) {
++				static const Info table[count] = {
++				  {"little rat", 1.83F}, {"iiiihaaa", 2.50F}, {"FAJ", 1.95F},
++				  {"pweeewoo", 3.36F},   {"fart", 0.35F},     {"whistle", 1.47F},
++				  {"scary", 3.25F},      {"well-has-seen", 0.80F}, {"yay", 3.29F},
++				  {"a", 1.95F},          {"nha", 1.01F},      {"bell", 4.01F},
++				  {"aww", 1.82F},        {"xp", 2.87F},       {"fail", 3.76F},
++				  {"bluetooth", 3.02F},  {"ui", 1.55F},       {"tripaloski", 8.30F},
++				  {"cyka blyat", 1.63F}, {"ahh", 0.66F}};
++				return table[id - 1];
++			}
++
++			struct Event {
++				int playerId;
++				int taunt;
++				std::string name; // apelido de quem mandou, conferido com o do servidor
++			};
++
++			/**
++			 * Avisa os outros BSpades do mesmo servidor, pelo Realtime Database
++			 * (taunts/<servidor>/<uid>). A leitura usa o streaming do Firebase, numa
++			 * thread própria; nenhuma chamada bloqueia o jogo. Sem conta, não faz nada.
++			 */
++			class Channel {
++			public:
++				Channel();
++				~Channel();
++
++				/** Chamar a cada quadro; `server` vazio desconecta. */
++				void SetServer(const std::string& server);
++				void Send(int playerId, const std::string& name, int taunt);
++				/** Os taunts de outros que chegaram desde a última chamada. */
++				std::vector<Event> Poll();
++
++			private:
++				struct Stream;
++				std::unique_ptr<Stream> stream;
++				std::string server;
++			};
++		} // namespace taunts
++	} // namespace client
++} // namespace spades
+diff -ruN Sources.orig/Draw/OpenGL/GLModel.h Sources/Draw/OpenGL/GLModel.h
+--- Sources.orig/Draw/OpenGL/GLModel.h	2027-01-02 11:08:18.924215654 +0000
++++ Sources/Draw/OpenGL/GLModel.h	2027-01-02 11:11:37.851318900 +0000
+@@ -55,7 +55,8 @@
+ 
+ 			/** Renders the models flagged `xray` again in their x-ray colour. The caller
+ 			 * has set the depth test to keep only the fragments the world hides. */
+-			virtual void RenderXRayPass(const std::vector<client::ModelRenderParam>& params) = 0;
++			virtual void RenderXRayPass(const std::vector<client::ModelRenderParam>& params,
++			                            bool outline) = 0;
+ 
+ 		private:
+ 			// members used when rendering by GLModelRenderer
+diff -ruN Sources.orig/Draw/OpenGL/GLModelRenderer.cpp Sources/Draw/OpenGL/GLModelRenderer.cpp
+--- Sources.orig/Draw/OpenGL/GLModelRenderer.cpp	2027-01-02 11:08:18.924253652 +0000
++++ Sources/Draw/OpenGL/GLModelRenderer.cpp	2027-01-02 11:11:37.852500494 +0000
+@@ -118,7 +118,7 @@
+ 			}
+ 		}
+ 
+-		void GLModelRenderer::RenderXRayPass() {
++		void GLModelRenderer::RenderXRayPass(bool outline) {
+ 			SPADES_MARK_FUNCTION();
+ 
+ 			GLProfiler::Context profiler(renderer.GetGLProfiler(),
+@@ -127,7 +127,7 @@
+ 
+ 			for (const auto& m : models) {
+ 				GLModel* model = m.model;
+-				model->RenderXRayPass(m.params);
++				model->RenderXRayPass(m.params, outline);
+ 			}
+ 		}
+ 
+diff -ruN Sources.orig/Draw/OpenGL/GLModelRenderer.h Sources/Draw/OpenGL/GLModelRenderer.h
+--- Sources.orig/Draw/OpenGL/GLModelRenderer.h	2027-01-02 11:08:18.924266080 +0000
++++ Sources/Draw/OpenGL/GLModelRenderer.h	2027-01-02 11:11:37.852278894 +0000
+@@ -58,7 +58,7 @@
+ 			void RenderSunlightPass(bool ghostPass);
+ 			void RenderDynamicLightPass(const std::vector<GLDynamicLight>& lights);
+ 			void RenderOutlinePass();
+-			void RenderXRayPass();
++			void RenderXRayPass(bool outline);
+ 
+ 			void Clear();
+ 		};
+diff -ruN Sources.orig/Draw/OpenGL/GLOptimizedVoxelModel.cpp Sources/Draw/OpenGL/GLOptimizedVoxelModel.cpp
+--- Sources.orig/Draw/OpenGL/GLOptimizedVoxelModel.cpp	2027-01-02 11:08:18.924285816 +0000
++++ Sources/Draw/OpenGL/GLOptimizedVoxelModel.cpp	2027-01-02 11:11:37.852130754 +0000
+@@ -1048,7 +1048,7 @@
+ 		}
+ 
+ 		void GLOptimizedVoxelModel::RenderXRayPass(
+-			const std::vector<client::ModelRenderParam>& params) {
++			const std::vector<client::ModelRenderParam>& params, bool outline) {
+ 			SPADES_MARK_FUNCTION();
+ 
+ 			// The pass runs for every model type in the scene, but only a handful of
+@@ -1056,7 +1056,7 @@
+ 			// this type's instances asked for it.
+ 			bool anyXRay = false;
+ 			for (const auto& param : params) {
+-				if (param.xray) {
++				if (param.xray && param.xrayOutline == outline) {
+ 					anyXRay = true;
+ 					break;
+ 				}
+@@ -1130,7 +1130,7 @@
+ 			device.BindBuffer(IGLDevice::ElementArrayBuffer, idxBuffer);
+ 
+ 			for (const auto& param : params) {
+-				if (!param.xray)
++				if (!param.xray || param.xrayOutline != outline)
+ 					continue;
+ 
+ 				const auto& modelMatrix = param.matrix;
+diff -ruN Sources.orig/Draw/OpenGL/GLOptimizedVoxelModel.h Sources/Draw/OpenGL/GLOptimizedVoxelModel.h
+--- Sources.orig/Draw/OpenGL/GLOptimizedVoxelModel.h	2027-01-02 11:08:18.924313206 +0000
++++ Sources/Draw/OpenGL/GLOptimizedVoxelModel.h	2027-01-02 11:11:37.851517191 +0000
+@@ -98,7 +98,8 @@
+ 			void RenderSunlightPass(const std::vector<client::ModelRenderParam>& params, bool ghostPass) override;
+ 			void RenderDynamicLightPass(const std::vector<client::ModelRenderParam>& params, const std::vector<GLDynamicLight>& lights) override;
+ 			void RenderOutlinePass(const std::vector<client::ModelRenderParam>& params) override;
+-			void RenderXRayPass(const std::vector<client::ModelRenderParam>& params) override;
++			void RenderXRayPass(const std::vector<client::ModelRenderParam>& params,
++			                    bool outline) override;
+ 
+ 			/**
+ 			 * Draws this model onto the screen with an orthographic projection. The
+diff -ruN Sources.orig/Draw/OpenGL/GLRenderer.cpp Sources/Draw/OpenGL/GLRenderer.cpp
+--- Sources.orig/Draw/OpenGL/GLRenderer.cpp	2027-01-02 11:08:18.924568769 +0000
++++ Sources/Draw/OpenGL/GLRenderer.cpp	2027-01-02 11:12:47.074246852 +0000
+@@ -896,7 +896,32 @@
+ 			device->BlendFunc(IGLDevice::SrcAlpha, IGLDevice::OneMinusSrcAlpha,
+ 							  IGLDevice::Zero, IGLDevice::One);
+ 
+-			modelRenderer->RenderXRayPass();
++			modelRenderer->RenderXRayPass(false);
++
++			// Outline: first stamp the whole silhouette of the outlined models in a
++			// second stencil bit (no colour), then draw their edges as thick lines and
++			// keep only what falls outside it. Depth is ignored, so walls do not hide it.
++			const int kStencilBitOutline = 1 << 1;
++			device->Enable(IGLDevice::DepthTest, false);
++			device->ColorMask(false, false, false, false);
++			device->StencilMask(kStencilBitOutline);
++			device->StencilFunc(IGLDevice::Always, kStencilBitOutline, 0xFF);
++			device->StencilOp(IGLDevice::Keep, IGLDevice::Keep, IGLDevice::Replace);
++			modelRenderer->RenderXRayPass(true);
++
++			device->ColorMask(true, true, true, true);
++			device->StencilMask(0x0);
++			device->StencilFunc(IGLDevice::NotEqual, kStencilBitOutline, kStencilBitOutline);
++			device->StencilOp(IGLDevice::Keep, IGLDevice::Keep, IGLDevice::Keep);
++			device->Enable(IGLDevice::CullFace, false);
++			device->Enable(IGLDevice::Blend, false); // linha opaca
++			device->PolygonMode(IGLDevice::FrontAndBack, IGLDevice::Line);
++			device->LineWidth(4.0F);
++			modelRenderer->RenderXRayPass(true);
++			device->LineWidth(1.0F);
++			device->PolygonMode(IGLDevice::FrontAndBack, IGLDevice::Fill);
++			device->Enable(IGLDevice::DepthTest, true);
++			device->Enable(IGLDevice::CullFace, true);
+ 
+ 			device->Enable(IGLDevice::StencilTest, false);
+ 			device->StencilMask(0xFF);
+diff -ruN Sources.orig/Gui/UI/Settings/PreferencePanels.cpp Sources/Gui/UI/Settings/PreferencePanels.cpp
+--- Sources.orig/Gui/UI/Settings/PreferencePanels.cpp	2027-01-02 11:08:18.932051440 +0000
++++ Sources/Gui/UI/Settings/PreferencePanels.cpp	2027-01-02 11:22:02.965473833 +0000
+@@ -21,6 +21,8 @@
+ #include <Audio/ALDevice.h>
+ #include "PreferenceView.h"
+ #include <Client/BSpadesProfiles.h>
++#include <Client/SocialWheel.h>
++#include <Client/Taunts.h>
+ #include <Core/Math.h>
+ #include <Core/Settings.h>
+ #include <Core/Strings.h>
+@@ -180,6 +182,27 @@
+ 			l.AddToggleField("Carregar props", "cg_bsCarry");
+ 			l.AddControl("Pegar/soltar prop", "cg_bsKeyGrab");
+ 
++			l.AddHeading("Taunts");
++			const auto chosen = [](int id) {
++				const std::vector<int> items = client::SocialWheel::Inventory();
++				return std::find(items.begin(), items.end(), id) != items.end();
++			};
++			for (int id = 1; id <= client::taunts::count; id++) {
++				l.AddButtonField(client::taunts::Get(id).name,
++					chosen(id) ? "NO INVENTÁRIO" : "ADICIONAR",
++					[id, chosen](UIElement& sender) {
++						client::SocialWheel::Toggle(id);
++						const bool full = client::SocialWheel::Inventory().size() >=
++							static_cast<size_t>(client::taunts::inventorySize);
++						static_cast<ui::ButtonBase&>(sender).caption =
++							chosen(id) ? "NO INVENTÁRIO" : full ? "CHEIO (10/10)" : "ADICIONAR";
++					});
++				l.AddHelp([] {
++					return std::to_string(client::SocialWheel::Inventory().size()) +
++						"/10 no inventário. Para trocar com ele cheio, tire um antes.";
++				});
++			}
++
+ 			l.FinishLayout();
+ 		}
+ 
+@@ -681,6 +704,7 @@
+ 			l.AddControl(_Tr("Preferences", "Chat Log"), "cg_keyChatLog");
+ 			l.AddControl(_Tr("Preferences", "Chat Zoom"), "cg_keyZoomChatLog");
+ 			l.AddControl(_Tr("Preferences", "Pie Menu"), "cg_keyPieMenu");
++			l.AddControl(_Tr("Preferences", "Social Wheel"), "cg_keySocialWheel");
+ 			l.AddBadgeNew();
+ 			l.AddControl(_Tr("Preferences", "Show Teammates"), "cg_keyTeamOverlay");
+ 			l.AddHelp(_Tr("Preferences",

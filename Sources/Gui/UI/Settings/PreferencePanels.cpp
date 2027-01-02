@@ -21,6 +21,8 @@
 #include <Audio/ALDevice.h>
 #include "PreferenceView.h"
 #include <Client/BSpadesProfiles.h>
+#include <Client/SocialWheel.h>
+#include <Client/Taunts.h>
 #include <Core/Math.h>
 #include <Core/Settings.h>
 #include <Core/Strings.h>
@@ -179,6 +181,27 @@ namespace spades {
 			l.AddHelp("Jogadores chutam os props. Nunca afeta o movimento.");
 			l.AddToggleField("Carregar props", "cg_bsCarry");
 			l.AddControl("Pegar/soltar prop", "cg_bsKeyGrab");
+
+			l.AddHeading("Taunts");
+			const auto chosen = [](int id) {
+				const std::vector<int> items = client::SocialWheel::Inventory();
+				return std::find(items.begin(), items.end(), id) != items.end();
+			};
+			for (int id = 1; id <= client::taunts::count; id++) {
+				l.AddButtonField(client::taunts::Get(id).name,
+					chosen(id) ? "NO INVENTÁRIO" : "ADICIONAR",
+					[id, chosen](UIElement& sender) {
+						client::SocialWheel::Toggle(id);
+						const bool full = client::SocialWheel::Inventory().size() >=
+							static_cast<size_t>(client::taunts::inventorySize);
+						static_cast<ui::ButtonBase&>(sender).caption =
+							chosen(id) ? "NO INVENTÁRIO" : full ? "CHEIO (10/10)" : "ADICIONAR";
+					});
+				l.AddHelp([] {
+					return std::to_string(client::SocialWheel::Inventory().size()) +
+						"/10 no inventário. Para trocar com ele cheio, tire um antes.";
+				});
+			}
 
 			l.FinishLayout();
 		}
@@ -681,6 +704,7 @@ namespace spades {
 			l.AddControl(_Tr("Preferences", "Chat Log"), "cg_keyChatLog");
 			l.AddControl(_Tr("Preferences", "Chat Zoom"), "cg_keyZoomChatLog");
 			l.AddControl(_Tr("Preferences", "Pie Menu"), "cg_keyPieMenu");
+			l.AddControl(_Tr("Preferences", "Social Wheel"), "cg_keySocialWheel");
 			l.AddBadgeNew();
 			l.AddControl(_Tr("Preferences", "Show Teammates"), "cg_keyTeamOverlay");
 			l.AddHelp(_Tr("Preferences",

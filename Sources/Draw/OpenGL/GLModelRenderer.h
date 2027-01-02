@@ -58,7 +58,7 @@ namespace spades {
 			void RenderSunlightPass(bool ghostPass);
 			void RenderDynamicLightPass(const std::vector<GLDynamicLight>& lights);
 			void RenderOutlinePass();
-			void RenderXRayPass();
+			void RenderXRayPass(bool outline);
 
 			void Clear();
 		};

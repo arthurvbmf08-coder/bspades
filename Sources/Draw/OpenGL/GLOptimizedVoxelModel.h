@@ -98,7 +98,8 @@ namespace spades {
 			void RenderSunlightPass(const std::vector<client::ModelRenderParam>& params, bool ghostPass) override;
 			void RenderDynamicLightPass(const std::vector<client::ModelRenderParam>& params, const std::vector<GLDynamicLight>& lights) override;
 			void RenderOutlinePass(const std::vector<client::ModelRenderParam>& params) override;
-			void RenderXRayPass(const std::vector<client::ModelRenderParam>& params) override;
+			void RenderXRayPass(const std::vector<client::ModelRenderParam>& params,
+			                    bool outline) override;
 
 			/**
 			 * Draws this model onto the screen with an orthographic projection. The

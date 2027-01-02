@@ -122,6 +122,7 @@ namespace spades {
 			AABB3 clipBox;
 			bool allowDepthHack;
 			bool allowPlayerXRay = false;
+			bool xrayOutline = false;
 			Vector3 xrayColor = MakeVector3(1, 1, 1);
 
 			void OnProhibitedAction() {}
@@ -206,8 +207,9 @@ namespace spades {
 			 * It is also the permission: a skin that flags a model itself gets nothing,
 			 * since only this client decides who is revealed.
 			 */
-			void SetPlayerXRay(bool enable, const Vector3& color) {
+			void SetPlayerXRay(bool enable, const Vector3& color, bool outline = false) {
 				allowPlayerXRay = enable;
+				xrayOutline = outline;
 				xrayColor = color;
 			}
 
@@ -376,6 +378,7 @@ namespace spades {
 				if (allowPlayerXRay) {
 					p.xray = true;
 					p.xrayColor = xrayColor;
+					p.xrayOutline = xrayOutline;
 				} else if (p.xray) {
 					OnProhibitedAction();
 					p.xray = false;
@@ -1888,9 +1891,16 @@ namespace spades {
 			// be told for the player and what they are holding to come out as one shape.
 			Vector3 xrayColor;
 			bool reveal = client.ShouldRevealPlayer(player, xrayColor);
+			// A taunting enemy gets an outline; a server mark takes precedence.
+			bool outline = !reveal && client.IsTauntHighlighted(player);
+			if (outline) {
+				reveal = true;
+				xrayColor = MakeVector3(1.0F, 0.75F, 0.05F);
+			}
 			param.xray = reveal;
 			param.xrayColor = xrayColor;
-			sandboxedRenderer->SetPlayerXRay(reveal, xrayColor);
+			param.xrayOutline = outline;
+			sandboxedRenderer->SetPlayerXRay(reveal, xrayColor, outline);
 			sandboxedRenderer->SetBlood((int)cg_bsGoreLevel >= 2 ? client.GetDirt(player.GetId())
 			                                                   : bsgore::Dirt{});
 

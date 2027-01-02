@@ -84,6 +84,10 @@ namespace spades {
 			 */
 			bool xray = false;
 
+			/** With `xray`: instead of tinting the hidden parts, draws a line around the
+			 * whole silhouette, in plain sight or behind walls. */
+			bool xrayOutline = false;
+
 			/** The colour the model is tinted with where `xray` reveals it. */
 			Vector3 xrayColor = MakeVector3(1, 1, 1);
 		};

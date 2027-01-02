@@ -438,6 +438,20 @@ namespace spades {
 				}
 			}
 
+			void UpdateTagged(int tag, const Vector3& origin, float volume) {
+				SPADES_MARK_FUNCTION();
+
+				const ALfloat pos[] = {origin.x, origin.y, origin.z};
+				for (ALSrc* src : srcs) {
+					if (src->tag != tag || src->fading || !src->IsPlaying())
+						continue;
+					al::qalSourcefv(src->handle, AL_POSITION, pos);
+					al::qalSourcef(src->handle, AL_ROLLOFF_FACTOR, 0.0F);
+					al::qalSourcef(src->handle, AL_GAIN, src->param.volume * volume);
+					ALCheckErrorPrecise();
+				}
+			}
+
 			// Stops every fading sound now, for when no frame may come to finish it.
 			void FinishFades() {
 				for (ALSrc* src : srcs) {
@@ -962,6 +976,13 @@ namespace spades {
 			// 0 is every untagged sound, never one group to stop.
 			if (tag != 0)
 				d->StopTagged(tag);
+		}
+
+		void ALDevice::UpdateTagged(int tag, const spades::Vector3& origin, float volume) {
+			SPADES_MARK_FUNCTION();
+
+			if (tag != 0)
+				d->UpdateTagged(tag, origin, volume);
 		}
 
 		void ALDevice::Respatialize(const spades::Vector3& eye, const spades::Vector3& front,

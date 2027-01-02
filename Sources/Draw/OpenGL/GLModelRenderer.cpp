@@ -118,7 +118,7 @@ namespace spades {
 			}
 		}
 
-		void GLModelRenderer::RenderXRayPass() {
+		void GLModelRenderer::RenderXRayPass(bool outline) {
 			SPADES_MARK_FUNCTION();
 
 			GLProfiler::Context profiler(renderer.GetGLProfiler(),
@@ -127,7 +127,7 @@ namespace spades {
 
 			for (const auto& m : models) {
 				GLModel* model = m.model;
-				model->RenderXRayPass(m.params);
+				model->RenderXRayPass(m.params, outline);
 			}
 		}
 

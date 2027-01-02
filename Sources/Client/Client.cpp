@@ -45,6 +45,8 @@
 #include "MapView.h"
 #include "PaletteView.h"
 #include "PieMenuView.h"
+#include "SocialWheel.h"
+#include "Taunts.h"
 #include "ScoreboardView.h"
 #include "TCProgressView.h"
 #include "Teamplay.h"
@@ -164,6 +166,9 @@ namespace spades {
 			paletteView = stmp::make_unique<PaletteView>(this);
 			pieMenuView = stmp::make_unique<PieMenuView>(this, chatFont,
 				&fontManager->GetHeadingFont());
+			socialWheel = stmp::make_unique<SocialWheel>(*renderer, chatFont,
+				&fontManager->GetHeadingFont());
+			tauntChannel = stmp::make_unique<taunts::Channel>();
 			tcView = stmp::make_unique<TCProgressView>(*this);
 			cursor = stmp::make_unique<gui::SoftwareCursor>(*renderer);
 
@@ -233,6 +238,10 @@ namespace spades {
 			// mean nothing in the next one.
 			if (pieMenuView)
 				pieMenuView->Close();
+			if (socialWheel) {
+				socialWheel->Close();
+				StopAllTaunts();
+			}
 
 			RemoveAllLocalEntities();
 
@@ -970,6 +979,14 @@ namespace spades {
 			}
 			pieMenuView->Update(dt);
 
+			// a rodinha fecha quando outra tela toma o mouse, ou ao morrer
+			if (socialWheel->IsOpen()) {
+				auto local = world ? world->GetLocalPlayer() : stmp::optional<Player&>();
+				if (NeedsAbsoluteMouseCoordinate() || !local || !local->IsAlive() ||
+				    local->IsSpectator() || pieMenuView->IsOpen())
+					socialWheel->Close();
+			}
+
 			UpdateDamageIndicators(dt);
 			UpdateAutoFocus(dt);
 
@@ -1019,6 +1036,7 @@ namespace spades {
 			} catch (const std::exception& ex) {
 				SPLog("Audio subsystem returned error (ignored):\n%s", ex.what());
 			}
+			UpdateTaunts();
 
 			// render scene
 			Stopwatch drawTimer;

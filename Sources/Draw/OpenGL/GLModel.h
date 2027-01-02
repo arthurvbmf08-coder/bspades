@@ -55,7 +55,8 @@ namespace spades {
 
 			/** Renders the models flagged `xray` again in their x-ray colour. The caller
 			 * has set the depth test to keep only the fragments the world hides. */
-			virtual void RenderXRayPass(const std::vector<client::ModelRenderParam>& params) = 0;
+			virtual void RenderXRayPass(const std::vector<client::ModelRenderParam>& params,
+			                            bool outline) = 0;
 
 		private:
 			// members used when rendering by GLModelRenderer

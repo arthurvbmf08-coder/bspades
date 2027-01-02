@@ -39,6 +39,7 @@
 #include "MapView.h"
 #include "PaletteView.h"
 #include "PieMenuView.h"
+#include "SocialWheel.h"
 #include "Teamplay.h"
 
 #include "GameMap.h"
@@ -102,6 +103,7 @@ DEFINE_SPADES_SETTING(cg_debugCorpse, "0");
 DEFINE_SPADES_SETTING(cg_keySpawnCorpse, "p");
 
 DEFINE_SPADES_SETTING(cg_keyPieMenu, "MiddleMouseButton");
+DEFINE_SPADES_SETTING(cg_keySocialWheel, ".");
 
 // Teamplay protocol extension
 DEFINE_SPADES_SETTING(cg_keyTeamOverlay, "z");
@@ -181,6 +183,11 @@ namespace spades {
 
 			if (scoreboardCursor && scoreboardVisible) {
 				cursor->SetPosition(MakeVector2(x, y));
+				return;
+			}
+
+			if (socialWheel && socialWheel->IsOpen()) {
+				socialWheel->HandleMouseDelta(x, y);
 				return;
 			}
 
@@ -407,6 +414,33 @@ namespace spades {
 						scriptedUI->SetIgnored("");
 				}
 				return;
+			}
+
+			// Rodinha social: só toma os cliques, os números e o Esc; o resto passa,
+			// para dar para continuar andando.
+			if (socialWheel && socialWheel->IsOpen()) {
+				if (name == "Escape" || CheckKey(cg_keySocialWheel, name)) {
+					if (down)
+						socialWheel->Close();
+					return;
+				}
+				if (name == "LeftMouseButton") {
+					if (down)
+						UseTaunt(socialWheel->Click());
+					weapInput = WeaponInput();
+					return;
+				}
+				if (name == "RightMouseButton") {
+					if (down)
+						socialWheel->SwitchTab();
+					weapInput = WeaponInput();
+					return;
+				}
+				if (name.size() == 1 && name[0] >= '0' && name[0] <= '9') {
+					if (down)
+						UseTaunt(socialWheel->Select((name[0] - '0' + 9) % 10));
+					return;
+				}
 			}
 
 			if (name == "Escape") {
@@ -785,6 +819,15 @@ namespace spades {
 				if (CheckKey(cg_keyTeamPing, name) && !localPlayerIsSpectating) {
 					if (down)
 						SendTeamplayPingAtCrosshair();
+					return;
+				}
+
+				if (CheckKey(cg_keySocialWheel, name) && down) {
+					if (localPlayerIsAlive && !localPlayerIsSpectating &&
+					    !pieMenuView->IsOpen()) {
+						socialWheel->Open();
+						weapInput = WeaponInput();
+					}
 					return;
 				}
 

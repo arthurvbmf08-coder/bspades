@@ -47,6 +47,7 @@
 #include "MapView.h"
 #include "PaletteView.h"
 #include "PieMenuView.h"
+#include "SocialWheel.h"
 #include "ScreenShot.h"
 #include "ScoreboardView.h"
 #include "TCGameMode.h"
@@ -1016,6 +1017,9 @@ namespace spades {
 				if (entry.second.surfaces & Teamplay::SurfaceWorld)
 					return true;
 			}
+
+			if (!activeTaunts.empty())
+				return true; // o passe só desenha quem estiver marcado
 
 			// The team overlay only reveals anybody while it is on screen.
 			return teamplay->IsTeamESPEnabled() && teamOverlayAlpha > 0.0F;
@@ -2745,6 +2749,7 @@ namespace spades {
 
 				if (pieMenuView && pieMenuView->IsOpen())
 					pieMenuView->Draw();
+				socialWheel->Draw();
 
 				DrawAlert();
 				centerMessageView->Draw();

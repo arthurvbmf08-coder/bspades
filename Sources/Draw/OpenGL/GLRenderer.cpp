@@ -896,7 +896,32 @@ namespace spades {
 			device->BlendFunc(IGLDevice::SrcAlpha, IGLDevice::OneMinusSrcAlpha,
 							  IGLDevice::Zero, IGLDevice::One);
 
-			modelRenderer->RenderXRayPass();
+			modelRenderer->RenderXRayPass(false);
+
+			// Outline: first stamp the whole silhouette of the outlined models in a
+			// second stencil bit (no colour), then draw their edges as thick lines and
+			// keep only what falls outside it. Depth is ignored, so walls do not hide it.
+			const int kStencilBitOutline = 1 << 1;
+			device->Enable(IGLDevice::DepthTest, false);
+			device->ColorMask(false, false, false, false);
+			device->StencilMask(kStencilBitOutline);
+			device->StencilFunc(IGLDevice::Always, kStencilBitOutline, 0xFF);
+			device->StencilOp(IGLDevice::Keep, IGLDevice::Keep, IGLDevice::Replace);
+			modelRenderer->RenderXRayPass(true);
+
+			device->ColorMask(true, true, true, true);
+			device->StencilMask(0x0);
+			device->StencilFunc(IGLDevice::NotEqual, kStencilBitOutline, kStencilBitOutline);
+			device->StencilOp(IGLDevice::Keep, IGLDevice::Keep, IGLDevice::Keep);
+			device->Enable(IGLDevice::CullFace, false);
+			device->Enable(IGLDevice::Blend, false); // linha opaca
+			device->PolygonMode(IGLDevice::FrontAndBack, IGLDevice::Line);
+			device->LineWidth(4.0F);
+			modelRenderer->RenderXRayPass(true);
+			device->LineWidth(1.0F);
+			device->PolygonMode(IGLDevice::FrontAndBack, IGLDevice::Fill);
+			device->Enable(IGLDevice::DepthTest, true);
+			device->Enable(IGLDevice::CullFace, true);
 
 			device->Enable(IGLDevice::StencilTest, false);
 			device->StencilMask(0xFF);

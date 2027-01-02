@@ -1048,7 +1048,7 @@ namespace spades {
 		}
 
 		void GLOptimizedVoxelModel::RenderXRayPass(
-			const std::vector<client::ModelRenderParam>& params) {
+			const std::vector<client::ModelRenderParam>& params, bool outline) {
 			SPADES_MARK_FUNCTION();
 
 			// The pass runs for every model type in the scene, but only a handful of
@@ -1056,7 +1056,7 @@ namespace spades {
 			// this type's instances asked for it.
 			bool anyXRay = false;
 			for (const auto& param : params) {
-				if (param.xray) {
+				if (param.xray && param.xrayOutline == outline) {
 					anyXRay = true;
 					break;
 				}
@@ -1130,7 +1130,7 @@ namespace spades {
 			device.BindBuffer(IGLDevice::ElementArrayBuffer, idxBuffer);
 
 			for (const auto& param : params) {
-				if (!param.xray)
+				if (!param.xray || param.xrayOutline != outline)
 					continue;
 
 				const auto& modelMatrix = param.matrix;

@@ -94,6 +94,10 @@ namespace spades {
 		class BloodMarks;
 		class ClientUI;
 		class PieMenuView;
+		class SocialWheel;
+		namespace taunts {
+			class Channel;
+		}
 		class Teamplay;
 
 		class Client : public IWorldListener, public gui::View {
@@ -194,6 +198,11 @@ namespace spades {
 
 			// pie menu
 			std::unique_ptr<PieMenuView> pieMenuView;
+
+			// rodinha social e taunts
+			std::unique_ptr<SocialWheel> socialWheel;
+			std::unique_ptr<taunts::Channel> tauntChannel;
+			std::map<int, double> activeTaunts; // id do jogador -> fim do som
 			/** The menu the server sent last, which replaces the client's own
 			 * entirely. It takes effect on the next open: the view keeps its own copy
 			 * of the rings on show, so a ring never changes under a held thumb. */
@@ -774,6 +783,8 @@ namespace spades {
 			 * extension requires the body shape itself for an ESP Mark.
 			 */
 			bool ShouldRevealPlayer(Player&, Vector3& outColor);
+			/** Inimigo tocando um taunt ao alcance: ganha outline. */
+			bool IsTauntHighlighted(Player&);
 
 			/** Whether anything at all could be revealed this frame, asked of the same
 			 * two sources as `ShouldRevealPlayer` before any player is examined. */
@@ -965,6 +976,11 @@ namespace spades {
 			void LocalPlayerCreated();
 			/** Avisa a parte social em que servidor o jogador está. */
 			void UpdateSocial();
+
+			void UseTaunt(int taunt);
+			void StartTaunt(int playerId, int taunt);
+			void UpdateTaunts();
+			void StopAllTaunts();
 			/** Clique num "+" do placar. */
 			bool scoreboardCursor = false;
 
