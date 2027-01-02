@@ -39,6 +39,7 @@ namespace spades {
 		class StumpEffects {
 			struct Stump {
 				unsigned int corpse; // `Corpse::GetSerial`
+				int owner;           // jogador do corpo
 				Corpse::BodyPart part;
 				Vector3 pos;
 				float age;
@@ -76,6 +77,12 @@ namespace spades {
 			StumpEffects(Client&);
 			~StumpEffects();
 
+			/** Poças, pedaços e manchas de um jogador. */
+			void RemoveOwner(int playerId) {
+				stumps.remove_if([playerId](const Stump& s) { return s.owner == playerId; });
+				meat.RemoveOwner(playerId);
+			}
+
 			void Clear() {
 				stumps.clear();
 				meat.Clear();
@@ -86,7 +93,7 @@ namespace spades {
 			MeatChunks& GetMeat() { return meat; }
 
 			/** A body part blown apart at `pos`: a burst of blood and chunks of meat. */
-			void Burst(const Vector3& pos, Corpse::BodyPart part);
+			void Burst(const Vector3& pos, Corpse::BodyPart part, int owner);
 
 			/** Start bleeding from the given `Corpse::BodyPart` bits. */
 			void Add(const Corpse&, int parts);

@@ -364,6 +364,14 @@ namespace spades {
 			if (profile < 0 || path.compare(0, 9, "Profiles/") == 0)
 				return path;
 
+			// P6 não tem picareta: o golpe usa a própria pá
+			if (tool == BSpadesSpade && profile % kBSpadesProfiles == 5 &&
+			    path == "Models/Weapons/Spade/Pickaxe.kv6") {
+				const std::string spade = FindInProfile(profile, "Models/Weapons/Spade/Spade.kv6");
+				if (!spade.empty())
+					return spade;
+			}
+
 			// textura interna do motor (não existe em disco)
 			if (path == "Gfx/White.tga")
 				return path;

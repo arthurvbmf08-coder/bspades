@@ -19,6 +19,7 @@
  */
 
 #include "GunDebris.h"
+#include "BSpadesConfig.h"
 #include "Client.h"
 #include "GameMap.h"
 #include "IAudioDevice.h"
@@ -248,8 +249,19 @@ namespace spades {
 			if (held)
 				return true; // o tempo de vida não corre na mão
 
+			if (params.pushedByPlayers) { // arma largada (cápsulas não mudam)
+				// congelada sai se o modo deixar de ser o ilimitado
+				if (frozen)
+					return BSpadesPropMode() == kBSpadesPropUnlimited;
+				age += dt;
+				if (BSpadesFrozen(age)) {
+					frozen = true;
+					return true;
+				}
+			}
+
 			// the lifetime only runs while the object lies on the ground
-			if (resting)
+			if (resting && !(params.pushedByPlayers && BSpadesPropMode() != kBSpadesPropTimer))
 				time -= dt;
 			// lifetime over
 			if (time <= 0.0F)

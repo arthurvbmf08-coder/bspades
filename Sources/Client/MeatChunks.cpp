@@ -119,7 +119,16 @@ namespace spades {
 				models.push_back(client.GetRenderer().CreateModel(*MakeChunkModel(i)));
 		}
 
-		void MeatChunks::Spawn(const Vector3& pos, int count) {
+		void MeatChunks::RemoveOwner(int owner) {
+			chunks.erase(std::remove_if(chunks.begin(), chunks.end(),
+			                            [owner](const Chunk& c) { return c.owner == owner; }),
+			             chunks.end());
+			smears.erase(std::remove_if(smears.begin(), smears.end(),
+			                            [owner](const Smear& s) { return s.owner == owner; }),
+			             smears.end());
+		}
+
+		void MeatChunks::Spawn(const Vector3& pos, int count, int owner) {
 			GameMap& map = *client.GetWorld()->GetMap();
 
 			for (int i = 0; i < count; i++) {
@@ -136,10 +145,11 @@ namespace spades {
 				c.yaw = SampleRandomFloat() * kTwoPi;
 				c.blood = kTrailLength;
 				c.id = nextId++;
+				c.owner = owner;
 				chunks.push_back(c);
 			}
 
-			while (chunks.size() > kMaxChunks)
+			while (BSpadesPropMode() != kBSpadesPropUnlimited && chunks.size() > kMaxChunks)
 				chunks.pop_front();
 		}
 
@@ -183,6 +193,8 @@ namespace spades {
 			for (Chunk& c : chunks) {
 				if (c.id != id)
 					continue;
+				if (!c.held && BSpadesFrozen(c.age))
+					return false;
 				c.pos = pos;
 				c.vel = vel;
 				c.held = held;
@@ -261,14 +273,14 @@ namespace spades {
 
 			// arrasta o sangue
 			Vector3 from = last;
-			Drag(c.pos, from, c.trail, c.blood, c.scale);
+			Drag(c.pos, from, c.trail, c.blood, c.scale, c.owner);
 
 			if (c.vel.GetSquaredLength() < 0.05F)
 				Settle(c, map);
 		}
 
 		void MeatChunks::Drag(const Vector3& pos, Vector3& last, float& trail, float& blood,
-		                      float scale) {
+		                      float scale, int owner) {
 			GameMap& map = *client.GetWorld()->GetMap();
 			const Vector3 moved = pos - last;
 			last = pos;
@@ -293,9 +305,10 @@ namespace spades {
 			s.length = trail * 1.6F + 0.08F; // sobrepostas, para o rastro ficar contínuo
 			s.width = scale * (2.0F + 4.0F * blood / kTrailLength);
 			s.age = 0.0F;
+			s.owner = owner;
 			if (FitRadius(map, s.pos, s.width * 0.5F) > 0.0F) {
 				smears.push_back(s);
-				if (smears.size() > kMaxSmears)
+				if (BSpadesPropMode() != kBSpadesPropUnlimited && smears.size() > kMaxSmears)
 					smears.pop_front();
 			}
 			blood -= trail;
@@ -307,6 +320,10 @@ namespace spades {
 
 			for (auto it = chunks.begin(); it != chunks.end();) {
 				Chunk& c = *it;
+				if (!c.held && BSpadesFrozen(c.age)) {
+					++it;
+					continue;
+				}
 				c.age += dt;
 				c.poolAge += dt;
 
@@ -330,6 +347,10 @@ namespace spades {
 
 			for (auto it = smears.begin(); it != smears.end();) {
 				it->age += dt;
+				if (BSpadesFrozen(it->age)) {
+					++it;
+					continue;
+				}
 				if (it->age >= lifeTime || !IsFloor(map, it->pos.x, it->pos.y, it->pos.z))
 					it = smears.erase(it);
 				else

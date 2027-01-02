@@ -41,6 +41,8 @@
 
 #include "GameMap.h"
 #include "Weapon.h"
+#include "BSpadesConfig.h"
+#include "GunDebris.h"
 #include "World.h"
 
 #include "NetClient.h"
@@ -52,6 +54,8 @@ DEFINE_SPADES_SETTING(cg_particlesBloodNum, "4");
 DEFINE_SPADES_SETTING(cg_particlesGrenadeNum, "64");
 DEFINE_SPADES_SETTING(cg_waterImpact, "1");
 
+DEFINE_SPADES_SETTING(cg_bsPropMode, "0");
+DEFINE_SPADES_SETTING(cg_bsCleanProps, "0"); // pedido do botão "Clean Corpses"
 DEFINE_SPADES_SETTING(cg_corpseSoftLimit, "6");
 DEFINE_SPADES_SETTING(cg_corpseHardLimit, "16");
 // Bodies go away by age (`cg_corpseLifetime`); this only guards the frame rate.
@@ -65,8 +69,48 @@ namespace spades {
 
 #pragma mark - Local Entities / Effects
 
+		int BSpadesPropMode() {
+			return std::min(std::max((int)cg_bsPropMode, 0), (int)kBSpadesPropUnlimited);
+		}
+
+		float BSpadesPropLifetime(float seconds) {
+			return BSpadesPropMode() == kBSpadesPropTimer ? BSpadesLifetime(seconds) : 1.0e9F;
+		}
+
+		void Client::RemovePropsOf(int playerId) {
+			RemoveCorpseForPlayer(playerId);
+			for (auto it = localEntities.begin(); it != localEntities.end();) {
+				auto* d = dynamic_cast<GunDebris*>(it->get());
+				if (d && d->IsWeaponOf(playerId))
+					it = localEntities.erase(it);
+				else
+					++it;
+			}
+			if (stumpEffects)
+				stumpEffects->RemoveOwner(playerId);
+		}
+
+		void Client::CleanProps() {
+			lastLocalCorpse = nullptr;
+			corpses.clear();
+			carried.clear();
+			for (auto it = localEntities.begin(); it != localEntities.end();) {
+				if (dynamic_cast<GunDebris*>(it->get()))
+					it = localEntities.erase(it);
+				else
+					++it;
+			}
+			if (stumpEffects)
+				stumpEffects->Clear();
+			if (bloodMarks)
+				bloodMarks->Clear();
+		}
+
 		void Client::RemoveCorpses() {
 			SPADES_MARK_FUNCTION();
+
+			if (BSpadesPropMode() == kBSpadesPropUnlimited)
+				return;
 
 			while (static_cast<int>(corpses.size()) > std::max((int)cg_corpseMax, 1)) {
 				if (corpses.front().get() == lastLocalCorpse)

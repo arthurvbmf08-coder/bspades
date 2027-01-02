@@ -29,6 +29,7 @@
 #include <Gui/UI/Widgets/TextPromptScreen.h>
 
 SPADES_SETTING(cg_bsGoreLevel);
+SPADES_SETTING(cg_bsCleanProps);
 
 namespace spades {
 	namespace gui {
@@ -83,11 +84,28 @@ namespace spades {
 			};
 
 			l.AddHeading(_Tr("BSpades", "Duration"));
+			Formatter mode;
+			mode.custom = [](float v) {
+				const int i = static_cast<int>(v + 0.5F);
+				return std::string(i == 1   ? _Tr("BSpades", "Max Performance")
+				                   : i == 2 ? _Tr("BSpades", "Unlimited")
+				                            : _Tr("BSpades", "Timer"));
+			};
+			l.AddSliderField(_Tr("BSpades", "Prop mode"), "cg_bsPropMode", 0, 2, 1, mode);
+			l.AddHelp(_Tr("BSpades",
+				"Timer: uses the times below. Max Performance: props last until their owner "
+				"respawns. Unlimited: no limit; props freeze after 5 minutes."));
+			l.AddButtonField(_Tr("BSpades", "Clean Corpses"), _Tr("BSpades", "CLEAN"),
+				[](UIElement&) { cg_bsCleanProps = 1; });
 			addTime(_Tr("BSpades", "Corpses"), "cg_corpseLifetime");
 			addTime(_Tr("BSpades", "Dropped weapons"), "cg_bsWeaponLifetime");
 			l.AddHelp(_Tr("BSpades", "The weapon timer only starts once it stops on the ground."));
 			addTime(_Tr("BSpades", "Blood pools"), "cg_bsPoolLifetime");
 			addTime(_Tr("BSpades", "Gibs"), "cg_bsGibLifetime");
+
+			l.AddHeading(_Tr("BSpades", "View"));
+			l.AddChoiceField(_Tr("BSpades", "Left-handed mode"), "cg_viewWeaponSide",
+			                 {_Tr("BSpades", "OFF"), _Tr("BSpades", "ON")}, {1, -1});
 
 			l.AddHeading(_Tr("BSpades", "Gore"));
 			Formatter gore;
@@ -269,7 +287,6 @@ namespace spades {
 			    {0.0F, -0.1F, -0.25F}, {0.0F, 0.05F, 0.25F}, {0.0F, 0.12F, 0.3F});
 			l.AddSliderField(_Tr("Preferences", "Viewmodel Alignment"), "cg_viewWeaponSide", -1, 1,
 			                 0.1F, ViewmodelSideFormatter());
-			l.AddControl(_Tr("Preferences", "Switch Viewmodel Handedness"), "cg_keyToggleLeftHand");
 			l.AddToggleField(_Tr("Preferences", "Hide Player Arms"), "cg_hideArms");
 			l.AddToggleField(_Tr("Preferences", "Hide Player Body"), "cg_hideBody");
 			l.AddToggleField(_Tr("Preferences", "Classic Player Model"), "cg_classicPlayerModels");
@@ -602,6 +619,8 @@ namespace spades {
 			l.AddControl(_Tr("Preferences", "Sneak"), "cg_keySneak");
 			l.AddControl(_Tr("Preferences", "Jump"), "cg_keyJump");
 			l.AddControl(_Tr("Preferences", "Sprint"), "cg_keySprint");
+			l.AddControl(_Tr("Preferences", "Lean Left"), "cg_keyLeanLeft");
+			l.AddControl(_Tr("Preferences", "Lean Right"), "cg_keyLeanRight");
 
 			l.AddHeading(_Tr("Preferences", "Color Palette"));
 			l.AddControl(_Tr("Preferences", "Capture Color"), "cg_keyCaptureColor");

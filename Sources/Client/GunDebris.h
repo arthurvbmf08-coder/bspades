@@ -82,6 +82,9 @@ namespace spades {
 			bool bounceSoundPlayed;
 			unsigned int id;
 			bool held = false;
+			int owner = -1; // quem largou a arma
+			float age = 0.0F;
+			bool frozen = false;
 
 			void PlayBounceSound(float impact, const Vector3& pos, float distSqr);
 			void PlayWaterSound(const Vector3& pos, float distSqr);
@@ -100,7 +103,11 @@ namespace spades {
 					  const Vector3& velocity, const Params& params);
 			~GunDebris();
 			/** Armas largadas podem ser carregadas; cápsulas não. */
-			bool IsProp() const { return params.pushedByPlayers; }
+			bool IsProp() const { return params.pushedByPlayers && !frozen; }
+			void SetOwner(int playerId) { owner = playerId; }
+			bool IsWeaponOf(int playerId) const {
+				return params.pushedByPlayers && owner == playerId;
+			}
 			unsigned int GetId() const { return id; }
 			Vector3 GetPosition() const { return matrix.GetOrigin(); }
 			void Hold(const Vector3& pos, const Vector3& vel, bool held);

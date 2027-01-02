@@ -105,7 +105,7 @@ DEFINE_SPADES_SETTING(cg_keyPieMenu, "MiddleMouseButton");
 
 // Teamplay protocol extension
 DEFINE_SPADES_SETTING(cg_keyTeamOverlay, "z");
-DEFINE_SPADES_SETTING(cg_keyTeamPing, "q");
+DEFINE_SPADES_SETTING(cg_keyTeamPing, "c");
 
 SPADES_SETTING(cg_manualFocus);
 DEFINE_SPADES_SETTING(cg_keyAutoFocus, "MiddleMouseButton");
@@ -134,8 +134,8 @@ SPADES_SETTING(cg_hideHud);
 
 DEFINE_SPADES_SETTING(cg_keyDebugScreen, "f3");
 
-DEFINE_SPADES_SETTING(cg_keyToggleLeftHand, "c");
-SPADES_SETTING(cg_viewWeaponSide);
+DEFINE_SPADES_SETTING(cg_keyLeanLeft, "q");
+DEFINE_SPADES_SETTING(cg_keyLeanRight, "e");
 
 namespace spades {
 	namespace client {
@@ -779,6 +779,9 @@ namespace spades {
 					teamOverlayHeld = down;
 					return;
 				}
+				// configs antigas têm o ping em Q, que agora é a inclinação
+				if (CheckKey(cg_keyTeamPing, name) && CheckKey(cg_keyLeanLeft, name))
+					cg_keyTeamPing = "c";
 				if (CheckKey(cg_keyTeamPing, name) && !localPlayerIsSpectating) {
 					if (down)
 						SendTeamplayPingAtCrosshair();
@@ -1049,6 +1052,11 @@ namespace spades {
 						scriptedUI->ExitChatPeek();
 				} else if (CheckKey(cg_bsKeyGrab, name) && down && ToggleCarry()) {
 					// pegou ou soltou um prop
+				} else if (CheckKey(cg_keyLeanLeft, name) && !localPlayerIsSpectating) {
+					lean.leftHeld = down;
+				} else if (CheckKey(cg_keyLeanRight, name) && !localPlayerIsSpectating &&
+				           !(down && p.IsToolBlock())) { // com bloco, E copia a cor
+					lean.rightHeld = down;
 				} else if (CheckKey(cg_keyCaptureColor, name) && down) {
 					if (!localPlayerIsSpectator && localPlayerIsAlive && p.IsToolBlock())
 						CaptureColor();
@@ -1099,15 +1107,6 @@ namespace spades {
 					Handle<IAudioChunk> c =
 					  audioDevice->RegisterSound("Sounds/Player/Flashlight.opus");
 					audioDevice->PlayLocal(c.GetPointerOrNull(), AudioParam());
-				} else if (CheckKey(cg_keyToggleLeftHand, name) && down) {
-					if (IsFirstPerson(cameraMode) && GetAimDownState() < 1.0F) {
-						cg_viewWeaponSide = (cg_viewWeaponSide == 1) ? -1 : 1;
-
-						// TODO: use a better sound
-						Handle<IAudioChunk> c =
-						  audioDevice->RegisterSound("Sounds/Misc/OpenMap.opus");
-						audioDevice->PlayLocal(c.GetPointerOrNull(), AudioParam());
-					}
 				} else if (CheckKey(cg_keyStaffSpectating, name) && down && isStaff) {
 					staffSpectating = !staffSpectating;
 

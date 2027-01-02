@@ -65,6 +65,7 @@ DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
 DEFINE_SPADES_SETTING(cg_bsBloodSplash, "1"); // sangue na tela e nas armas
 static constexpr std::size_t kMaxWoundsPerPlayer = 48;
 SPADES_SETTING(cg_bsGoreLevel);
+SPADES_SETTING(cg_bsCleanProps);
 DEFINE_SPADES_SETTING(cg_bsDeathAnim, "1");
 SPADES_SETTING(cg_bsPropCollision);
 SPADES_SETTING(cg_bsWaterBlood);
@@ -239,6 +240,11 @@ namespace spades {
 			bool isDemoMode = IsDemoMode();
 			bool isDemoPaused = isDemoMode && demoNet->IsPaused();
 
+			if ((int)cg_bsCleanProps) {
+				cg_bsCleanProps = 0;
+				CleanProps();
+			}
+
 			bloodSplash.Update(gameplayDt);
 			if (!isDemoMode && maybePlayer && !maybePlayer.value().IsSpectator()
 				&& !staffSpectating)
@@ -260,6 +266,7 @@ namespace spades {
 						// https://github.com/yvt/openspades/issues/215
 						// TODO: make this configurable
 						playerInput = PlayerInput();
+						lean.leftHeld = lean.rightHeld = false;
 						largeMapView->SetZoom(false);
 						// no cursor do placar ele tem de continuar aberto
 						if (!scoreboardCursor)
@@ -633,6 +640,71 @@ namespace spades {
 			SPAssert(std::isfinite(freeState.velocity.GetLength()));
 		}
 
+		void Client::UpdateLean(Player& player, PlayerInput& inp, float dt) {
+			int want = (lean.rightHeld ? 1 : 0) - (lean.leftHeld ? 1 : 0);
+
+			// andar, pular, correr ou cair devolve o controle ao jogador
+			const bool manual = inp.moveForward || inp.moveBackward || inp.moveLeft ||
+			                    inp.moveRight || inp.jump || inp.sprint;
+			if (manual || !player.IsAlive() || !player.IsOnGroundOrWade()) {
+				lean.active = false;
+				want = 0;
+			} else if (want != 0 && !lean.active) {
+				const Vector3 position = player.GetPosition();
+				const Vector3 side = player.GetRight();
+				lean.originX = position.x;
+				lean.originY = position.y;
+				lean.sideX = side.x;
+				lean.sideY = side.y;
+				lean.active = true;
+			}
+
+			lean.side = want; // a arma acompanha o lado (ver ClientPlayer)
+
+			const float blend = 1.0F - expf(-12.0F * dt);
+			lean.tilt += ((lean.active ? static_cast<float>(want) : 0.0F) - lean.tilt) * blend;
+
+			if (!lean.active)
+				return;
+
+			const Vector3 position = player.GetPosition();
+			const float offset = bslean::kDistance * want;
+			const Vector3 error = MakeVector3(lean.originX + lean.sideX * offset - position.x,
+			                                  lean.originY + lean.sideY * offset - position.y, 0.0F);
+			if (error.GetLength2D() > 2.0F) { // renasceu ou foi reposicionado
+				lean.active = false;
+				return;
+			}
+
+			inp.sprint = false;
+			inp.sneak = !inp.crouch;
+
+			const Vector3 velocity = player.GetVelocity() * 32.0F;
+			const float accel = 32.0F * (inp.crouch ? 0.3F : 0.5F);
+			const Vector3 front = player.GetFront2D();
+			const Vector3 right = player.GetRight();
+			const int ahead = bslean::Steer(Vector3::Dot(error, front),
+			                                Vector3::Dot(velocity, front), accel);
+			const int side = bslean::Steer(Vector3::Dot(error, right),
+			                               Vector3::Dot(velocity, right), accel);
+			inp.moveForward = ahead > 0;
+			inp.moveBackward = ahead < 0;
+			inp.moveRight = side > 0;
+			inp.moveLeft = side < 0;
+
+			// ao parar, confirma a posição no servidor sem esperar o envio de 1/s
+			if (ahead == 0 && side == 0 && velocity.GetLength2D() < 0.3F) {
+				if (!lean.settled) {
+					lean.settled = true;
+					lastPosSentTime = -100.0F;
+				}
+				if (want == 0)
+					lean.active = false;
+			} else {
+				lean.settled = false;
+			}
+		}
+
 		/** Handles movement of joined local player. */
 		void Client::UpdateLocalPlayer(float dt) {
 			SPADES_MARK_FUNCTION();
@@ -696,6 +768,8 @@ namespace spades {
 				if (isToggleADSMode)
 					winp.secondary = aimingDownSight;
 			}
+
+			UpdateLean(player, inp, dt);
 
 			// set player input
 			player.SetInput(inp);
@@ -1270,11 +1344,12 @@ namespace spades {
 
 			const Vector3 color = ConvertColorRGB(p.GetColor());
 
-			float lifetime = BSpadesLifetime((float)cg_bsWeaponLifetime);
+			float lifetime = BSpadesPropLifetime((float)cg_bsWeaponLifetime);
 			const auto params = GunDebris::Params::Prop(bounce, color, scale, lifetime);
 			auto ent = stmp::make_unique<GunDebris>(*this, model, mat, vel, params);
 			if (!parts.empty())
 				ent->SetParts(parts);
+			ent->SetOwner(p.GetId());
 			AddLocalEntity(std::move(ent));
 		}
 
@@ -1848,7 +1923,7 @@ namespace spades {
 		void Client::BurstLimb(Corpse& corpse, Corpse::BodyPart part, bool byLocalPlayer) {
 			const Vector3 pos = corpse.GetPartPosition(part);
 			corpse.Destroy(part);
-			stumpEffects->Burst(pos, part);
+			stumpEffects->Burst(pos, part, corpse.GetPlayerId());
 
 			// sangue nas paredes e no chão em volta
 			const float start = SampleRandomFloat() * kTwoPi;
@@ -1876,6 +1951,8 @@ namespace spades {
 			// a água fica em z = 63 (z cresce para baixo); a folga cobre quem boia nas ondas
 			constexpr float kWet = 62.4F;
 			for (const auto& corpse : corpses) {
+				if (corpse->IsFrozen())
+					continue;
 				const Vector3 center = corpse->GetCenter();
 				if (center.z >= kWet)
 					BleedIntoWater(center, 4.0F);
@@ -1909,7 +1986,7 @@ namespace spades {
 			for (auto& corpse : corpses) {
 				float t;
 				Corpse::BodyPart part;
-				if (!corpse->Trace(from, to, t, part))
+				if (corpse->IsFrozen() || !corpse->Trace(from, to, t, part))
 					continue;
 
 				Wound w{};
@@ -2044,7 +2121,7 @@ namespace spades {
 
 		void Client::UpdateCorpseContacts() {
 			// old bodies disappear
-			const float lifetime = BSpadesLifetime((float)cg_corpseLifetime);
+			const float lifetime = BSpadesPropLifetime((float)cg_corpseLifetime);
 			for (auto it = corpses.begin(); it != corpses.end();) {
 				if ((*it)->GetAge() >= lifetime) {
 					if (it->get() == lastLocalCorpse)
@@ -2055,9 +2132,21 @@ namespace spades {
 				}
 			}
 
+			for (auto& c : corpses) {
+				// um membro na mão de alguém adia o congelamento
+				const bool held = std::any_of(carried.begin(), carried.end(), [&](const auto& h) {
+					return h.second.kind == CarryKind::Limb && h.second.id == c->GetSerial();
+				});
+				c->SetFrozen(!held && BSpadesFrozen(c->GetAge()));
+			}
+
 			for (auto it = corpses.begin(); it != corpses.end(); ++it) {
-				for (auto other = std::next(it); other != corpses.end(); ++other)
-					(*it)->Collide(**other);
+				if ((*it)->IsFrozen())
+					continue;
+				for (auto other = std::next(it); other != corpses.end(); ++other) {
+					if (!(*other)->IsFrozen())
+						(*it)->Collide(**other);
+				}
 
 				for (std::size_t i = 0; i < world->GetNumPlayerSlots(); i++) {
 					auto maybePlayer = world->GetPlayer(static_cast<unsigned int>(i));

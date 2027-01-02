@@ -23,6 +23,7 @@
 
 #include "BSpadesBloodLevel.h"
 #include "BSpadesCarry.h"
+#include "BSpadesLean.h"
 #include "BSpadesGore.h"
 #include "BSpadesWaterBlood.h"
 #include "Corpse.h"
@@ -208,6 +209,9 @@ namespace spades {
 
 			// player state
 			PlayerInput playerInput;
+			bslean::State lean;
+			/** Aplica a inclinação (Q/E) sobre o input que vai para o jogador. */
+			void UpdateLean(Player&, PlayerInput&, float dt);
 			WeaponInput weapInput;
 			KeypadInput keypadInput;
 			Player::ToolType lastTool;
@@ -598,6 +602,7 @@ namespace spades {
 			                               const Corpse& corpse);
 			/** Sangue acumulado por jogador. */
 			std::unordered_map<int, bsgore::Dirt> dirt;
+			int GetLeanSide() const { return lean.side; }
 			bsgore::Dirt GetDirt(int playerId) const {
 				const auto it = dirt.find(playerId);
 				return it == dirt.end() ? bsgore::Dirt{} : it->second;
@@ -607,6 +612,10 @@ namespace spades {
 			void RemoveCorpses();
 			void RemoveInvisibleCorpses();
 			void RemoveCorpseForPlayer(int playerId);
+			/** Cadáver, arma, pedaços e poças deixados por um jogador. */
+			void RemovePropsOf(int playerId);
+			/** Todos os props caídos no mapa. */
+			void CleanProps();
 			void RemoveAllLocalEntities();
 
 			std::unique_ptr<BloodMarks> bloodMarks;

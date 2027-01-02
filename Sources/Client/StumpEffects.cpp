@@ -113,13 +113,14 @@ namespace spades {
 
 				Stump s{};
 				s.corpse = corpse.GetSerial();
+				s.owner = corpse.GetPlayerId();
 				s.part = static_cast<Corpse::BodyPart>(bit);
 				s.pos = corpse.GetStumpPosition(s.part);
 				s.angle = SampleRandomFloat() * kTwoPi;
 				stumps.push_back(s);
 			}
 
-			while (stumps.size() > kMaxStumps)
+			while (BSpadesPropMode() != kBSpadesPropUnlimited && stumps.size() > kMaxStumps)
 				stumps.pop_front();
 		}
 
@@ -147,9 +148,9 @@ namespace spades {
 			}
 		}
 
-		void StumpEffects::Burst(const Vector3& pos, Corpse::BodyPart part) {
+		void StumpEffects::Burst(const Vector3& pos, Corpse::BodyPart part, int owner) {
 			const bool leg = part == Corpse::PartLegRight || part == Corpse::PartLegLeft;
-			meat.Spawn(pos, (leg ? 6 : 4) + SampleRandomInt(0, 2));
+			meat.Spawn(pos, (leg ? 6 : 4) + SampleRandomInt(0, 2), owner);
 
 			if (!cg_particles)
 				return;
@@ -206,19 +207,22 @@ namespace spades {
 				return;
 			}
 			GameMap& map = *client.GetWorld()->GetMap();
-			const float poolLifeTime = BSpadesLifetime((float)cg_bsPoolLifetime);
-			meat.Update(dt, BSpadesLifetime((float)cg_bsGibLifetime));
+			const float poolLifeTime = BSpadesPropLifetime((float)cg_bsPoolLifetime);
+			meat.Update(dt, BSpadesPropLifetime((float)cg_bsGibLifetime));
 
 			// membros decepados também arrastam sangue
 			if ((int)cg_bsGoreLevel >= 2) {
 				for (const auto& c : corpses) {
-					c->ForEachSeveredLimb([this](const Vector3& cut, const Vector3&, Vector3& last,
+					if (c->IsFrozen())
+						continue;
+					const int owner = c->GetPlayerId();
+					c->ForEachSeveredLimb([this, owner](const Vector3& cut, const Vector3&, Vector3& last,
 					                             float& trail, float& blood) {
-						meat.Drag(cut, last, trail, blood, 0.045F);
+						meat.Drag(cut, last, trail, blood, 0.045F, owner);
 					});
-					c->ForCrawlTrail([this](const Vector3& pos, Vector3& last, float& trail,
+					c->ForCrawlTrail([this, owner](const Vector3& pos, Vector3& last, float& trail,
 					                        float& blood) {
-						meat.Drag(pos, last, trail, blood, 0.12F);
+						meat.Drag(pos, last, trail, blood, 0.12F, owner);
 					});
 				}
 			}
@@ -227,6 +231,10 @@ namespace spades {
 
 			for (auto it = stumps.begin(); it != stumps.end();) {
 				Stump& s = *it;
+				if (BSpadesFrozen(s.age)) { // a poça fica como está
+					++it;
+					continue;
+				}
 				s.age += dt;
 
 				// the body is gone once the player respawns; the pool stays
@@ -382,16 +390,18 @@ namespace spades {
 
 		void StumpEffects::Draw() {
 			DrawFootprints();
-			meat.Draw(BSpadesLifetime((float)cg_bsGibLifetime));
+			meat.Draw(BSpadesPropLifetime((float)cg_bsGibLifetime));
 
 			ModelRenderParam param;
 			param.customColor = MakeVector3(0.45F, 0.03F, 0.01F);
 			param.castShadow = false;
 			param.drawOutline = false;
 
-			const float poolLifeTime = BSpadesLifetime((float)cg_bsPoolLifetime);
+			const float poolLifeTime = BSpadesPropLifetime((float)cg_bsPoolLifetime);
 			for (const Stump& s : stumps) {
-				if (!s.hasPool)
+				if (!s.hasPool ||
+				    (s.poolPos - client.GetLastSceneDef().viewOrigin).GetSquaredLength2D() >
+				      FOG_DISTANCE_SQ)
 					continue;
 
 				const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);

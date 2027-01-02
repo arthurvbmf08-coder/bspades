@@ -24,6 +24,8 @@
 #include <vector>
 
 #include "Client.h"
+#include "BSpadesProfiles.h"
+#include "BSpadesSkins.h"
 
 #include <Core/ConcurrentDispatch.h>
 #include <Core/Settings.h>
@@ -484,6 +486,9 @@ namespace spades {
 					}
 				}
 
+				if (cameraMode == ClientCameraMode::FirstPersonLocal)
+					roll += lean.tilt * bslean::kRoll;
+
 				// Add roll / scale
 				{
 					Vector3 right = def.viewAxis[0];
@@ -563,7 +568,24 @@ namespace spades {
 			if (g.GetPosition().z > 63.0F)
 				return; // work-around for water refraction problem
 
-			Handle<IModel> model = renderer->RegisterModel("Models/Weapons/Grenade/Grenade.kv6");
+			// a mesma skin da mão de quem arremessou
+			const std::string vanilla = "Models/Weapons/Grenade/Grenade.kv6";
+			std::string path = vanilla;
+			int profile = -1, team = -1;
+			const int ownerId = g.GetOwnerId();
+			if (ownerId >= 0 && ownerId < static_cast<int>(world->GetNumPlayerSlots())) {
+				auto owner = world->GetPlayer(static_cast<unsigned int>(ownerId));
+				if (owner) {
+					team = owner.value().GetTeamId();
+					profile = BSpadesBaseProfile(team);
+					const std::string skin = BSpadesResolveAsset(profile, BSpadesGrenade, vanilla);
+					if (!skin.empty())
+						path = skin;
+				}
+			}
+			const bool skinned = path != vanilla;
+
+			Handle<IModel> model = renderer->RegisterModel(path.c_str());
 
 			// Move the grenade slightly so that it doesn't look like sinking in the ground.
 			// It lies on its side when resting, so lift it by the radius of the model.
@@ -577,6 +599,15 @@ namespace spades {
 			param.matrix = Matrix4::Translate(position);
 			param.matrix = param.matrix * g.GetOrientation().ToRotationMatrix();
 			param.matrix = param.matrix * Matrix4::Scale(scale);
+			if (skinned) {
+				Matrix4 tuning;
+				if (BSpadesModelTuning(path, tuning))
+					param.matrix = param.matrix * tuning;
+				// skins têm o pivô fora do meio; gira em torno do centro
+				param.matrix = param.matrix * Matrix4::Translate((box.min + box.max) * -0.5F);
+				if (BSpadesTintsBlack(profile))
+					param.customColor = ConvertColorRGB(world->GetTeamColor(team));
+			}
 			renderer->RenderModel(*model, param);
 		}
 

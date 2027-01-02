@@ -11,6 +11,7 @@
 
 #include <Core/Math.h>
 
+#include "BSpadesConfig.h"
 #include "IModel.h"
 
 namespace spades {
@@ -40,6 +41,7 @@ namespace spades {
 				bool pooled; // já parou uma vez e formou a poça
 				unsigned int id;
 				bool held; // carregado por um jogador
+				int owner; // de quem era o corpo
 			};
 
 			/** Uma mancha no chão, alongada na direção do arrasto. */
@@ -48,6 +50,7 @@ namespace spades {
 				float angle;
 				float length, width;
 				float age;
+				int owner;
 			};
 
 			Client& client;
@@ -72,17 +75,21 @@ namespace spades {
 				smears.clear();
 			}
 
-			void Spawn(const Vector3& pos, int count);
+			void Spawn(const Vector3& pos, int count, int owner);
+			void RemoveOwner(int owner);
 			template <class F> void ForEachChunk(F f) const {
-				for (const Chunk& c : chunks)
-					f(c.id, c.pos);
+				for (const Chunk& c : chunks) {
+					if (!BSpadesFrozen(c.age) || c.held)
+						f(c.id, c.pos);
+				}
 			}
 			bool Hold(unsigned int id, const Vector3& pos, const Vector3& vel, bool held);
 			/**
 			 * Rastro de algo solto que se arrasta em `pos`. `last`, `trail` e `blood`
 			 * são o estado de quem arrasta; `scale` controla a largura.
 			 */
-			void Drag(const Vector3& pos, Vector3& last, float& trail, float& blood, float scale);
+			void Drag(const Vector3& pos, Vector3& last, float& trail, float& blood, float scale,
+			          int owner);
 			void Update(float dt, float lifeTime);
 			void Draw(float lifeTime);
 		};

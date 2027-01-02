@@ -22,6 +22,7 @@
 #include <cstdlib>
 
 #include "Client.h"
+#include "BSpadesConfig.h"
 
 #include <Core/Settings.h>
 #include <Core/Strings.h>
@@ -405,7 +406,10 @@ namespace spades {
 				}
 			}
 
-			RemoveCorpseForPlayer(playerId);
+			if (BSpadesPropMode() == kBSpadesPropMaxPerformance)
+				RemovePropsOf(playerId);
+			else if (BSpadesPropMode() == kBSpadesPropTimer)
+				RemoveCorpseForPlayer(playerId);
 			ForgetHits(playerId);
 		}
 
@@ -439,7 +443,10 @@ namespace spades {
 
 			bool isArena = activeNet && activeNet->GetStatus() == NetClientStatusConnected &&
 			               activeNet->GetGameProperties()->isGameModeArena;
-			if (isArena || cg_corpseClearOnRespawn)
+			if (BSpadesPropMode() == kBSpadesPropMaxPerformance)
+				RemovePropsOf(p.GetId());
+			else if (BSpadesPropMode() == kBSpadesPropTimer &&
+			         (isArena || cg_corpseClearOnRespawn))
 				RemoveCorpseForPlayer(p.GetId());
 		}
 

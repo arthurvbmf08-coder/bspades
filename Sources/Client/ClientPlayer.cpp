@@ -748,6 +748,30 @@ namespace spades {
 			return parts;
 		}
 
+		namespace {
+			// Inclinado com Q/E, a arma vai para o lado da inclinação. A troca vale só
+			// dentro do escopo, então a preferência salva nunca é alterada.
+			class LeanHandedness {
+				std::string previous;
+				bool changed = false;
+
+			public:
+				LeanHandedness(Player& player, int leanSide) {
+					if (leanSide == 0 || !player.IsLocalPlayer() || !player.IsAlive())
+						return;
+					if ((float)cg_viewWeaponSide * leanSide > 0.0F)
+						return; // já está desse lado
+					previous = (std::string)cg_viewWeaponSide;
+					cg_viewWeaponSide = leanSide;
+					changed = true;
+				}
+				~LeanHandedness() {
+					if (changed)
+						cg_viewWeaponSide = previous;
+				}
+			};
+		} // namespace
+
 		void ClientPlayer::CreateSkins() {
 			const int weapon = WeaponIndex(player.GetWeaponType());
 			skinWeaponProfile = BSpadesWeaponProfile(weapon, player.GetTeamId());
@@ -833,6 +857,7 @@ namespace spades {
 		}
 
 		void ClientPlayer::Update(float dt) {
+			const LeanHandedness hand(player, client.GetLeanSide());
 			time += dt;
 			UpdateBlink(dt);
 
@@ -2103,6 +2128,7 @@ namespace spades {
 		}
 
 		void ClientPlayer::AddToScene() {
+			const LeanHandedness hand(player, client.GetLeanSide());
 			SPADES_MARK_FUNCTION();
 
 			Player& p = player;
@@ -2154,6 +2180,7 @@ namespace spades {
 		}
 
 		void ClientPlayer::Draw2D() {
+			const LeanHandedness hand(player, client.GetLeanSide());
 			if (!ShouldRenderInThirdPersonView() && player.IsAlive()) {
 				asIScriptObject* curSkin = GetCurrentSkin(true);
 
@@ -2357,6 +2384,7 @@ namespace spades {
 		}
 
 		void ClientPlayer::FiredWeapon() {
+			const LeanHandedness hand(player, client.GetLeanSide());
 			Player& p = player;
 
 			// continua de olhos abertos entre um tiro e outro
@@ -2403,6 +2431,7 @@ namespace spades {
 		}
 
 		void ClientPlayer::EjectedBrass() {
+			const LeanHandedness hand(player, client.GetLeanSide());
 			IRenderer& renderer = client.GetRenderer();
 			IAudioDevice& audioDevice = client.GetAudioDevice();
 			Player& p = player;

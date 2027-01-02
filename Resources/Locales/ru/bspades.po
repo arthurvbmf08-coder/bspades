@@ -3608,3 +3608,55 @@ msgstr "Свой: TEAM A"
 msgctxt "BSpades"
 msgid "Custom: TEAM B"
 msgstr "Свой: TEAM B"
+
+msgctxt "BSpades"
+msgid "View"
+msgstr "Вид"
+
+msgctxt "BSpades"
+msgid "Left-handed mode"
+msgstr "Режим левши"
+
+msgctxt "BSpades"
+msgid "OFF"
+msgstr "ВЫКЛ"
+
+msgctxt "BSpades"
+msgid "ON"
+msgstr "ВКЛ"
+
+msgctxt "Preferences"
+msgid "Lean Left"
+msgstr "Наклон влево"
+
+msgctxt "Preferences"
+msgid "Lean Right"
+msgstr "Наклон вправо"
+
+msgctxt "BSpades"
+msgid "Prop mode"
+msgstr "Режим предметов"
+
+msgctxt "BSpades"
+msgid "Timer"
+msgstr "Таймер"
+
+msgctxt "BSpades"
+msgid "Max Performance"
+msgstr "Макс. производительность"
+
+msgctxt "BSpades"
+msgid "Unlimited"
+msgstr "Без ограничений"
+
+msgctxt "BSpades"
+msgid "Timer: uses the times below. Max Performance: props last until their owner respawns. Unlimited: no limit; props freeze after 5 minutes."
+msgstr "Таймер: время задаётся ниже. Макс. производительность: предметы лежат до возрождения владельца. Без ограничений: лимита нет; через 5 минут предметы замирают."
+
+msgctxt "BSpades"
+msgid "Clean Corpses"
+msgstr "Убрать трупы"
+
+msgctxt "BSpades"
+msgid "CLEAN"
+msgstr "УБРАТЬ"

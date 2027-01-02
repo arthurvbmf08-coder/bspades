@@ -42,6 +42,8 @@ namespace spades {
 
 		void Client::ForEachProp(const std::function<void(const PropRef&, const Vector3&)>& f) {
 			for (const auto& c : corpses) {
+				if (c->IsFrozen())
+					continue;
 				const unsigned int serial = c->GetSerial();
 				c->ForEachGib([&](Corpse::BodyPart part, const Vector3& pos) {
 					f(PropRef{CarryKind::Limb, serial, static_cast<std::uint8_t>(part)}, pos);

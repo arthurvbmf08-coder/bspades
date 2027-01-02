@@ -92,6 +92,7 @@ namespace spades {
 			/** `BodyPart` bits of the parts that are no longer drawn. */
 			int missingParts;
 			float age = 0.0F;
+			bool frozen = false;
 			std::vector<Wound> wounds;
 			unsigned int serial;
 
@@ -184,7 +185,10 @@ namespace spades {
 			 */
 			void Update(float dt, float worldTime);
 
-			int GetPlayerId() { return playerId; }
+			int GetPlayerId() const { return playerId; }
+			/** Congelado: continua desenhado, sem física nem interação. */
+			void SetFrozen(bool f) { frozen = f; }
+			bool IsFrozen() const { return frozen; }
 
 			/**
 			 * Começa uma animação de morte. Chamar depois dos impulsos e do

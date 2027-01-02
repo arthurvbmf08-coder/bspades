@@ -13,6 +13,18 @@ namespace spades {
 			return std::min(std::max(seconds, kBSpadesMinLifetime), kBSpadesMaxLifetime);
 		}
 
+		// Modo dos props (`cg_bsPropMode`).
+		enum { kBSpadesPropTimer = 0, kBSpadesPropMaxPerformance, kBSpadesPropUnlimited };
+		constexpr float kBSpadesFreezeAge = 300.0F; // no ilimitado, props congelam aqui
+
+		int BSpadesPropMode();
+		/** Tempo de vida a usar: o do slider no modo Timer, sem fim nos outros. */
+		float BSpadesPropLifetime(float seconds);
+		/** Verdadeiro se um prop com essa idade deve estar congelado. */
+		inline bool BSpadesFrozen(float age) {
+			return BSpadesPropMode() == kBSpadesPropUnlimited && age >= kBSpadesFreezeAge;
+		}
+
 		// Cada time tem os seus perfis P1..P10. P1 é o padrão que vem com o client
 		// (Default A / Default B); P2..P10 são os espaços do jogador.
 		constexpr int kBSpadesProfiles = 10;

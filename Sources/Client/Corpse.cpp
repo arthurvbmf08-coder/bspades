@@ -1034,7 +1034,7 @@ namespace spades {
 		void Corpse::Update(float dt, float worldTime) {
 			SPADES_MARK_FUNCTION();
 
-			if (!(dt > 0.0F))
+			if (!(dt > 0.0F) || frozen)
 				return;
 
 			age += dt;

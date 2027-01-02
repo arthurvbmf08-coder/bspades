@@ -4998,3 +4998,55 @@ msgstr "Personalizado: TEAM A"
 msgctxt "BSpades"
 msgid "Custom: TEAM B"
 msgstr "Personalizado: TEAM B"
+
+msgctxt "BSpades"
+msgid "View"
+msgstr "Vista"
+
+msgctxt "BSpades"
+msgid "Left-handed mode"
+msgstr "Modo zurdo"
+
+msgctxt "BSpades"
+msgid "OFF"
+msgstr "NO"
+
+msgctxt "BSpades"
+msgid "ON"
+msgstr "SÍ"
+
+msgctxt "Preferences"
+msgid "Lean Left"
+msgstr "Inclinarse a la izquierda"
+
+msgctxt "Preferences"
+msgid "Lean Right"
+msgstr "Inclinarse a la derecha"
+
+msgctxt "BSpades"
+msgid "Prop mode"
+msgstr "Modo de objetos"
+
+msgctxt "BSpades"
+msgid "Timer"
+msgstr "Temporizador"
+
+msgctxt "BSpades"
+msgid "Max Performance"
+msgstr "Máximo rendimiento"
+
+msgctxt "BSpades"
+msgid "Unlimited"
+msgstr "Ilimitado"
+
+msgctxt "BSpades"
+msgid "Timer: uses the times below. Max Performance: props last until their owner respawns. Unlimited: no limit; props freeze after 5 minutes."
+msgstr "Temporizador: usa los tiempos de abajo. Máximo rendimiento: los objetos duran hasta que su dueño reaparece. Ilimitado: sin límite; los objetos se congelan a los 5 minutos."
+
+msgctxt "BSpades"
+msgid "Clean Corpses"
+msgstr "Limpiar cadáveres"
+
+msgctxt "BSpades"
+msgid "CLEAN"
+msgstr "LIMPIAR"
