@@ -64,7 +64,7 @@ namespace spades {
 			void Kick(Chunk&);
 			void Move(Chunk&, GameMap&, float dt);
 			void Settle(Chunk&, GameMap&);
-			void DrawBlood(const Vector3& pos, float angle, float length, float width);
+			void DrawBlood(const Vector3& pos, float angle, float length, float width, float opacity);
 
 		public:
 			/** `poolModel` é o disco de sangue das poças, com `poolResolution` voxels. */

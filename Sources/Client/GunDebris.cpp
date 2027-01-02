@@ -37,7 +37,7 @@ namespace spades {
 		static const float kGravity = 32.0F;
 		static const float kBuriedProbeHeight = 0.01F; // height above the lowest point used to test for burial
 		static const float kBounceCorrection = 0.5F; // fraction of the side alignment applied per ground bounce
-		static const float kShrinkSpeed = 3.0F;
+		static const float kFadeSpeed = 3.0F;
 		static const float kSettleRate = 8.0F;
 		static const float kTouchRadius = 0.9F; // horizontal distance at which a player touches an item
 		static const float kKickSpeed = 2.5F;
@@ -378,23 +378,17 @@ namespace spades {
 		}
 
 		void GunDebris::Render3D() {
-			// shrink during the last moments of the lifetime
-			const float shrink = resting ? Clamp(time * kShrinkSpeed, 0.0F, 1.0F) : 1.0F;
-
-			// shrink around the center of the model instead of its origin
-			const Vector3 center = (box.min + box.max) * 0.5F;
-
-			// lower the model so the bottom stays on the ground while it shrinks
-			const float halfThick = (box.max.x - box.min.x) * 0.5F * params.scale;
-			const float drop = halfThick * (1.0F - shrink);
+			// short fade out during the last moments of the lifetime
+			const float fade = resting ? Clamp(time * kFadeSpeed, 0.0F, 1.0F) : 1.0F;
 
 			ModelRenderParam param;
 			if (params.useCustomColor)
 				param.customColor = params.customColor;
-			param.matrix = Matrix4::Translate(0.0F, 0.0F, drop)
-				* matrix
-				* Matrix4::Translate(center * (params.scale * (1.0F - shrink)))
-				* Matrix4::Scale(params.scale * shrink);
+			param.matrix = matrix * Matrix4::Scale(params.scale);
+			if (fade < 1.0F) {
+				param.ghost = true;
+				param.opacity = fade;
+			}
 			if (parts.empty()) {
 				renderer.RenderModel(*model, param);
 				return;

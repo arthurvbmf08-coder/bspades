@@ -41,6 +41,14 @@ DEFINE_SPADES_SETTING(s_maxPolyphonics, "96");
 DEFINE_SPADES_SETTING(s_eax, "1");
 DEFINE_SPADES_SETTING(s_alPreciseErrorCheck, "1");
 DEFINE_SPADES_SETTING(s_openalDevice, "");
+DEFINE_SPADES_SETTING(s_outputMode, "0");
+DEFINE_SPADES_SETTING(s_hrtf, "0");
+DEFINE_SPADES_SETTING(s_swapStereo, "0");
+DEFINE_SPADES_SETTING(s_volumeWeapons, "1");
+DEFINE_SPADES_SETTING(s_volumeExplosions, "1");
+DEFINE_SPADES_SETTING(s_volumeEvents, "1");
+DEFINE_SPADES_SETTING(s_volumePlayers, "1");
+DEFINE_SPADES_SETTING(s_volumeMisc, "1");
 
 // lm: seems to be missing for me..
 #ifndef ALC_ALL_DEVICES_SPECIFIER
@@ -106,6 +114,16 @@ namespace spades {
 
 		public:
 			ALuint GetHandle() { return handle; }
+			int category = 4;
+			client::AudioParam Scaled(client::AudioParam p) const {
+				float g = category == 0 ? (float)s_volumeWeapons
+				          : category == 1 ? (float)s_volumeExplosions
+				          : category == 2 ? (float)s_volumeEvents
+				          : category == 3 ? (float)s_volumePlayers
+				                          : (float)s_volumeMisc;
+				p.volume *= std::max(0.0F, std::min(g, 1.0F));
+				return p;
+			}
 			ALAudioChunk(IAudioStream* audioStream) {
 				SPADES_MARK_FUNCTION();
 
@@ -518,6 +536,11 @@ namespace spades {
 					dev = NULL;
 				SPLog("OpenAL opening device: %s", dev ? dev : "default");
 				alDevice = al::qalcOpenDevice(dev);
+				if (!alDevice && dev) {
+					SPLog("Saved audio device unavailable, using default");
+					dev = NULL;
+					alDevice = al::qalcOpenDevice(NULL);
+				}
 
 				if (UNLIKELY(!alDevice)) {
 					SPLog("Failed to open device: %s", dev ? dev : "default");
@@ -538,7 +561,23 @@ namespace spades {
 						SPLog("	 %s", strs[i].c_str());
 				}
 
-				alContext = al::qalcCreateContext(alDevice, NULL);
+				// OpenAL Soft attributes (ALC_SOFT_output_mode, ALC_SOFT_HRTF);
+				// other implementations ignore or reject them, hence the retry
+				std::vector<ALCint> attrs;
+				const int modes[] = {0, 0x1501, 0x19AE, 0x1500, 0x1504, 0x1506};
+				const int mode = (int)s_outputMode;
+				if (mode > 0 && mode < 6) {
+					attrs.push_back(0x19AC);
+					attrs.push_back(modes[mode]);
+				}
+				if ((int)s_hrtf != 0) {
+					attrs.push_back(0x1992);
+					attrs.push_back((int)s_hrtf == 1 ? 1 : 0);
+				}
+				attrs.push_back(0);
+				alContext = al::qalcCreateContext(alDevice, attrs.data());
+				if (!alContext)
+					alContext = al::qalcCreateContext(alDevice, NULL);
 				if (UNLIKELY(!alContext)) {
 					al::qalcCloseDevice(alDevice);
 					SPRaise("Failed to create OpenAL context.");
@@ -657,7 +696,7 @@ namespace spades {
 					return;
 
 				src->stereo = chunk->GetFormat() == AL_FORMAT_STEREO16;
-				src->SetParam(param);
+				src->SetParam(chunk->Scaled(param));
 				src->Set3D(origin);
 				src->UpdateObstruction();
 				src->PlayBufferOneShot(chunk->GetHandle());
@@ -671,7 +710,7 @@ namespace spades {
 					return;
 
 				src->stereo = chunk->GetFormat() == AL_FORMAT_STEREO16;
-				src->SetParam(param);
+				src->SetParam(chunk->Scaled(param));
 				src->Set3D(origin, true);
 				src->UpdateObstruction();
 				src->PlayBufferOneShot(chunk->GetHandle());
@@ -684,7 +723,7 @@ namespace spades {
 					return;
 
 				src->stereo = chunk->GetFormat() == AL_FORMAT_STEREO16;
-				src->SetParam(param);
+				src->SetParam(chunk->Scaled(param));
 				src->Set2D();
 				src->UpdateObstruction();
 				src->PlayBufferOneShot(chunk->GetHandle());
@@ -695,7 +734,9 @@ namespace spades {
 
 				float pos[] = {eye.x, eye.y, eye.z};
 				float vel[] = {0, 0, 0};
-				float orient[] = {front.x, front.y, front.z, up.x, up.y, up.z};
+				// inverting "up" mirrors the listener's right side, swapping L/R
+				const float s = (int)s_swapStereo ? -1.0F : 1.0F;
+				float orient[] = {front.x, front.y, front.z, up.x * s, up.y * s, up.z * s};
 
 				al::qalListenerfv(AL_POSITION, pos);
 				ALCheckError();
@@ -857,6 +898,12 @@ namespace spades {
 			try {
 				ALAudioChunk* ch = new ALAudioChunk(as);
 				delete as;
+				const std::string n = name;
+				auto has = [&n](const char* k) { return n.find(k) != std::string::npos; };
+				ch->category = has("Explode") ? 1
+				               : (has("Feedback/") || has("Restock")) ? 2
+				               : has("Weapons/") ? 0
+				               : has("Player/") ? 3 : 4;
 				return ch;
 			} catch (...) {
 				delete as;

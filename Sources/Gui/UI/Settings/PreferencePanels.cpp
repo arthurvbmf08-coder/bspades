@@ -18,6 +18,7 @@
 
  */
 
+#include <Audio/ALDevice.h>
 #include "PreferenceView.h"
 #include <Client/BSpadesProfiles.h>
 #include <Core/Math.h>
@@ -269,6 +270,28 @@ namespace spades {
 			l.AddToggleField(_Tr("Preferences", "Show Alerts"), "cg_alerts");
 			l.AddToggleField(_Tr("Preferences", "Show Server Alerts"), "cg_serverAlert");
 			l.AddVolumeSlider(_Tr("Preferences", "Alert Sounds"), "cg_alertSounds");
+
+			l.AddHeading("Volumes por tipo");
+			l.AddVolumeSlider("Armas", "s_volumeWeapons");
+			l.AddVolumeSlider("Explosões", "s_volumeExplosions");
+			l.AddVolumeSlider("Eventos (tenda, vitória, captura)", "s_volumeEvents");
+			l.AddVolumeSlider("Jogadores (passos, morte)", "s_volumePlayers");
+			l.AddVolumeSlider("Interface e outros", "s_volumeMisc");
+
+			l.AddHeading("Saída de áudio (reinicie o jogo)");
+			std::vector<std::string> devNames{"Padrão do sistema"}, devValues{""};
+			if (audio::ALDevice::TryLoad()) {
+				for (const std::string& d : audio::ALDevice::DeviceList()) {
+					devNames.push_back(d);
+					devValues.push_back(d);
+				}
+			}
+			l.AddChoiceStringField("Dispositivo", "s_openalDevice", devNames, devValues);
+			l.AddChoiceField("Modo de saída", "s_outputMode",
+			                 {"Auto", "Estéreo", "TV", "Mono", "5.1", "7.1"}, {0, 1, 2, 3, 4, 5});
+			l.AddChoiceField("Áudio 3D (HRTF, fones)", "s_hrtf", {"Auto", "Ligado", "Desligado"},
+			                 {0, 1, 2});
+			l.AddToggleField("Inverter esquerda/direita", "s_swapStereo");
 			l.AddToggleField(_Tr("Preferences", "Hit Log"), "cg_hitLog");
 			l.AddHelp(_Tr("Preferences",
 				"Logs each of your hits with the target name, distance, and body "
@@ -559,6 +582,19 @@ namespace spades {
 			                 NumberFormatter(1, ""));
 			l.AddSliderField(_Tr("Preferences", "Exposure"), "r_exposureValue", -18, 18, 0.1F,
 			                 NumberFormatter(1, "EV"));
+
+			l.AddHeading("Qualidade (reinicie o jogo)");
+			l.AddChoiceField("Água", "r_water", {"Baixa", "Média", "Alta", "Máxima"}, {0, 1, 2, 3});
+			l.AddChoiceField("Partículas suaves", "r_softParticles", {"Não", "Sim", "Máximo"}, {0, 1, 2});
+			l.AddChoiceField("Sombra na névoa", "r_fogShadow", {"Não", "Sim", "Máximo"}, {0, 1, 2});
+			l.AddToggleField("HDR", "r_hdr");
+			l.AddToggleField("Bloom", "r_bloom");
+			l.AddToggleField("Oclusão de ambiente (SSAO)", "r_ssao");
+			l.AddToggleField("Iluminação física", "r_physicalLighting");
+			l.AddToggleField("Iluminação global", "r_radiosity");
+			l.AddToggleField("Sombras de modelos", "r_modelShadows");
+			l.AddToggleField("Anti-aliasing temporal", "r_temporalAA");
+			l.AddToggleField("VSync", "r_vsync");
 
 			l.AddHeading(_Tr("Preferences", "Software Renderer"));
 			l.AddSliderField(_Tr("Preferences", "Thread Count"), "r_swNumThreads", 1, 16, 1,

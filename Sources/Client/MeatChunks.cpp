@@ -32,7 +32,7 @@ namespace spades {
 			constexpr float kSmearSpacing = 0.12F; // blocos entre manchas
 			constexpr float kTrailLength = 7.0F;   // blocos de rastro que um pedaço consegue deixar
 			constexpr float kPoolGrowTime = 2.5F;  // s
-			constexpr float kFadeTime = 3.0F;      // s
+			constexpr float kFadeTime = 0.5F;      // s
 			constexpr std::size_t kMaxChunks = 96;
 			constexpr std::size_t kMaxSmears = 640;
 			constexpr int kVariants = 4;
@@ -358,7 +358,7 @@ namespace spades {
 			}
 		}
 
-		void MeatChunks::DrawBlood(const Vector3& pos, float angle, float length, float width) {
+		void MeatChunks::DrawBlood(const Vector3& pos, float angle, float length, float width, float opacity) {
 			ModelRenderParam param;
 			param.customColor = MakeVector3(0.45F, 0.03F, 0.01F);
 			param.castShadow = false;
@@ -371,6 +371,10 @@ namespace spades {
 				* Matrix4::Scale(length / poolResolution, width / poolResolution, 1.0F / 64.0F)
 				* Matrix4::Rotate(MakeVector3(1, 0, 0), -kHalfPi)
 				* Matrix4::Translate(0.0F, -0.2F, 0.0F);
+			if (opacity < 1.0F) {
+				param.ghost = true;
+				param.opacity = opacity;
+			}
 			client.GetRenderer().RenderModel(*poolModel, param);
 		}
 
@@ -385,7 +389,7 @@ namespace spades {
 
 			for (const Smear& s : smears) {
 				if (visible(s.pos))
-					DrawBlood(s.pos, s.angle, s.length * fade(s.age), s.width * fade(s.age));
+					DrawBlood(s.pos, s.angle, s.length, s.width, fade(s.age));
 			}
 
 			for (const Chunk& c : chunks) {
@@ -394,15 +398,19 @@ namespace spades {
 
 				if (c.poolRadius > 0.0F) {
 					const float grow = Clamp(c.poolAge / kPoolGrowTime, 0.0F, 1.0F);
-					const float size = c.poolRadius * 2.0F * (0.35F + 0.65F * sqrtf(grow)) * fade(c.age);
-					DrawBlood(c.poolPos, c.yaw, size, size);
+					const float size = c.poolRadius * 2.0F * (0.35F + 0.65F * sqrtf(grow)) ;
+					DrawBlood(c.poolPos, c.yaw, size, size, fade(c.age));
 				}
 
 				ModelRenderParam param;
 				param.matrix = Matrix4::Translate(c.pos)
 					* Matrix4::Rotate(MakeVector3(0, 0, 1), c.yaw)
 					* Matrix4::Rotate(MakeVector3(1, 0, 0), c.tumble)
-					* Matrix4::Scale(c.scale * fade(c.age));
+					* Matrix4::Scale(c.scale);
+				if (fade(c.age) < 1.0F) {
+					param.ghost = true;
+					param.opacity = fade(c.age);
+				}
 				client.GetRenderer().RenderModel(*models[c.variant], param);
 			}
 		}

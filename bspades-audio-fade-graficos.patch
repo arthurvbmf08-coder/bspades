@@ -1,0 +1,307 @@
+diff --git a/Sources/Audio/ALDevice.cpp b/Sources/Audio/ALDevice.cpp
+index 2f9401b8..fe8616ac 100644
+--- a/Sources/Audio/ALDevice.cpp
++++ b/Sources/Audio/ALDevice.cpp
+@@ -41,6 +41,14 @@ DEFINE_SPADES_SETTING(s_maxPolyphonics, "96");
+ DEFINE_SPADES_SETTING(s_eax, "1");
+ DEFINE_SPADES_SETTING(s_alPreciseErrorCheck, "1");
+ DEFINE_SPADES_SETTING(s_openalDevice, "");
++DEFINE_SPADES_SETTING(s_outputMode, "0");
++DEFINE_SPADES_SETTING(s_hrtf, "0");
++DEFINE_SPADES_SETTING(s_swapStereo, "0");
++DEFINE_SPADES_SETTING(s_volumeWeapons, "1");
++DEFINE_SPADES_SETTING(s_volumeExplosions, "1");
++DEFINE_SPADES_SETTING(s_volumeEvents, "1");
++DEFINE_SPADES_SETTING(s_volumePlayers, "1");
++DEFINE_SPADES_SETTING(s_volumeMisc, "1");
+ 
+ // lm: seems to be missing for me..
+ #ifndef ALC_ALL_DEVICES_SPECIFIER
+@@ -106,6 +114,16 @@ namespace spades {
+ 
+ 		public:
+ 			ALuint GetHandle() { return handle; }
++			int category = 4;
++			client::AudioParam Scaled(client::AudioParam p) const {
++				float g = category == 0 ? (float)s_volumeWeapons
++				          : category == 1 ? (float)s_volumeExplosions
++				          : category == 2 ? (float)s_volumeEvents
++				          : category == 3 ? (float)s_volumePlayers
++				                          : (float)s_volumeMisc;
++				p.volume *= std::max(0.0F, std::min(g, 1.0F));
++				return p;
++			}
+ 			ALAudioChunk(IAudioStream* audioStream) {
+ 				SPADES_MARK_FUNCTION();
+ 
+@@ -518,6 +536,11 @@ namespace spades {
+ 					dev = NULL;
+ 				SPLog("OpenAL opening device: %s", dev ? dev : "default");
+ 				alDevice = al::qalcOpenDevice(dev);
++				if (!alDevice && dev) {
++					SPLog("Saved audio device unavailable, using default");
++					dev = NULL;
++					alDevice = al::qalcOpenDevice(NULL);
++				}
+ 
+ 				if (UNLIKELY(!alDevice)) {
+ 					SPLog("Failed to open device: %s", dev ? dev : "default");
+@@ -538,7 +561,23 @@ namespace spades {
+ 						SPLog("	 %s", strs[i].c_str());
+ 				}
+ 
+-				alContext = al::qalcCreateContext(alDevice, NULL);
++				// OpenAL Soft attributes (ALC_SOFT_output_mode, ALC_SOFT_HRTF);
++				// other implementations ignore or reject them, hence the retry
++				std::vector<ALCint> attrs;
++				const int modes[] = {0, 0x1501, 0x19AE, 0x1500, 0x1504, 0x1506};
++				const int mode = (int)s_outputMode;
++				if (mode > 0 && mode < 6) {
++					attrs.push_back(0x19AC);
++					attrs.push_back(modes[mode]);
++				}
++				if ((int)s_hrtf != 0) {
++					attrs.push_back(0x1992);
++					attrs.push_back((int)s_hrtf == 1 ? 1 : 0);
++				}
++				attrs.push_back(0);
++				alContext = al::qalcCreateContext(alDevice, attrs.data());
++				if (!alContext)
++					alContext = al::qalcCreateContext(alDevice, NULL);
+ 				if (UNLIKELY(!alContext)) {
+ 					al::qalcCloseDevice(alDevice);
+ 					SPRaise("Failed to create OpenAL context.");
+@@ -657,7 +696,7 @@ namespace spades {
+ 					return;
+ 
+ 				src->stereo = chunk->GetFormat() == AL_FORMAT_STEREO16;
+-				src->SetParam(param);
++				src->SetParam(chunk->Scaled(param));
+ 				src->Set3D(origin);
+ 				src->UpdateObstruction();
+ 				src->PlayBufferOneShot(chunk->GetHandle());
+@@ -671,7 +710,7 @@ namespace spades {
+ 					return;
+ 
+ 				src->stereo = chunk->GetFormat() == AL_FORMAT_STEREO16;
+-				src->SetParam(param);
++				src->SetParam(chunk->Scaled(param));
+ 				src->Set3D(origin, true);
+ 				src->UpdateObstruction();
+ 				src->PlayBufferOneShot(chunk->GetHandle());
+@@ -684,7 +723,7 @@ namespace spades {
+ 					return;
+ 
+ 				src->stereo = chunk->GetFormat() == AL_FORMAT_STEREO16;
+-				src->SetParam(param);
++				src->SetParam(chunk->Scaled(param));
+ 				src->Set2D();
+ 				src->UpdateObstruction();
+ 				src->PlayBufferOneShot(chunk->GetHandle());
+@@ -695,7 +734,9 @@ namespace spades {
+ 
+ 				float pos[] = {eye.x, eye.y, eye.z};
+ 				float vel[] = {0, 0, 0};
+-				float orient[] = {front.x, front.y, front.z, up.x, up.y, up.z};
++				// inverting "up" mirrors the listener's right side, swapping L/R
++				const float s = (int)s_swapStereo ? -1.0F : 1.0F;
++				float orient[] = {front.x, front.y, front.z, up.x * s, up.y * s, up.z * s};
+ 
+ 				al::qalListenerfv(AL_POSITION, pos);
+ 				ALCheckError();
+@@ -857,6 +898,12 @@ namespace spades {
+ 			try {
+ 				ALAudioChunk* ch = new ALAudioChunk(as);
+ 				delete as;
++				const std::string n = name;
++				auto has = [&n](const char* k) { return n.find(k) != std::string::npos; };
++				ch->category = has("Explode") ? 1
++				               : (has("Feedback/") || has("Restock")) ? 2
++				               : has("Weapons/") ? 0
++				               : has("Player/") ? 3 : 4;
+ 				return ch;
+ 			} catch (...) {
+ 				delete as;
+diff --git a/Sources/Client/GunDebris.cpp b/Sources/Client/GunDebris.cpp
+index ddddbc7c..f62efa12 100644
+--- a/Sources/Client/GunDebris.cpp
++++ b/Sources/Client/GunDebris.cpp
+@@ -37,7 +37,7 @@ namespace spades {
+ 		static const float kGravity = 32.0F;
+ 		static const float kBuriedProbeHeight = 0.01F; // height above the lowest point used to test for burial
+ 		static const float kBounceCorrection = 0.5F; // fraction of the side alignment applied per ground bounce
+-		static const float kShrinkSpeed = 3.0F;
++		static const float kFadeSpeed = 3.0F;
+ 		static const float kSettleRate = 8.0F;
+ 		static const float kTouchRadius = 0.9F; // horizontal distance at which a player touches an item
+ 		static const float kKickSpeed = 2.5F;
+@@ -378,23 +378,17 @@ namespace spades {
+ 		}
+ 
+ 		void GunDebris::Render3D() {
+-			// shrink during the last moments of the lifetime
+-			const float shrink = resting ? Clamp(time * kShrinkSpeed, 0.0F, 1.0F) : 1.0F;
+-
+-			// shrink around the center of the model instead of its origin
+-			const Vector3 center = (box.min + box.max) * 0.5F;
+-
+-			// lower the model so the bottom stays on the ground while it shrinks
+-			const float halfThick = (box.max.x - box.min.x) * 0.5F * params.scale;
+-			const float drop = halfThick * (1.0F - shrink);
++			// short fade out during the last moments of the lifetime
++			const float fade = resting ? Clamp(time * kFadeSpeed, 0.0F, 1.0F) : 1.0F;
+ 
+ 			ModelRenderParam param;
+ 			if (params.useCustomColor)
+ 				param.customColor = params.customColor;
+-			param.matrix = Matrix4::Translate(0.0F, 0.0F, drop)
+-				* matrix
+-				* Matrix4::Translate(center * (params.scale * (1.0F - shrink)))
+-				* Matrix4::Scale(params.scale * shrink);
++			param.matrix = matrix * Matrix4::Scale(params.scale);
++			if (fade < 1.0F) {
++				param.ghost = true;
++				param.opacity = fade;
++			}
+ 			if (parts.empty()) {
+ 				renderer.RenderModel(*model, param);
+ 				return;
+diff --git a/Sources/Client/MeatChunks.cpp b/Sources/Client/MeatChunks.cpp
+index b2b39d8e..6cf2a1f3 100644
+--- a/Sources/Client/MeatChunks.cpp
++++ b/Sources/Client/MeatChunks.cpp
+@@ -32,7 +32,7 @@ namespace spades {
+ 			constexpr float kSmearSpacing = 0.12F; // blocos entre manchas
+ 			constexpr float kTrailLength = 7.0F;   // blocos de rastro que um pedaço consegue deixar
+ 			constexpr float kPoolGrowTime = 2.5F;  // s
+-			constexpr float kFadeTime = 3.0F;      // s
++			constexpr float kFadeTime = 0.5F;      // s
+ 			constexpr std::size_t kMaxChunks = 96;
+ 			constexpr std::size_t kMaxSmears = 640;
+ 			constexpr int kVariants = 4;
+@@ -358,7 +358,7 @@ namespace spades {
+ 			}
+ 		}
+ 
+-		void MeatChunks::DrawBlood(const Vector3& pos, float angle, float length, float width) {
++		void MeatChunks::DrawBlood(const Vector3& pos, float angle, float length, float width, float opacity) {
+ 			ModelRenderParam param;
+ 			param.customColor = MakeVector3(0.45F, 0.03F, 0.01F);
+ 			param.castShadow = false;
+@@ -371,6 +371,10 @@ namespace spades {
+ 				* Matrix4::Scale(length / poolResolution, width / poolResolution, 1.0F / 64.0F)
+ 				* Matrix4::Rotate(MakeVector3(1, 0, 0), -kHalfPi)
+ 				* Matrix4::Translate(0.0F, -0.2F, 0.0F);
++			if (opacity < 1.0F) {
++				param.ghost = true;
++				param.opacity = opacity;
++			}
+ 			client.GetRenderer().RenderModel(*poolModel, param);
+ 		}
+ 
+@@ -385,7 +389,7 @@ namespace spades {
+ 
+ 			for (const Smear& s : smears) {
+ 				if (visible(s.pos))
+-					DrawBlood(s.pos, s.angle, s.length * fade(s.age), s.width * fade(s.age));
++					DrawBlood(s.pos, s.angle, s.length, s.width, fade(s.age));
+ 			}
+ 
+ 			for (const Chunk& c : chunks) {
+@@ -394,15 +398,19 @@ namespace spades {
+ 
+ 				if (c.poolRadius > 0.0F) {
+ 					const float grow = Clamp(c.poolAge / kPoolGrowTime, 0.0F, 1.0F);
+-					const float size = c.poolRadius * 2.0F * (0.35F + 0.65F * sqrtf(grow)) * fade(c.age);
+-					DrawBlood(c.poolPos, c.yaw, size, size);
++					const float size = c.poolRadius * 2.0F * (0.35F + 0.65F * sqrtf(grow)) ;
++					DrawBlood(c.poolPos, c.yaw, size, size, fade(c.age));
+ 				}
+ 
+ 				ModelRenderParam param;
+ 				param.matrix = Matrix4::Translate(c.pos)
+ 					* Matrix4::Rotate(MakeVector3(0, 0, 1), c.yaw)
+ 					* Matrix4::Rotate(MakeVector3(1, 0, 0), c.tumble)
+-					* Matrix4::Scale(c.scale * fade(c.age));
++					* Matrix4::Scale(c.scale);
++				if (fade(c.age) < 1.0F) {
++					param.ghost = true;
++					param.opacity = fade(c.age);
++				}
+ 				client.GetRenderer().RenderModel(*models[c.variant], param);
+ 			}
+ 		}
+diff --git a/Sources/Client/MeatChunks.h b/Sources/Client/MeatChunks.h
+index 40929c7f..5771a067 100644
+--- a/Sources/Client/MeatChunks.h
++++ b/Sources/Client/MeatChunks.h
+@@ -64,7 +64,7 @@ namespace spades {
+ 			void Kick(Chunk&);
+ 			void Move(Chunk&, GameMap&, float dt);
+ 			void Settle(Chunk&, GameMap&);
+-			void DrawBlood(const Vector3& pos, float angle, float length, float width);
++			void DrawBlood(const Vector3& pos, float angle, float length, float width, float opacity);
+ 
+ 		public:
+ 			/** `poolModel` é o disco de sangue das poças, com `poolResolution` voxels. */
+diff --git a/Sources/Gui/UI/Settings/PreferencePanels.cpp b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+index a420fcf6..57f2386b 100644
+--- a/Sources/Gui/UI/Settings/PreferencePanels.cpp
++++ b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+@@ -18,6 +18,7 @@
+ 
+  */
+ 
++#include <Audio/ALDevice.h>
+ #include "PreferenceView.h"
+ #include <Client/BSpadesProfiles.h>
+ #include <Core/Math.h>
+@@ -269,6 +270,28 @@ namespace spades {
+ 			l.AddToggleField(_Tr("Preferences", "Show Alerts"), "cg_alerts");
+ 			l.AddToggleField(_Tr("Preferences", "Show Server Alerts"), "cg_serverAlert");
+ 			l.AddVolumeSlider(_Tr("Preferences", "Alert Sounds"), "cg_alertSounds");
++
++			l.AddHeading("Volumes por tipo");
++			l.AddVolumeSlider("Armas", "s_volumeWeapons");
++			l.AddVolumeSlider("Explosões", "s_volumeExplosions");
++			l.AddVolumeSlider("Eventos (tenda, vitória, captura)", "s_volumeEvents");
++			l.AddVolumeSlider("Jogadores (passos, morte)", "s_volumePlayers");
++			l.AddVolumeSlider("Interface e outros", "s_volumeMisc");
++
++			l.AddHeading("Saída de áudio (reinicie o jogo)");
++			std::vector<std::string> devNames{"Padrão do sistema"}, devValues{""};
++			if (audio::ALDevice::TryLoad()) {
++				for (const std::string& d : audio::ALDevice::DeviceList()) {
++					devNames.push_back(d);
++					devValues.push_back(d);
++				}
++			}
++			l.AddChoiceStringField("Dispositivo", "s_openalDevice", devNames, devValues);
++			l.AddChoiceField("Modo de saída", "s_outputMode",
++			                 {"Auto", "Estéreo", "TV", "Mono", "5.1", "7.1"}, {0, 1, 2, 3, 4, 5});
++			l.AddChoiceField("Áudio 3D (HRTF, fones)", "s_hrtf", {"Auto", "Ligado", "Desligado"},
++			                 {0, 1, 2});
++			l.AddToggleField("Inverter esquerda/direita", "s_swapStereo");
+ 			l.AddToggleField(_Tr("Preferences", "Hit Log"), "cg_hitLog");
+ 			l.AddHelp(_Tr("Preferences",
+ 				"Logs each of your hits with the target name, distance, and body "
+@@ -560,6 +583,19 @@ namespace spades {
+ 			l.AddSliderField(_Tr("Preferences", "Exposure"), "r_exposureValue", -18, 18, 0.1F,
+ 			                 NumberFormatter(1, "EV"));
+ 
++			l.AddHeading("Qualidade (reinicie o jogo)");
++			l.AddChoiceField("Água", "r_water", {"Baixa", "Média", "Alta", "Máxima"}, {0, 1, 2, 3});
++			l.AddChoiceField("Partículas suaves", "r_softParticles", {"Não", "Sim", "Máximo"}, {0, 1, 2});
++			l.AddChoiceField("Sombra na névoa", "r_fogShadow", {"Não", "Sim", "Máximo"}, {0, 1, 2});
++			l.AddToggleField("HDR", "r_hdr");
++			l.AddToggleField("Bloom", "r_bloom");
++			l.AddToggleField("Oclusão de ambiente (SSAO)", "r_ssao");
++			l.AddToggleField("Iluminação física", "r_physicalLighting");
++			l.AddToggleField("Iluminação global", "r_radiosity");
++			l.AddToggleField("Sombras de modelos", "r_modelShadows");
++			l.AddToggleField("Anti-aliasing temporal", "r_temporalAA");
++			l.AddToggleField("VSync", "r_vsync");
++
+ 			l.AddHeading(_Tr("Preferences", "Software Renderer"));
+ 			l.AddSliderField(_Tr("Preferences", "Thread Count"), "r_swNumThreads", 1, 16, 1,
+ 			                 NumberFormatter(0, _Tr("Preferences", " Threads")));
