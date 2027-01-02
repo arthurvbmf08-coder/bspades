@@ -45,6 +45,7 @@
 #include "Player.h"
 #include "Weapon.h"
 #include "World.h"
+#include "ThirdPersonWeaponTune.h"
 #include "NetClient.h"
 #include <Core/Bitmap.h>
 #include <Core/Settings.h>
@@ -2069,9 +2070,23 @@ namespace spades {
 			}
 
 			// Tool
+			Matrix4 toolMatrix = arms;
+			if (currentTool == Player::ToolWeapon) {
+				const WeaponTune original = {1.0F, 0.0F, 0.0F, 0.0F};
+				const WeaponTune& tune =
+				  skinWeaponProfile >= 0 && skinWeaponProfile < 20
+				    ? kWeaponTune[skinWeaponProfile][WeaponIndex(p.GetWeaponType())]
+				    : original;
+				// aumenta em torno do ponto onde a arma é segurada (frente é -y)
+				const Vector3 grip = MakeVector3(0.4F, -0.9F, 0.0F);
+				toolMatrix = arms *
+				             Matrix4::Translate(grip + MakeVector3(tune.right, -tune.forward,
+				                                                   -tune.up)) *
+				             Matrix4::Scale(tune.scale) * Matrix4::Translate(-grip.x, -grip.y, -grip.z);
+			}
 			{
 				ScriptIThirdPersonToolSkin interface(curSkin);
-				interface.SetOriginMatrix(arms);
+				interface.SetOriginMatrix(toolMatrix);
 			}
 			const std::vector<BSpadesPart>* parts = nullptr;
 			if (currentTool == Player::ToolWeapon) {
@@ -2093,7 +2108,7 @@ namespace spades {
 			if (parts) {
 				const Vector3 center = BSpadesVanillaCenter(
 				  client.GetRenderer(), WeaponIndex(p.GetWeaponType()));
-				const Matrix4 held = arms * Matrix4::Translate(0.4F, -0.9F, 0.0F) *
+				const Matrix4 held = toolMatrix * Matrix4::Translate(0.4F, -0.9F, 0.0F) *
 				                     Matrix4::Scale(-1.0F, -1.0F, 1.0F) *
 				                     Matrix4::Translate(center);
 				for (const BSpadesPart& part : *parts) {
