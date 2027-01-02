@@ -1,0 +1,112 @@
+diff --git a/Sources/Client/BSpadesLean.h b/Sources/Client/BSpadesLean.h
+index aaaeceb2..016353bf 100644
+--- a/Sources/Client/BSpadesLean.h
++++ b/Sources/Client/BSpadesLean.h
+@@ -18,6 +18,7 @@ namespace spades {
+ 				bool settled = true;  // posição final já enviada ao servidor
+ 				float originX = 0.0F, originY = 0.0F;
+ 				float sideX = 0.0F, sideY = 0.0F; // "direita" ao começar
++				int side = 0;         // lado inclinado agora: -1, 0 ou 1
+ 				float tilt = 0.0F;    // -1 esquerda .. 1 direita (câmera)
+ 			};
+ 
+diff --git a/Sources/Client/Client.h b/Sources/Client/Client.h
+index 42a0d8b0..ab880fe8 100644
+--- a/Sources/Client/Client.h
++++ b/Sources/Client/Client.h
+@@ -602,6 +602,7 @@ namespace spades {
+ 			                               const Corpse& corpse);
+ 			/** Sangue acumulado por jogador. */
+ 			std::unordered_map<int, bsgore::Dirt> dirt;
++			int GetLeanSide() const { return lean.side; }
+ 			bsgore::Dirt GetDirt(int playerId) const {
+ 				const auto it = dirt.find(playerId);
+ 				return it == dirt.end() ? bsgore::Dirt{} : it->second;
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index 18b817f8..df97bc58 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -748,6 +748,30 @@ namespace spades {
+ 			return parts;
+ 		}
+ 
++		namespace {
++			// Inclinado com Q/E, a arma vai para o lado da inclinação. A troca vale só
++			// dentro do escopo, então a preferência salva nunca é alterada.
++			class LeanHandedness {
++				std::string previous;
++				bool changed = false;
++
++			public:
++				LeanHandedness(Player& player, int leanSide) {
++					if (leanSide == 0 || !player.IsLocalPlayer() || !player.IsAlive())
++						return;
++					if ((float)cg_viewWeaponSide * leanSide > 0.0F)
++						return; // já está desse lado
++					previous = (std::string)cg_viewWeaponSide;
++					cg_viewWeaponSide = leanSide;
++					changed = true;
++				}
++				~LeanHandedness() {
++					if (changed)
++						cg_viewWeaponSide = previous;
++				}
++			};
++		} // namespace
++
+ 		void ClientPlayer::CreateSkins() {
+ 			const int weapon = WeaponIndex(player.GetWeaponType());
+ 			skinWeaponProfile = BSpadesWeaponProfile(weapon, player.GetTeamId());
+@@ -833,6 +857,7 @@ namespace spades {
+ 		}
+ 
+ 		void ClientPlayer::Update(float dt) {
++			const LeanHandedness hand(player, client.GetLeanSide());
+ 			time += dt;
+ 			UpdateBlink(dt);
+ 
+@@ -2103,6 +2128,7 @@ namespace spades {
+ 		}
+ 
+ 		void ClientPlayer::AddToScene() {
++			const LeanHandedness hand(player, client.GetLeanSide());
+ 			SPADES_MARK_FUNCTION();
+ 
+ 			Player& p = player;
+@@ -2154,6 +2180,7 @@ namespace spades {
+ 		}
+ 
+ 		void ClientPlayer::Draw2D() {
++			const LeanHandedness hand(player, client.GetLeanSide());
+ 			if (!ShouldRenderInThirdPersonView() && player.IsAlive()) {
+ 				asIScriptObject* curSkin = GetCurrentSkin(true);
+ 
+@@ -2357,6 +2384,7 @@ namespace spades {
+ 		}
+ 
+ 		void ClientPlayer::FiredWeapon() {
++			const LeanHandedness hand(player, client.GetLeanSide());
+ 			Player& p = player;
+ 
+ 			// continua de olhos abertos entre um tiro e outro
+@@ -2403,6 +2431,7 @@ namespace spades {
+ 		}
+ 
+ 		void ClientPlayer::EjectedBrass() {
++			const LeanHandedness hand(player, client.GetLeanSide());
+ 			IRenderer& renderer = client.GetRenderer();
+ 			IAudioDevice& audioDevice = client.GetAudioDevice();
+ 			Player& p = player;
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index dadd8884..056b12e2 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -653,6 +653,8 @@ namespace spades {
+ 				lean.active = true;
+ 			}
+ 
++			lean.side = want; // a arma acompanha o lado (ver ClientPlayer)
++
+ 			const float blend = 1.0F - expf(-12.0F * dt);
+ 			lean.tilt += ((lean.active ? static_cast<float>(want) : 0.0F) - lean.tilt) * blend;
+ 
