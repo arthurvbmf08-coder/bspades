@@ -81,17 +81,19 @@ namespace spades {
 			if (!world || IsDemoMode() || taunt <= 0)
 				return;
 			auto player = world->GetLocalPlayer();
-			if (!player || !player->IsAlive() || player->IsSpectator() ||
-			    activeTaunts.count(player->GetId()))
+			if (!player || !player->IsAlive() || player->IsSpectator())
 				return;
 
 			const double now = Now();
 			if (now < nextTauntTime) {
-				const int left = static_cast<int>(std::ceil(nextTauntTime - now));
-				ShowAlert(Format(_Tr("Client", "Espere {0} s para usar outro taunt."), left),
+				// o número vai como argumento do _Tr: um {0} sem argumento lança exceção
+				ShowAlert(_Tr("Client", "Espere {0} segundos antes de poder usar outro taunt.",
+				              static_cast<int>(taunts::cooldown)),
 				          AlertType::Notice);
 				return;
 			}
+			if (activeTaunts.count(player->GetId()))
+				return;
 			if (CountHeardTaunts() >= taunts::maxHeard) {
 				ShowAlert(_Tr("Client", "Muitos taunts tocando, espere um pouco."),
 				          AlertType::Notice);
