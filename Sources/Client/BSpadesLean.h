@@ -8,8 +8,8 @@
 namespace spades {
 	namespace client {
 		namespace bslean {
-			constexpr float kDistance = 0.5F;  // blocos; o corpo tem 0,9 de largura
-			constexpr float kRoll = 0.11F;     // radianos (~6 graus), só visual
+			constexpr float kDistance = 0.75F; // blocos; o corpo tem 0,9 de largura
+			constexpr float kRoll = 0.24F;     // radianos (~14 graus), só visual
 			constexpr float kFriction = 4.0F;  // atrito do chão em Player::MovePlayer
 
 			struct State {
