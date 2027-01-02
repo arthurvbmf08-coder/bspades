@@ -19,6 +19,7 @@
 
  */
 
+#include "BSpadesHumans.h"
 #include <cstdlib>
 
 #include "Client.h"
@@ -216,7 +217,7 @@ namespace spades {
 			int otherTeamId = 1 - teamId;
 			std::string teamName = world->GetTeamName(otherTeamId);
 
-			if (p.IsLocalPlayer() && !IsDemoMode())
+			if (p.IsLocalPlayer() && !IsDemoMode() && !IsSoloMatch(*world))
 				PlayerStats::Add("intels");
 
 			{

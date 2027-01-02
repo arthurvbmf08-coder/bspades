@@ -1,0 +1,72 @@
+diff --git a/Sources/Client/BSpadesHumans.h b/Sources/Client/BSpadesHumans.h
+new file mode 100644
+index 00000000..3ca321a1
+--- /dev/null
++++ b/Sources/Client/BSpadesHumans.h
+@@ -0,0 +1,20 @@
++#pragma once
++
++#include "Player.h"
++#include "PlayerStats.h"
++#include "World.h"
++
++namespace spades {
++	namespace client {
++		/** Menos de 2 pessoas jogando (você incluso): o resto são bots. */
++		inline bool IsSoloMatch(World& world) {
++			int humans = 0;
++			for (size_t i = 0; i < world.GetNumPlayerSlots(); i++) {
++				auto p = world.GetPlayer(static_cast<unsigned int>(i));
++				if (p && !p->IsSpectator() && !LooksLikeBot(p->GetName()))
++					humans++;
++			}
++			return humans < 2;
++		}
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/Client_NetHandler.cpp b/Sources/Client/Client_NetHandler.cpp
+index 3d1ee77c..36484aac 100644
+--- a/Sources/Client/Client_NetHandler.cpp
++++ b/Sources/Client/Client_NetHandler.cpp
+@@ -19,6 +19,7 @@
+ 
+  */
+ 
++#include "BSpadesHumans.h"
+ #include <cstdlib>
+ 
+ #include "Client.h"
+@@ -216,7 +217,7 @@ namespace spades {
+ 			int otherTeamId = 1 - teamId;
+ 			std::string teamName = world->GetTeamName(otherTeamId);
+ 
+-			if (p.IsLocalPlayer() && !IsDemoMode())
++			if (p.IsLocalPlayer() && !IsDemoMode() && !IsSoloMatch(*world))
+ 				PlayerStats::Add("intels");
+ 
+ 			{
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index 29e3f093..94903c62 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -19,6 +19,7 @@
+ 
+  */
+ 
++#include "BSpadesHumans.h"
+ #include "BSpadesSkins.h"
+ #include <cmath>
+ 
+@@ -1390,7 +1391,11 @@ namespace spades {
+ 						         : weaponType == SMG_WEAPON ? KillWeapon::Smg
+ 						                                    : KillWeapon::Shotgun;
+ 				}
+-				const auto classify = [](Player& p) {
++				const bool solo = IsSoloMatch(*world);
++				const bool zombieServer = world->IsTeamZombie(0) || world->IsTeamZombie(1);
++				const auto classify = [solo, zombieServer](Player& p) {
++					if (solo)
++						return zombieServer ? KillTarget::Zombie : KillTarget::Bot;
+ 					return p.IsZombie()               ? KillTarget::Zombie
+ 					       : LooksLikeBot(p.GetName()) ? KillTarget::Bot
+ 					                                   : KillTarget::Player;

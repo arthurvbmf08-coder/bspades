@@ -19,6 +19,7 @@
 
  */
 
+#include "BSpadesHumans.h"
 #include "BSpadesSkins.h"
 #include <cmath>
 
@@ -1390,7 +1391,11 @@ namespace spades {
 						         : weaponType == SMG_WEAPON ? KillWeapon::Smg
 						                                    : KillWeapon::Shotgun;
 				}
-				const auto classify = [](Player& p) {
+				const bool solo = IsSoloMatch(*world);
+				const bool zombieServer = world->IsTeamZombie(0) || world->IsTeamZombie(1);
+				const auto classify = [solo, zombieServer](Player& p) {
+					if (solo)
+						return zombieServer ? KillTarget::Zombie : KillTarget::Bot;
 					return p.IsZombie()               ? KillTarget::Zombie
 					       : LooksLikeBot(p.GetName()) ? KillTarget::Bot
 					                                   : KillTarget::Player;
