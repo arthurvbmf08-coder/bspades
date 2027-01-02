@@ -111,6 +111,12 @@ namespace spades {
 						const float h = font->Measure("Ag").y;
 						const float y = pos.y + (size.y - h) * 0.5F;
 						font->Draw(row.text, MakeVector2(pos.x + left, y), 1.0F, row.color);
+						if (row.admin) {
+							Handle<client::IImage> img = r.RegisterImage("Gfx/BSpades/crown.png");
+							const float x = pos.x + left + font->Measure(row.text).x + 6.0F;
+							r.SetColorAlphaPremultiplied(MakeVector4(1, 1, 1, 1));
+							r.DrawImage(img.GetPointerOrNull(), AABB2(x, y, 16.0F, 16.0F));
+						}
 						if (!row.value.empty()) {
 							const float w = font->Measure(row.value).x;
 							font->Draw(row.value,
@@ -399,8 +405,6 @@ namespace spades {
 			}
 			if (own && state.banned)
 				statusLabel->text = "Conta banida da plataforma BSpades";
-			if (own && state.admin)
-				nameLabel->text += "  [ADMIN]";
 			if (!own) {
 				banButton->visible = state.admin && !loading && viewedUid != state.uid;
 				if (state.admin)
@@ -409,6 +413,7 @@ namespace spades {
 							statusLabel->text = "SUSPEITO: arquivo de estatísticas alterado";
 				banButton->caption = state.viewedBanned ? "Desbanir" : "Banir da plataforma";
 			}
+			isAdmin = own ? logged && state.admin : !loading && p.admin;
 			medals = client::MasterMedals(p.stats);
 			avatar = p.avatar;
 			displayName = p.name;
@@ -505,6 +510,12 @@ namespace spades {
 			list->DrawAvatar(avatar, displayName,
 			                 AABB2(pos.x, pos.y + 2.0F, 72.0F, 72.0F));
 			client::IRenderer& r = GetManager().GetRenderer();
+			if (isAdmin && GetFont()) {
+				Handle<client::IImage> img = r.RegisterImage("Gfx/BSpades/crown.png");
+				const float x = pos.x + 86.0F + GetFont()->Measure(nameLabel->text).x;
+				r.SetColorAlphaPremultiplied(MakeVector4(1, 1, 1, 1));
+				r.DrawImage(img.GetPointerOrNull(), AABB2(x, pos.y + 2.0F, 18.0F, 18.0F));
+			}
 			float mx = pos.x + 80.0F;
 			for (const std::string& path : medals) {
 				Handle<client::IImage> img = r.RegisterImage(path.c_str());
@@ -610,6 +621,7 @@ namespace spades {
 				row.key = p.uid;
 				row.text = DisplayName(p);
 				row.avatar = p.avatar;
+				row.admin = p.admin;
 				row.hasAvatar = true;
 				return row;
 			};

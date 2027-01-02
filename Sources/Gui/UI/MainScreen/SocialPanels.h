@@ -28,6 +28,7 @@ namespace spades {
 			Vector4 color = MakeVector4(1, 1, 1, 1);
 			std::string avatar; // foto em base64
 			bool hasAvatar = false;
+			bool admin = false;
 			std::vector<Action> actions;
 
 			bool SameAs(const SocialRow& o) const;
@@ -66,6 +67,7 @@ namespace spades {
 			ui::Button* bioButton = nullptr;
 			ui::Button* banButton = nullptr;
 			std::vector<std::string> medals;
+			bool isAdmin = false;
 			SocialList* list;
 			std::string avatar, displayName;
 

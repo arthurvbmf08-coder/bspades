@@ -1,0 +1,24 @@
+diff --git a/Sources/Client/ScoreboardView.cpp b/Sources/Client/ScoreboardView.cpp
+index 14d97029..714f243d 100644
+--- a/Sources/Client/ScoreboardView.cpp
++++ b/Sources/Client/ScoreboardView.cpp
+@@ -459,19 +459,6 @@ namespace spades {
+ 						stats = owner->second.stats;
+ 					}
+ 					const float side = std::min(rowHeight, 16.0F);
+-					const bool admin =
+-					  stmp::make_optional(ent.id) == world->GetLocalPlayerIndex()
+-					    ? socialState.admin
+-					    : owner != socialState.peers.end() && owner->second.name == ent.name &&
+-					        owner->second.admin;
+-					if (admin) {
+-						Handle<IImage> crown = renderer.RegisterImage("Gfx/BSpades/crown.png");
+-						renderer.SetColorAlphaPremultiplied(white);
+-						renderer.DrawImage(crown.GetPointerOrNull(),
+-						                   AABB2(colX + 44.0F + font.Measure(ent.name).x,
+-						                         rowY + 1.0F, side, side));
+-						medalsWidth = side + 2.0F;
+-					}
+ 					for (const std::string& path : MasterMedals(stats, 5)) {
+ 						Handle<IImage> medal = renderer.RegisterImage(path.c_str());
+ 						renderer.SetColorAlphaPremultiplied(white);

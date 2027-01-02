@@ -20,6 +20,7 @@ namespace spades {
 
 			struct Profile {
 				std::string uid, name, tag, bio;
+				bool admin = false;
 				std::string avatar; // avatarSize² pixels RGB em base64, ou vazio
 				Counters stats;
 				long long lastSeen = 0; // ms desde 1970, hora do servidor
@@ -36,6 +37,7 @@ namespace spades {
 			struct Peer {
 				std::string uid, name, tag;
 				Counters stats;
+				bool admin = false;
 			};
 
 			struct State {

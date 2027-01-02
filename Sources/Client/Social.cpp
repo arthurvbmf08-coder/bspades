@@ -173,6 +173,8 @@ namespace spades {
 				};
 				std::map<std::string, Cached> profileCache; // só a thread de rede
 
+				bool Flag(const std::string& path); // definida adiante
+
 				Profile FetchProfile(const std::string& uid, bool fresh = false) {
 					if (!IsUid(uid))
 						return Profile();
@@ -198,6 +200,7 @@ namespace spades {
 								if (stats[key].isNumeric() && stats[key].asDouble() > 0)
 									p.stats[key] = static_cast<uint64_t>(stats[key].asDouble());
 					}
+					p.admin = !p.uid.empty() && Flag("admins/" + uid);
 					profileCache[uid] = {p, Clock::now()};
 					return p;
 				}
@@ -319,7 +322,7 @@ namespace spades {
 							if (p.tag.empty())
 								continue;
 							seen[id] = at;
-							peers[id] = {other, Str(e, "name"), p.tag, p.stats};
+							peers[id] = {other, Str(e, "name"), p.tag, p.stats, p.admin};
 						}
 					}
 					Publish([&](State& s) { s.peers = peers; });
