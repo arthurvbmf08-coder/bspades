@@ -706,6 +706,7 @@ namespace spades {
 			l.AddControl(_Tr("Preferences", "Chat Zoom"), "cg_keyZoomChatLog");
 			l.AddControl(_Tr("Preferences", "Pie Menu"), "cg_keyPieMenu");
 			l.AddControl(_Tr("Preferences", "Social Wheel"), "cg_keySocialWheel");
+			l.AddControl("Emote: terceira pessoa", "cg_keyEmoteCamera");
 			l.AddBadgeNew();
 			l.AddControl(_Tr("Preferences", "Show Teammates"), "cg_keyTeamOverlay");
 			l.AddHelp(_Tr("Preferences",

@@ -25,7 +25,7 @@ namespace spades {
 			bool IsOpen() const { return open; }
 
 			void HandleMouseDelta(float dx, float dy);
-			/** Clique esquerdo. Devolve o taunt a tocar (1 a 20), ou 0. */
+			/** Clique esquerdo. Devolve o taunt (1 a 20), o emote (101 a 110) ou 0. */
 			int Click();
 			/** Tecla numérica (0 = décimo). Mesmo retorno de `Click`. */
 			int Select(int slot);

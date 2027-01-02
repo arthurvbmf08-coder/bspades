@@ -2162,6 +2162,11 @@ namespace spades {
 				return;
 
 			bool isThirdPerson = ShouldRenderInThirdPersonView();
+			if (p.IsAlive() && client.FindEmote(p.GetId())) {
+				const bool behind = p.IsLocalPlayer() && client.emoteThirdPerson;
+				AddToSceneEmote(!isThirdPerson && !behind);
+				return;
+			}
 			if (!isThirdPerson)
 				AddToSceneFirstPersonView();
 			else
@@ -2191,7 +2196,8 @@ namespace spades {
 
 		void ClientPlayer::Draw2D() {
 			const LeanHandedness hand(player, client.GetLeanSide());
-			if (!ShouldRenderInThirdPersonView() && player.IsAlive()) {
+			if (!ShouldRenderInThirdPersonView() && player.IsAlive() &&
+			    !client.FindEmote(player.GetId())) {
 				asIScriptObject* curSkin = GetCurrentSkin(true);
 
 				// common process

@@ -105,6 +105,7 @@ DEFINE_SPADES_SETTING(cg_keySpawnCorpse, "p");
 DEFINE_SPADES_SETTING(cg_keyPieMenu, "MiddleMouseButton");
 DEFINE_SPADES_SETTING(cg_keySocialWheel, ".");
 SPADES_SETTING(cg_bsTaunts);
+SPADES_SETTING(cg_keyEmoteCamera);
 
 // Teamplay protocol extension
 DEFINE_SPADES_SETTING(cg_keyTeamOverlay, "z");
@@ -427,7 +428,7 @@ namespace spades {
 				}
 				if (name == "LeftMouseButton") {
 					if (down)
-						UseTaunt(socialWheel->Click());
+						UseSocial(socialWheel->Click());
 					weapInput = WeaponInput();
 					return;
 				}
@@ -439,7 +440,7 @@ namespace spades {
 				}
 				if (name.size() == 1 && name[0] >= '0' && name[0] <= '9') {
 					if (down)
-						UseTaunt(socialWheel->Select((name[0] - '0' + 9) % 10));
+						UseSocial(socialWheel->Select((name[0] - '0' + 9) % 10));
 					return;
 				}
 			}
@@ -820,6 +821,12 @@ namespace spades {
 				if (CheckKey(cg_keyTeamPing, name) && !localPlayerIsSpectating) {
 					if (down)
 						SendTeamplayPingAtCrosshair();
+					return;
+				}
+
+				// só tem efeito durante um emote; fora dele a tecla segue livre
+				if (CheckKey(cg_keyEmoteCamera, name) && down && FindEmote(p.GetId())) {
+					emoteThirdPerson = !emoteThirdPerson;
 					return;
 				}
 

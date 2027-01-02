@@ -1,0 +1,1384 @@
+diff --git a/Sources/Client/Client.cpp b/Sources/Client/Client.cpp
+index 9cd4b52..0cc8e7e 100644
+--- a/Sources/Client/Client.cpp
++++ b/Sources/Client/Client.cpp
+@@ -241,6 +241,7 @@ namespace spades {
+ 			if (socialWheel) {
+ 				socialWheel->Close();
+ 				StopAllTaunts();
++				StopAllEmotes();
+ 			}
+ 
+ 			RemoveAllLocalEntities();
+@@ -1037,6 +1038,7 @@ namespace spades {
+ 				SPLog("Audio subsystem returned error (ignored):\n%s", ex.what());
+ 			}
+ 			UpdateTaunts();
++			UpdateEmotes();
+ 
+ 			// render scene
+ 			Stopwatch drawTimer;
+diff --git a/Sources/Client/Client.h b/Sources/Client/Client.h
+index 39f3a84..7098418 100644
+--- a/Sources/Client/Client.h
++++ b/Sources/Client/Client.h
+@@ -47,6 +47,7 @@
+ #include "INetClient.h"
+ #include "NetClient.h"
+ #include "ILocalEntity.h"
++#include "Emotes.h"
+ #include "IRenderer.h"
+ #include "IWorldListener.h"
+ #include "MumbleLink.h"
+@@ -987,6 +988,30 @@ namespace spades {
+ 			int CountHeardTaunts() const;
+ 			void UpdateTaunts();
+ 			void StopAllTaunts();
++
++			struct ActiveEmote {
++				int id;
++				double start;
++				Vector3 front;    // para onde o corpo fica virado
++				Vector3 position; // onde começou: sair daqui cancela
++				Player::ToolType tool;
++				float nextSmoke;
++			};
++			std::map<int, ActiveEmote> activeEmotes; // por id do jogador
++			std::map<std::string, Handle<IModel>> emoteModels;
++			bool emoteThirdPerson = false;
++			const ActiveEmote* FindEmote(int playerId) const;
++			float EmoteTime(const ActiveEmote&) const;
++			Vector3 EmoteRoot(Player&) const;
++			emotes::Skeleton EmoteSkeleton(Player&, const ActiveEmote&) const;
++			bool StartEmote(int playerId, int id);
++			void UseEmote(int id);
++			void StopLocalEmote();
++			void StopAllEmotes();
++			void UpdateEmotes();
++			void ApplyEmoteCamera(SceneDefinition&);
++			/** O que a rodinha devolveu: taunt ou emote. */
++			void UseSocial(int choice);
+ 			/** Clique num "+" do placar. */
+ 			bool scoreboardCursor = false;
+ 
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index fd67ea8..174949c 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -2162,6 +2162,11 @@ namespace spades {
+ 				return;
+ 
+ 			bool isThirdPerson = ShouldRenderInThirdPersonView();
++			if (p.IsAlive() && client.FindEmote(p.GetId())) {
++				const bool behind = p.IsLocalPlayer() && client.emoteThirdPerson;
++				AddToSceneEmote(!isThirdPerson && !behind);
++				return;
++			}
+ 			if (!isThirdPerson)
+ 				AddToSceneFirstPersonView();
+ 			else
+@@ -2191,7 +2196,8 @@ namespace spades {
+ 
+ 		void ClientPlayer::Draw2D() {
+ 			const LeanHandedness hand(player, client.GetLeanSide());
+-			if (!ShouldRenderInThirdPersonView() && player.IsAlive()) {
++			if (!ShouldRenderInThirdPersonView() && player.IsAlive() &&
++			    !client.FindEmote(player.GetId())) {
+ 				asIScriptObject* curSkin = GetCurrentSkin(true);
+ 
+ 				// common process
+diff --git a/Sources/Client/ClientPlayer.h b/Sources/Client/ClientPlayer.h
+index 6fdfa4d..4a32fb5 100644
+--- a/Sources/Client/ClientPlayer.h
++++ b/Sources/Client/ClientPlayer.h
+@@ -158,6 +158,8 @@ namespace spades {
+ 			void UpdateFlashlightGlare(const Vector3& lampPosition);
+ 
+ 			void AddToSceneThirdPersonView();
++			/** Corpo inteiro fazendo um emote; em primeira pessoa, sem a cabeça. */
++			void AddToSceneEmote(bool firstPerson);
+ 			void AddToSceneFirstPersonView();
+ 
+ 			void SetSkinParameterForTool(Player::ToolType, asIScriptObject*);
+diff --git a/Sources/Client/ClientPlayer_Emote.cpp b/Sources/Client/ClientPlayer_Emote.cpp
+new file mode 100644
+index 0000000..2484970
+--- /dev/null
++++ b/Sources/Client/ClientPlayer_Emote.cpp
+@@ -0,0 +1,340 @@
++// Desenho do jogador fazendo um emote: corpo articulado (os modelos de braço e
++// perna são partidos ao meio para dobrar cotovelo e joelho), arma e objetos.
++#include "Client.h"
++#include "ClientPlayer.h"
++
++#include <initializer_list>
++
++#include "BSpadesSkins.h"
++#include "CTFGameMode.h"
++#include "Gore.h"
++#include "IModel.h"
++#include "IRenderer.h"
++#include "Player.h"
++#include "TeamModels.h"
++#include "Weapon.h"
++#include "World.h"
++#include <Core/FileManager.h>
++#include <Core/Settings.h>
++#include <Core/VoxelModel.h>
++
++SPADES_SETTING(cg_bsGoreLevel);
++
++namespace spades {
++	namespace client {
++		namespace {
++			struct Box {
++				int x0, x1, y0, y1, z0, z1;
++				uint32_t r, g, b;
++			};
++
++			// objetos pequenos feitos em código, para não precisar de arquivos no pak
++			Handle<IModel> MakeProp(IRenderer& renderer, int w, int h, int d, Vector3 origin,
++			                        std::initializer_list<Box> boxes) {
++				auto model = Handle<VoxelModel>::New(w, h, d);
++				for (const Box& b : boxes)
++					for (int x = b.x0; x <= b.x1; x++)
++						for (int y = b.y0; y <= b.y1; y++)
++							for (int z = b.z0; z <= b.z1; z++)
++								model->SetSolid(x, y, z, b.r | (b.g << 8) | (b.b << 16));
++				model->SetOrigin(origin);
++				return renderer.CreateModel(*model);
++			}
++
++			Handle<VoxelModel> LoadVoxels(const std::string& path) {
++				auto stream = FileManager::OpenForReading(path.c_str());
++				return VoxelModel::LoadKV6(*stream);
++			}
++
++			/** Metade de cima (`lower` = falso) ou de baixo de um braço ou perna. */
++			Handle<IModel> MakeHalf(IRenderer& renderer, VoxelModel& src, bool lower) {
++				const int half = src.GetDepth() / 2;
++				// um voxel de sobra de cada lado tapa a fresta na junta dobrada
++				const int from = lower ? half - 1 : 0;
++				const int to = lower ? src.GetDepth() : half + 1;
++				auto out = Handle<VoxelModel>::New(src.GetWidth(), src.GetHeight(), to - from);
++				for (int x = 0; x < src.GetWidth(); x++)
++					for (int y = 0; y < src.GetHeight(); y++)
++						for (int z = from; z < to; z++)
++							if (src.IsSolid(x, y, z))
++								out->SetSolid(x, y, z - from, src.GetColor(x, y, z));
++				Vector3 origin = src.GetOrigin();
++				if (lower)
++					origin.z = -1.0F;
++				out->SetOrigin(origin);
++				return renderer.CreateModel(*out);
++			}
++
++			/** Cabeça piscando um olho só: meia cabeça de olhos fechados. */
++			Handle<IModel> MakeWink(IRenderer& renderer, VoxelModel& open, VoxelModel& closed) {
++				auto out = Handle<VoxelModel>::New(open.GetWidth(), open.GetHeight(),
++				                                   open.GetDepth());
++				const bool same = open.GetWidth() == closed.GetWidth() &&
++				                  open.GetHeight() == closed.GetHeight() &&
++				                  open.GetDepth() == closed.GetDepth();
++				for (int x = 0; x < open.GetWidth(); x++)
++					for (int y = 0; y < open.GetHeight(); y++)
++						for (int z = 0; z < open.GetDepth(); z++) {
++							VoxelModel& src = same && x < open.GetWidth() / 2 ? closed : open;
++							if (src.IsSolid(x, y, z))
++								out->SetSolid(x, y, z, src.GetColor(x, y, z));
++						}
++				out->SetOrigin(open.GetOrigin());
++				return renderer.CreateModel(*out);
++			}
++		} // namespace
++
++		void ClientPlayer::AddToSceneEmote(bool firstPerson) {
++			Player& p = player;
++			IRenderer& renderer = client.GetRenderer();
++			const Client::ActiveEmote* emote = client.FindEmote(p.GetId());
++			if (!emote)
++				return;
++
++			const float t = client.EmoteTime(*emote);
++			const emotes::Skeleton s = client.EmoteSkeleton(p, *emote);
++			const Vector3 root = client.EmoteRoot(p);
++			const Vector3 front = emote->front;
++			const Vector3 right = MakeVector3(-front.y, front.x, 0.0F);
++			const auto Dir = [&](const emotes::V& v) {
++				return right * v.x + front * v.y + MakeVector3(0.0F, 0.0F, -v.z);
++			};
++			const auto Pos = [&](const emotes::V& v) { return root + Dir(v); };
++
++			const std::string modelPath = GetModelPath();
++			const int team = p.GetTeamId();
++
++			ModelRenderParam param;
++			param.customColor = ConvertColorRGB(p.GetColor());
++			Vector3 xrayColor;
++			bool reveal = client.ShouldRevealPlayer(p, xrayColor);
++			const bool outline = !reveal && client.IsTauntHighlighted(p);
++			if (outline) {
++				reveal = true;
++				xrayColor = MakeVector3(1.0F, 0.75F, 0.05F);
++			}
++			param.xray = reveal;
++			param.xrayColor = xrayColor;
++			param.xrayOutline = outline;
++
++			const Matrix4 scaler = Matrix4::Scale(0.1F) * Matrix4::Scale(-1, -1, 1);
++			// matriz com x = direita, y = costas, z = para baixo, como os modelos esperam
++			const auto Frame = [&](const emotes::Basis& b, const Vector3& pos) {
++				return Matrix4::FromAxis(Dir(b.right), -Dir(b.front), -Dir(b.up), pos);
++			};
++			const Matrix4 torso = Frame(s.chest, Pos(s.neck));
++			const Matrix4 head = Frame(s.head, Pos(s.neck));
++
++			const auto marksIt = client.wounds.find(p.GetId());
++			std::vector<Wound>* marks =
++			  marksIt == client.wounds.end() ? nullptr : &marksIt->second;
++			if (marks) {
++				for (Wound& wound : *marks)
++					wound.Follow(p.GetOrigin());
++			}
++			const int bloodLevel = client.GetDirt(p.GetId()).BodyLevel();
++
++			const auto cached = [&](const std::string& key,
++			                        const std::function<Handle<IModel>()>& make) {
++				Handle<IModel>& model = client.emoteModels[key];
++				if (!model)
++					model = make();
++				return model;
++			};
++			const auto draw = [&](IModel& model, const Matrix4& matrix) {
++				param.matrix = matrix;
++				renderer.RenderModel(model, param);
++			};
++
++			// tronco
++			{
++				const std::string path = TeamModelFile(modelPath, "Torso.kv6", team);
++				auto model = renderer.RegisterModel(path.c_str());
++				param.matrix = torso * scaler;
++				gore::RenderWounded(renderer, *model, param, path, marks, 1 << Wound::Torso,
++				                    bloodLevel);
++			}
++
++			// cabeça (a própria não é desenhada em primeira pessoa)
++			if (!firstPerson) {
++				const std::string path = TeamModelFile(modelPath, "Head.kv6", team);
++				const std::string closed = BlinkHeadPath(path);
++				const bool wink = emote->id == emotes::Flirt && t > 0.85F && t < 1.6F;
++				if (wink && !closed.empty()) {
++					auto model = cached(path + "|wink", [&] {
++						return MakeWink(renderer, *LoadVoxels(path), *LoadVoxels(closed));
++					});
++					draw(*model, head * scaler);
++				} else {
++					auto model = renderer.RegisterModel(path.c_str());
++					param.matrix = head * scaler;
++					gore::RenderWounded(renderer, *model, param, path, marks, 1 << Wound::Head,
++					                    bloodLevel, gore::BloodArea::Body,
++					                    blinkLeft > 0.0F ? closed : std::string());
++				}
++			}
++
++			// braços e pernas, em duas partes cada
++			const auto segment = [&](const std::string& file, bool lower, const emotes::V& from,
++			                         const emotes::V& to, bool arm) {
++				const std::string path = TeamModelFile(modelPath, file, team);
++				auto model = cached(path + (lower ? "|lo" : "|hi"), [&] {
++					return MakeHalf(renderer, *LoadVoxels(path), lower);
++				});
++				const Vector3 z = (Pos(to) - Pos(from)).Normalize();
++				Vector3 x = Dir(s.chest.right);
++				x = x - z * Vector3::Dot(x, z);
++				if (x.GetSquaredLength() < 0.001F)
++					x = Dir(s.chest.front) - z * Vector3::Dot(Dir(s.chest.front), z);
++				x = x.Normalize();
++				const Vector3 y = Vector3::Cross(z, x).Normalize();
++				Matrix4 m = Matrix4::FromAxis(x, y, z, Pos(from)) * scaler;
++				if (arm)
++					m = m * Matrix4::Scale(0.75F, 0.75F, 1.0F);
++				draw(*model, m);
++			};
++			segment("ArmRight.kv6", false, s.shoulderR, s.elbowR, true);
++			segment("ArmRight.kv6", true, s.elbowR, s.handR, true);
++			segment("Arm.kv6", false, s.shoulderL, s.elbowL, true);
++			segment("Arm.kv6", true, s.elbowL, s.handL, true);
++			segment("LegRight.kv6", false, s.hipR, s.kneeR, false);
++			segment("LegRight.kv6", true, s.kneeR, s.footR, false);
++			segment("Leg.kv6", false, s.hipL, s.kneeL, false);
++			segment("Leg.kv6", true, s.kneeL, s.footL, false);
++
++			// matriz de um objeto que aponta para `aim`, com o topo para `up`
++			const auto Held = [&](const Vector3& pos, Vector3 aim, Vector3 up) {
++				aim = aim.Normalize();
++				up = up - aim * Vector3::Dot(up, aim);
++				if (up.GetSquaredLength() < 0.001F)
++					up = Dir(s.chest.front) - aim * Vector3::Dot(Dir(s.chest.front), aim);
++				up = up.Normalize();
++				const Vector3 back = -aim, down = -up;
++				return Matrix4::FromAxis(Vector3::Cross(back, down), back, down, pos);
++			};
++
++			// arma: na mão direita ou atravessada nas costas
++			{
++				const Vector3 chestRight = Dir(s.chest.right), chestFront = Dir(s.chest.front),
++				              chestUp = Dir(s.chest.up);
++				Matrix4 grip;
++				if (s.gunOnBack) {
++					const Vector3 aim = (chestUp * 0.8F + chestRight * 0.6F).Normalize();
++					grip = Held(Pos(s.neck) - chestFront * 0.34F - chestUp * 0.62F -
++					              chestRight * 0.2F,
++					            aim, -chestFront);
++				} else {
++					const Vector3 aim = Dir(s.gunDir);
++					grip = Held(Pos(s.handR) + aim * 0.1F, aim, chestUp);
++				}
++				const Matrix4 held = grip * Matrix4::Scale(-1.0F, -1.0F, 1.0F);
++
++				const int weapon = p.GetWeaponType() == RIFLE_WEAPON ? BSpadesRifle
++				                   : p.GetWeaponType() == SMG_WEAPON  ? BSpadesSMG
++				                                                      : BSpadesShotgun;
++				const auto& parts = BSpadesWeaponParts(renderer, client.GetAudioDevice(),
++				                                       skinWeaponProfile, weapon,
++				                                       ConvertColorRGB(p.GetColor()));
++				if (!parts.empty()) {
++					const Vector3 center = BSpadesVanillaCenter(renderer, weapon);
++					for (const BSpadesPart& part : parts) {
++						ModelRenderParam partParam = param;
++						partParam.customColor = part.color;
++						partParam.matrix = held * Matrix4::Translate(center) * part.matrix;
++						renderer.RenderModel(*part.model, partParam);
++					}
++				} else {
++					const char* names[] = {"Rifle", "SMG", "Shotgun"};
++					const int index = p.GetWeaponType() == RIFLE_WEAPON ? 0
++					                  : p.GetWeaponType() == SMG_WEAPON  ? 1
++					                                                     : 2;
++					const std::string path =
++					  std::string("Models/Weapons/") + names[index] + "/Weapon.kv6";
++					draw(*renderer.RegisterModel(path.c_str()), held * Matrix4::Scale(0.05F));
++				}
++			}
++
++			const Vector3 up = Dir(s.chest.up), ahead = Dir(s.chest.front);
++
++			if (emote->id == emotes::HellYeah) {
++				// garrafa na mão esquerda
++				if (t > 0.2F && t < 6.1F) {
++					auto bottle = cached("bottle", [&] {
++						return MakeProp(renderer, 3, 3, 9, MakeVector3(-1.5F, -1.5F, -6.0F),
++						                {{0, 2, 0, 2, 3, 8, 95, 48, 12},
++						                 {1, 1, 1, 1, 0, 2, 95, 48, 12},
++						                 {0, 2, 0, 0, 4, 6, 225, 205, 150},
++						                 {1, 1, 1, 1, 0, 0, 200, 40, 30}});
++					});
++					// em pé; bebendo, o gargalo vira para a boca
++					const float drink = emotes::Window(2.0F, 2.8F, 4.6F, 5.3F, t);
++					const Vector3 z = -(up * (1.0F - 0.6F * drink) - ahead * (0.85F * drink))
++					                     .Normalize();
++					const Vector3 x = Dir(s.chest.right);
++					draw(*bottle, Matrix4::FromAxis(x, Vector3::Cross(z, x).Normalize(), z,
++					                                Pos(s.handL)) *
++					                Matrix4::Scale(0.075F));
++				}
++				// abridor
++				if (t > 0.5F && t < 2.0F) {
++					auto opener = cached("opener", [&] {
++						return MakeProp(renderer, 2, 5, 1, MakeVector3(-1.0F, -1.0F, -0.5F),
++						                {{0, 1, 0, 2, 0, 0, 120, 75, 40},
++						                 {0, 1, 3, 4, 0, 0, 185, 190, 195}});
++					});
++					draw(*opener, Held(Pos(s.handR), -Dir(s.chest.right), up) *
++					                Matrix4::Scale(-0.07F, -0.07F, 0.07F));
++				}
++				// cigarro
++				if (t > 6.8F && t < 12.6F) {
++					auto cigarette = cached("cigarette", [&] {
++						return MakeProp(renderer, 1, 7, 1, MakeVector3(-0.5F, -1.0F, -0.5F),
++						                {{0, 0, 0, 1, 0, 0, 210, 140, 70},
++						                 {0, 0, 2, 5, 0, 0, 240, 240, 235},
++						                 {0, 0, 6, 6, 0, 0, 255, 110, 20}});
++					});
++					const Vector3 pos = Pos(s.handR) + up * 0.08F;
++					draw(*cigarette, Held(pos, Dir(s.head.front), up) *
++					                   Matrix4::Scale(-0.055F, -0.055F, 0.055F));
++				}
++			}
++
++			// dois coraçõezinhos que sobem da cabeça
++			if (emote->id == emotes::Flirt) {
++				auto heart = cached("heart", [&] {
++					return MakeProp(renderer, 5, 1, 4, MakeVector3(-2.5F, -0.5F, -2.0F),
++					                {{1, 1, 0, 0, 0, 0, 255, 70, 120},
++					                 {3, 3, 0, 0, 0, 0, 255, 70, 120},
++					                 {0, 4, 0, 0, 1, 1, 235, 35, 95},
++					                 {1, 3, 0, 0, 2, 2, 235, 35, 95},
++					                 {2, 2, 0, 0, 3, 3, 215, 20, 80}});
++				});
++				const float starts[] = {1.0F, 1.45F};
++				for (int i = 0; i < 2; i++) {
++					const float age = t - starts[i];
++					if (age < 0.0F || age > 1.4F)
++						continue;
++					const float side = i == 0 ? 1.0F : -1.0F;
++					const float size = emotes::Window(0.0F, 0.25F, 1.0F, 1.4F, age);
++					const Vector3 pos =
++					  Pos(s.neck + s.head.up * 0.7F) +
++					  right * (side * (0.22F + 0.12F * age) + 0.06F * sinf(age * 7.0F)) +
++					  MakeVector3(0.0F, 0.0F, -0.55F * age);
++					draw(*heart, Matrix4::FromAxis(right, -front, MakeVector3(0, 0, 1), pos) *
++					               Matrix4::Scale(0.065F * size + 0.001F));
++				}
++			}
++
++			// quem carrega o intel continua com ele nas costas
++			stmp::optional<IGameMode&> mode = client.GetWorld()->GetMode();
++			if (mode && mode->ModeType() == IGameMode::m_CTF &&
++			    static_cast<CTFGameMode&>(mode.value()).PlayerHasIntel(p)) {
++				auto intel = renderer.RegisterModel(client.isChristmasOn
++				                                      ? "Models/MapObjects/XmasGift.kv6"
++				                                      : "Models/MapObjects/Intel.kv6");
++				param.customColor = ConvertColorRGB(client.GetWorld()->GetTeamColor(1 - team));
++				draw(*intel, torso * Matrix4::Translate(0.0F, 0.35F, 0.7F) * scaler);
++			}
++		}
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/Client_Emote.cpp b/Sources/Client/Client_Emote.cpp
+new file mode 100644
+index 0000000..7dcb067
+--- /dev/null
++++ b/Sources/Client/Client_Emote.cpp
+@@ -0,0 +1,232 @@
++// Emotes: começar, cancelar, sincronizar com os outros e a câmera.
++#include "Client.h"
++
++#include <chrono>
++
++#include "GameMap.h"
++#include "IRenderer.h"
++#include "Player.h"
++#include "SmokeSpriteEntity.h"
++#include "SocialWheel.h"
++#include "Taunts.h"
++#include "Weapon.h"
++#include "World.h"
++#include <Core/Settings.h>
++#include <Core/Strings.h>
++
++SPADES_SETTING(cg_bsTaunts);
++DEFINE_SPADES_SETTING(cg_keyEmoteCamera, "x");
++
++namespace spades {
++	namespace client {
++		namespace {
++			double EmoteNow() {
++				return std::chrono::duration<double>(
++				         std::chrono::steady_clock::now().time_since_epoch())
++				  .count();
++			}
++
++			/** Parado, em pé e sem usar nada: só assim um emote começa ou continua. */
++			bool IsIdle(Player& p) {
++				const PlayerInput in = p.GetInput();
++				const WeaponInput w = p.GetWeaponInput();
++				return p.IsAlive() && !p.IsSpectator() && !in.moveForward && !in.moveBackward &&
++				       !in.moveLeft && !in.moveRight && !in.jump && !in.crouch && !w.primary &&
++				       !w.secondary && !(p.IsToolWeapon() && p.GetWeapon().IsReloading());
++			}
++		} // namespace
++
++		const Client::ActiveEmote* Client::FindEmote(int playerId) const {
++			const auto it = activeEmotes.find(playerId);
++			return it == activeEmotes.end() ? nullptr : &it->second;
++		}
++
++		float Client::EmoteTime(const ActiveEmote& e) const {
++			return static_cast<float>(EmoteNow() - e.start);
++		}
++
++		Vector3 Client::EmoteRoot(Player& p) const {
++			// o chão fica 2,25 blocos abaixo dos olhos de quem está em pé
++			return p.GetEye() + MakeVector3(0.0F, 0.0F, 2.25F);
++		}
++
++		emotes::Skeleton Client::EmoteSkeleton(Player& p, const ActiveEmote& e) const {
++			const Vector3 look = p.GetFront();
++			const Vector3 right = MakeVector3(-e.front.y, e.front.x, 0.0F);
++			const float yaw = atan2f(Vector3::Dot(look, right), Vector3::Dot(look, e.front));
++			const float pitch = asinf(Clamp(-look.z, -1.0F, 1.0F));
++			return emotes::Solve(emotes::Blended(e.id, EmoteTime(e), yaw, pitch));
++		}
++
++		bool Client::StartEmote(int playerId, int id) {
++			if (!(int)cg_bsTaunts || !world || id < 1 || id > emotes::count || playerId < 0 ||
++			    playerId >= static_cast<int>(world->GetNumPlayerSlots()))
++				return false;
++			auto player = world->GetPlayer(playerId);
++			if (!player || !player->IsAlive() || player->IsSpectator())
++				return false;
++
++			ActiveEmote e;
++			e.id = id;
++			e.start = EmoteNow();
++			e.front = player->GetFront2D();
++			e.position = player->GetEye();
++			e.tool = player->GetTool();
++			e.nextSmoke = 0.0F;
++			activeEmotes[playerId] = e;
++			return true;
++		}
++
++		void Client::UseEmote(int id) {
++			if (!world || IsDemoMode() || !(int)cg_bsTaunts)
++				return;
++			auto player = world->GetLocalPlayer();
++			if (!player || !player->IsAlive() || player->IsSpectator())
++				return;
++
++			// larga a mira e o gatilho, senão o emote acabaria na hora
++			weapInput = WeaponInput();
++			aimingDownSight = false;
++			player->SetWeaponInput(weapInput);
++
++			if (!IsIdle(*player) || !player->IsOnGroundOrWade() || player->GetWade() ||
++			    player->GetVelocity().GetSquaredLength() > 0.01F) {
++				ShowAlert(_Tr("Client", "Fique parado e em pé para usar um emote."),
++				          AlertType::Notice);
++				return;
++			}
++			if (!StartEmote(player->GetId(), id))
++				return;
++			emoteThirdPerson = false;
++			tauntChannel->Send(player->GetId(), player->GetName(), taunts::emoteCode + id);
++			if (social::Snapshot().uid.empty())
++				ShowAlert(_Tr("Client", "Entre na sua conta para os outros verem."),
++				          AlertType::Notice);
++		}
++
++		void Client::StopLocalEmote() {
++			if (!world)
++				return;
++			auto player = world->GetLocalPlayer();
++			if (!player || !activeEmotes.erase(player->GetId()))
++				return;
++			emoteThirdPerson = false;
++			tauntChannel->Send(player->GetId(), player->GetName(), taunts::emoteCode);
++		}
++
++		void Client::StopAllEmotes() {
++			activeEmotes.clear();
++			emoteThirdPerson = false;
++		}
++
++		void Client::UpdateEmotes() {
++			if (!world || !(int)cg_bsTaunts) {
++				StopLocalEmote();
++				StopAllEmotes();
++				return;
++			}
++			const auto localId = world->GetLocalPlayerIndex();
++
++			for (auto it = activeEmotes.begin(); it != activeEmotes.end();) {
++				const int id = it->first;
++				ActiveEmote& e = it->second;
++				const bool local = localId && static_cast<int>(*localId) == id;
++				auto player = world->GetPlayer(id);
++				const float t = EmoteTime(e);
++				const float duration = emotes::Duration(e.id);
++
++				const bool finished = duration > 0.0F && t >= duration;
++				const bool broken = !player || !IsIdle(*player) || player->GetTool() != e.tool ||
++				                    (player->GetEye() - e.position).GetLength() > 0.35F;
++				if (finished || broken) {
++					++it;
++					if (local) {
++						// quem foi até o fim não precisa avisar ninguém
++						if (finished && !broken) {
++							activeEmotes.erase(id);
++							emoteThirdPerson = false;
++						} else {
++							StopLocalEmote();
++						}
++					} else {
++						activeEmotes.erase(id);
++					}
++					continue;
++				}
++
++				// fumaça do cigarro: um fio da ponta e a baforada pela boca
++				if (e.id == emotes::HellYeah && t >= e.nextSmoke && t > 7.0F && t < 12.8F) {
++					const bool exhale = (t > 9.1F && t < 10.1F) || (t > 11.9F && t < 12.8F);
++					e.nextSmoke = t + (exhale ? 0.12F : 0.4F);
++
++					const emotes::Skeleton s = EmoteSkeleton(*player, e);
++					const Vector3 right = MakeVector3(-e.front.y, e.front.x, 0.0F);
++					const emotes::V at = exhale ? s.neck + s.head.front * 0.35F + s.head.up * 0.12F
++					                            : s.handR + s.head.front * 0.3F + s.chest.up * 0.1F;
++					const Vector3 pos = EmoteRoot(*player) + right * at.x + e.front * at.y +
++					                    MakeVector3(0.0F, 0.0F, -at.z);
++					Vector3 velocity = MakeVector3(0.0F, 0.0F, -0.3F);
++					if (exhale)
++						velocity += e.front * 0.5F;
++
++					auto smoke = stmp::make_unique<SmokeSpriteEntity>(
++					  *this, MakeVector4(0.75F, 0.75F, 0.75F, exhale ? 0.45F : 0.3F), 30.0F);
++					smoke->SetTrajectory(pos, velocity, 0.8F, 0.0F);
++					smoke->SetRadius(exhale ? 0.08F : 0.04F, exhale ? 0.25F : 0.1F);
++					smoke->SetLifeTime(1.4F, 0.1F, 0.8F);
++					AddLocalEntity(std::move(smoke));
++				}
++				++it;
++			}
++		}
++
++		void Client::ApplyEmoteCamera(SceneDefinition& def) {
++			if (!world)
++				return;
++			auto player = world->GetLocalPlayer();
++			if (!player)
++				return;
++			const ActiveEmote* e = FindEmote(player->GetId());
++			if (!e)
++				return;
++
++			GameMap* gameMap = map.GetPointerOrNull();
++			if (!gameMap)
++				return;
++
++			if (emoteThirdPerson) {
++				// atrás de para onde o jogador olha: virar o mouse dá a volta no boneco
++				const Vector3 front = player->GetFront();
++				const Vector3 center = player->GetEye() + MakeVector3(0.0F, 0.0F, 0.5F);
++				float distance = 4.0F;
++				GameMap::RayCastResult res = gameMap->CastRay2(center, -front, 16);
++				if (res.hit && !res.startSolid)
++					distance = std::min(distance, (res.hitPos - center).GetLength() - 0.3F);
++				const Vector3 up = {0, 0, -1};
++				def.viewOrigin = center - front * std::max(distance, 0.3F);
++				def.viewAxis[0] = -Vector3::Cross(up, front).Normalize();
++				def.viewAxis[1] = -Vector3::Cross(front, def.viewAxis[0]);
++				def.viewAxis[2] = front;
++				return;
++			}
++
++			// primeira pessoa: os olhos acompanham a cabeça do boneco
++			const emotes::Skeleton s = EmoteSkeleton(*player, *e);
++			const emotes::V rest = emotes::Eye(emotes::Solve(emotes::Neutral()));
++			const emotes::V d = emotes::Eye(s) - rest;
++			const Vector3 right = MakeVector3(-e->front.y, e->front.x, 0.0F);
++			const Vector3 eye = def.viewOrigin + right * d.x + e->front * d.y +
++			                    MakeVector3(0.0F, 0.0F, -d.z);
++			const IntVector3 block = eye.Floor();
++			if (!gameMap->IsSolidWrapped(block.x, block.y, block.z))
++				def.viewOrigin = eye;
++
++			if (e->id == emotes::Backflip) {
++				const float a = emotes::Blended(e->id, EmoteTime(*e), 0.0F, 0.0F).flip;
++				const Vector3 u = def.viewAxis[1], v = def.viewAxis[2];
++				def.viewAxis[1] = u * cosf(a) - v * sinf(a);
++				def.viewAxis[2] = v * cosf(a) + u * sinf(a);
++			}
++		}
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/Client_Input.cpp b/Sources/Client/Client_Input.cpp
+index 3a159a4..1bb7a19 100644
+--- a/Sources/Client/Client_Input.cpp
++++ b/Sources/Client/Client_Input.cpp
+@@ -105,6 +105,7 @@ DEFINE_SPADES_SETTING(cg_keySpawnCorpse, "p");
+ DEFINE_SPADES_SETTING(cg_keyPieMenu, "MiddleMouseButton");
+ DEFINE_SPADES_SETTING(cg_keySocialWheel, ".");
+ SPADES_SETTING(cg_bsTaunts);
++SPADES_SETTING(cg_keyEmoteCamera);
+ 
+ // Teamplay protocol extension
+ DEFINE_SPADES_SETTING(cg_keyTeamOverlay, "z");
+@@ -427,7 +428,7 @@ namespace spades {
+ 				}
+ 				if (name == "LeftMouseButton") {
+ 					if (down)
+-						UseTaunt(socialWheel->Click());
++						UseSocial(socialWheel->Click());
+ 					weapInput = WeaponInput();
+ 					return;
+ 				}
+@@ -439,7 +440,7 @@ namespace spades {
+ 				}
+ 				if (name.size() == 1 && name[0] >= '0' && name[0] <= '9') {
+ 					if (down)
+-						UseTaunt(socialWheel->Select((name[0] - '0' + 9) % 10));
++						UseSocial(socialWheel->Select((name[0] - '0' + 9) % 10));
+ 					return;
+ 				}
+ 			}
+@@ -823,6 +824,12 @@ namespace spades {
+ 					return;
+ 				}
+ 
++				// só tem efeito durante um emote; fora dele a tecla segue livre
++				if (CheckKey(cg_keyEmoteCamera, name) && down && FindEmote(p.GetId())) {
++					emoteThirdPerson = !emoteThirdPerson;
++					return;
++				}
++
+ 				if (CheckKey(cg_keySocialWheel, name) && down) {
+ 					if (!(int)cg_bsTaunts) {
+ 						ShowAlert(_Tr("Client", "Taunts e emotes estão desativados no menu."),
+diff --git a/Sources/Client/Client_Scene.cpp b/Sources/Client/Client_Scene.cpp
+index b386865..3b0412d 100644
+--- a/Sources/Client/Client_Scene.cpp
++++ b/Sources/Client/Client_Scene.cpp
+@@ -456,6 +456,9 @@ namespace spades {
+ 					}
+ 				}
+ 
++				if (cameraMode == ClientCameraMode::FirstPersonLocal)
++					ApplyEmoteCamera(def);
++
+ 				// Add vibration effects
+ 				if (shakeLevel >= 1) {
+ 					float nadeVib = grenadeVibration;
+diff --git a/Sources/Client/Client_Taunt.cpp b/Sources/Client/Client_Taunt.cpp
+index 55b43da..bc9d564 100644
+--- a/Sources/Client/Client_Taunt.cpp
++++ b/Sources/Client/Client_Taunt.cpp
+@@ -126,6 +126,14 @@ namespace spades {
+ 				    world->GetLocalPlayerIndex() == e.playerId)
+ 					continue;
+ 
++				if (e.taunt >= taunts::emoteCode) {
++					if (e.taunt == taunts::emoteCode)
++						activeEmotes.erase(e.playerId);
++					else
++						StartEmote(e.playerId, e.taunt - taunts::emoteCode);
++					continue;
++				}
++
+ 				// vale também para quem manda por um cliente alterado; a folga de
+ 				// 2 s cobre o atraso variável da rede
+ 				const double now = Now();
+@@ -175,6 +183,13 @@ namespace spades {
+ 			activeTaunts.clear();
+ 		}
+ 
++		void Client::UseSocial(int choice) {
++			if (choice > taunts::emoteCode)
++				UseEmote(choice - taunts::emoteCode);
++			else
++				UseTaunt(choice);
++		}
++
+ 		bool Client::IsTauntHighlighted(Player& p) {
+ 			const auto it = activeTaunts.find(p.GetId());
+ 			if (!world || !p.IsAlive() || it == activeTaunts.end() || !it->second.heard)
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index 94903c6..1448274 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -2655,6 +2655,10 @@ namespace spades {
+ 		void Client::LocalPlayerHurt(HurtType type, spades::Vector3 source) {
+ 			SPADES_MARK_FUNCTION();
+ 
++			// dano de arma interrompe o emote
++			if (type == HurtTypeWeapon)
++				StopLocalEmote();
++
+ 			if (source.GetSquaredLength() < 0.01F) {
+ 				// should this be handled on the server side?
+ 				stmp::optional<Player&> p = world->GetLocalPlayer();
+diff --git a/Sources/Client/Emotes.h b/Sources/Client/Emotes.h
+new file mode 100644
+index 0000000..0082c0b
+--- /dev/null
++++ b/Sources/Client/Emotes.h
+@@ -0,0 +1,472 @@
++#pragma once
++
++// Emotes: poses em função do tempo e o esqueleto (ombros, cotovelos, joelhos...)
++// que sai delas. Só lógica, sem depender do jogo.
++//
++// Referencial do corpo: x = direita, y = frente, z = para cima, em blocos, com a
++// origem no chão embaixo do jogador.
++
++#include <algorithm>
++#include <cmath>
++
++namespace spades {
++	namespace client {
++		namespace emotes {
++			enum Id {
++				None = 0, Wave, Flirt, Relaxed, Sit, HellYeah,
++				Backflip, ArmsCrossed, Dance1, Dance2, Dance3
++			};
++			const int count = 10;
++
++			inline const char* Name(int id) {
++				static const char* names[count] = {
++				  "Wave", "Flirt", "Relaxed", "Sit", "Hell Yeah",
++				  "Backflip", "Arms Crossed", "Dance 1", "Dance 2", "Dance 3"};
++				return names[id - 1];
++			}
++			/** Segundos; 0 = só acaba quando o jogador se mexe. */
++			inline float Duration(int id) {
++				static const float table[count] = {4.0F, 3.2F, 8.0F, 0.0F, 13.0F,
++				                                   1.9F, 8.0F, 10.5F, 12.0F, 10.3F};
++				return table[id - 1];
++			}
++
++			struct V {
++				float x, y, z;
++			};
++			inline V operator+(V a, V b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
++			inline V operator-(V a, V b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
++			inline V operator*(V a, float s) { return {a.x * s, a.y * s, a.z * s}; }
++			inline float Dot(V a, V b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
++			inline V Cross(V a, V b) {
++				return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
++			}
++			inline float Length(V a) { return std::sqrt(Dot(a, a)); }
++			inline V Unit(V a) {
++				const float l = Length(a);
++				return l > 1.0E-5F ? a * (1.0F / l) : V{0.0F, 0.0F, 1.0F};
++			}
++
++			const float pi = 3.14159265F;
++
++			inline float Ease(float a, float b, float t) {
++				const float x = std::min(std::max((t - a) / (b - a), 0.0F), 1.0F);
++				return x * x * (3.0F - 2.0F * x);
++			}
++			/** Sobe em a..b, fica em 1 e desce em c..d. */
++			inline float Window(float a, float b, float c, float d, float t) {
++				return Ease(a, b, t) * (1.0F - Ease(c, d, t));
++			}
++			inline float Lerp(float a, float b, float k) { return a + (b - a) * k; }
++			inline V Lerp(V a, V b, float k) { return a + (b - a) * k; }
++
++			struct Pose {
++				V hips;                          // centro do quadril
++				float lean, roll, twist;         // tronco: frente, direita, giro
++				float headYaw, headPitch, headRoll; // pitch positivo = olha para cima
++				V handR, handL;                  // a partir do pescoço, no referencial do tronco
++				float groundR, groundL;          // 0..1: usar a mão presa ao chão
++				V plantR, plantL;                // mão no chão
++				V elbowR, elbowL;                // para onde o cotovelo aponta
++				V footR, footL;                  // no referencial do chão
++				V kneeR, kneeL;
++				V gunDir;                        // para onde o cano aponta (tronco)
++				bool gunOnBack;
++				float flip, spin;                // cambalhota para trás e giro do corpo, rad
++			};
++
++			/** Parado, segurando a arma: de onde todo emote sai e para onde volta. */
++			inline Pose Neutral() {
++				Pose p{};
++				p.hips = {0.0F, 0.0F, 1.18F};
++				p.handR = {0.28F, 0.72F, -0.45F};
++				p.handL = {-0.05F, 0.92F, -0.38F};
++				p.plantR = {0.4F, -0.5F, 0.05F};
++				p.plantL = {-0.4F, -0.5F, 0.05F};
++				p.elbowR = {0.6F, -0.3F, -1.0F};
++				p.elbowL = {-0.8F, 0.0F, -1.0F};
++				p.footR = {0.27F, 0.0F, 0.0F};
++				p.footL = {-0.27F, 0.0F, 0.0F};
++				p.kneeR = {0.1F, 1.0F, 0.0F};
++				p.kneeL = {-0.1F, 1.0F, 0.0F};
++				p.gunDir = {0.0F, 1.0F, 0.0F};
++				return p;
++			}
++
++			/** `lookYaw`/`lookPitch`: para onde o jogador olha, em relação ao corpo. */
++			inline Pose Evaluate(int id, float t, float lookYaw, float lookPitch) {
++				Pose p = Neutral();
++				const float breath = std::sin(t * 2.0F * pi * 0.28F);
++				const float slow = std::sin(t * 2.0F * pi * 0.13F + 1.0F);
++
++				const auto hang = [&p]() {
++					p.handR = {0.52F, 0.08F, -1.24F};
++					p.handL = {-0.52F, 0.08F, -1.24F};
++					p.elbowR = {0.7F, -1.0F, 0.0F};
++					p.elbowL = {-0.7F, -1.0F, 0.0F};
++				};
++
++				switch (id) {
++					case Wave: {
++						hang();
++						p.gunDir = {0.05F, 0.45F, -0.9F};
++						p.handR = {0.55F, 0.2F, -1.18F};
++						// o antebraço balança; a mão faz um arco, não uma linha
++						const float w = std::sin(t * 2.0F * pi * 2.1F) * Ease(0.3F, 0.7F, t);
++						p.handL = {-0.82F + 0.24F * w, 0.38F, 0.42F - 0.07F * w * w};
++						p.elbowL = {-0.5F, 0.0F, -1.0F};
++						p.headRoll = -0.1F + 0.03F * w;
++						p.headYaw = -0.08F;
++						p.roll = -0.04F + 0.012F * w;
++						p.hips.x = 0.04F;
++						break;
++					}
++					case Flirt: {
++						hang();
++						p.gunOnBack = true;
++						const float k = Window(0.35F, 0.8F, 2.3F, 2.8F, t);
++						p.headRoll = 0.3F * k;
++						p.headPitch = -0.08F * k;
++						p.roll = -0.07F * k;
++						p.twist = -0.18F * k;
++						p.hips.x = 0.12F * k;
++						p.hips.z -= 0.03F * k;
++						p.handR = Lerp(p.handR, {0.42F, 0.02F, -0.86F}, k); // mão na cintura
++						p.elbowR = {1.0F, -0.3F, 0.0F};
++						p.handL = {-0.5F, 0.2F + 0.1F * k, -1.22F};
++						p.footL = {-0.24F, 0.12F * k, 0.0F};
++						break;
++					}
++					case Relaxed: {
++						p.handR = {0.62F, 0.28F, -0.28F};
++						p.elbowR = {0.5F, 0.1F, -1.0F};
++						p.gunDir = {0.05F, -0.12F, 1.0F};
++						p.handL = {-0.55F, 0.06F + 0.03F * breath, -1.23F};
++						p.elbowL = {-0.8F, -1.0F, 0.0F};
++						p.hips = {0.1F, 0.0F, 1.16F}; // peso numa perna só
++						p.roll = -0.05F + 0.008F * slow;
++						p.lean = -0.06F - 0.018F * breath;
++						p.footL = {-0.36F, 0.16F, 0.0F};
++						p.headRoll = 0.07F + 0.015F * slow;
++						p.headYaw = 0.07F * slow;
++						break;
++					}
++					case Sit: {
++						p.gunOnBack = true;
++						p.hips = {0.0F, 0.0F, 0.17F};
++						p.lean = -0.42F - 0.02F * breath;
++						p.groundR = p.groundL = 1.0F;
++						p.plantR = {0.52F, -0.72F, 0.04F};
++						p.plantL = {-0.52F, -0.72F, 0.04F};
++						p.elbowR = {0.4F, -1.0F, 0.2F};
++						p.elbowL = {-0.4F, -1.0F, 0.2F};
++						p.footR = {0.3F, 1.05F, 0.06F};
++						p.footL = {-0.26F, 0.86F, 0.06F};
++						p.kneeR = {0.15F, 0.0F, 1.0F};
++						p.kneeL = {-0.15F, 0.0F, 1.0F};
++						p.headPitch = 0.08F + 0.02F * breath;
++						break;
++					}
++					case HellYeah: {
++						hang();
++						p.gunOnBack = true;
++						const V mouth{0.02F, 0.46F, 0.16F};
++						p.hips.x = 0.07F * std::sin(t * 0.9F);
++						p.roll = -0.03F * std::sin(t * 0.9F);
++
++						// 0..2 abre, 2..5,6 bebe, 5,6..6,4 guarda
++						const float hold = Window(0.0F, 0.5F, 5.6F, 6.4F, t);
++						const float open = Window(0.3F, 0.9F, 1.7F, 2.2F, t);
++						const float drink = Window(2.0F, 2.8F, 4.6F, 5.3F, t);
++						p.handL = Lerp(p.handL, {-0.18F, 0.66F, -0.5F}, hold);
++						p.handL = Lerp(p.handL, mouth + V{-0.1F, 0.12F, -0.1F}, drink);
++						p.elbowL = {-0.9F, 0.1F, -1.0F};
++						const float pry = Window(1.15F, 1.3F, 1.35F, 1.6F, t);
++						p.handR = Lerp(p.handR, {0.08F, 0.72F, -0.17F + 0.14F * pry}, open);
++						p.headPitch = -0.2F * open + 0.5F * drink
++						            + 0.03F * std::sin(t * 9.0F) * drink; // goles
++						p.lean = -0.14F * drink;
++						// o "ahh" depois do gole
++						p.headRoll = 0.14F * Window(5.0F, 5.4F, 5.9F, 6.4F, t);
++
++						// cigarro: tira do bolso, duas tragadas
++						const float out = Window(6.4F, 7.1F, 12.4F, 12.9F, t);
++						const float drag = std::max(Window(7.2F, 7.8F, 8.6F, 9.2F, t),
++						                            Window(10.2F, 10.8F, 11.4F, 12.0F, t));
++						p.handR = Lerp(p.handR, {0.52F, 0.5F, -0.72F}, out);
++						p.handR = Lerp(p.handR, mouth + V{0.1F, 0.08F, -0.05F}, drag);
++						const float exhale = std::max(Window(9.0F, 9.4F, 9.9F, 10.4F, t),
++						                              Window(11.8F, 12.1F, 12.5F, 12.9F, t));
++						p.headPitch += 0.3F * exhale;
++						p.lean -= 0.07F * exhale;
++						break;
++					}
++					case Backflip: {
++						hang();
++						p.gunOnBack = true;
++						const float crouch = Window(0.0F, 0.38F, 0.38F, 0.55F, t);
++						const float landing = Window(1.22F, 1.38F, 1.42F, 1.85F, t);
++						const float u = std::min(std::max((t - 0.45F) / 0.9F, 0.0F), 1.0F);
++						const float lift = 4.0F * u * (1.0F - u) * 1.55F;
++						const float tuck = std::sin(u * pi);
++						const float low = std::max(crouch, landing);
++
++						p.hips.z = 1.18F - 0.5F * low + lift;
++						p.lean = 0.55F * crouch + 0.4F * landing - 0.12F * tuck;
++						p.flip = 2.0F * pi * Ease(0.5F, 1.3F, t);
++
++						// braços: para trás no impulso, para cima na saída, grupados no ar
++						const V back{0.6F, -0.65F, -1.0F}, up{0.55F, 0.25F, 0.85F};
++						const V grab{0.3F, 0.65F, -0.75F}, front{0.6F, 0.85F, -0.5F};
++						V r = Lerp(p.handR, back, crouch);
++						r = Lerp(r, up, Window(0.4F, 0.55F, 0.6F, 0.75F, t));
++						r = Lerp(r, grab, Window(0.65F, 0.85F, 1.05F, 1.25F, t));
++						r = Lerp(r, front, landing);
++						p.handR = r;
++						p.handL = {-r.x, r.y, r.z};
++
++						p.footR = {0.27F, 0.45F * tuck, lift + 0.6F * tuck};
++						p.footL = {-0.27F, 0.45F * tuck, lift + 0.6F * tuck};
++						break;
++					}
++					case ArmsCrossed: {
++						p.gunOnBack = true;
++						p.handR = {-0.36F, 0.42F + 0.015F * breath, -0.5F};
++						p.handL = {0.36F, 0.53F + 0.015F * breath, -0.6F};
++						p.elbowR = {1.0F, 0.1F, -0.7F};
++						p.elbowL = {-1.0F, 0.1F, -0.7F};
++						p.hips.x = 0.05F * slow;
++						p.roll = -0.025F * slow;
++						p.lean = -0.04F - 0.015F * breath;
++						p.footR = {0.33F, 0.0F, 0.0F};
++						p.footL = {-0.33F, 0.05F, 0.0F};
++						p.headYaw = std::min(std::max(lookYaw, -1.35F), 1.35F);
++						p.headPitch = std::min(std::max(lookPitch, -0.9F), 0.9F);
++						break;
++					}
++					case Dance1: { // chute de dança russa, braços dobrados e depois abertos
++						p.gunOnBack = true;
++						const float beat = t * 2.0F * pi * 1.15F;
++						const float s = std::sin(beat);
++						const float kickR = std::pow(std::max(s, 0.0F), 0.7F);
++						const float kickL = std::pow(std::max(-s, 0.0F), 0.7F);
++						p.hips = {-0.08F * s, 0.0F, 0.82F + 0.14F * std::fabs(s)};
++						p.lean = -0.02F - 0.08F * std::fabs(s);
++						p.roll = -0.05F * s;
++						p.footR = {0.25F, 0.78F * kickR, 0.42F * kickR};
++						p.footL = {-0.25F, 0.78F * kickL, 0.42F * kickL};
++						const float wide = Window(3.4F, 4.0F, 6.6F, 7.2F, t);
++						const float flap = 0.14F * std::sin(beat * 2.0F - 0.6F);
++						p.handR = Lerp({-0.25F, 0.58F, -0.3F}, {1.35F, 0.2F, 0.05F + flap}, wide);
++						p.handL = Lerp({0.25F, 0.68F, -0.38F}, {-1.35F, 0.2F, 0.05F + flap}, wide);
++						p.elbowR = {1.0F, 0.0F, -0.35F};
++						p.elbowL = {-1.0F, 0.0F, -0.35F};
++						p.headRoll = 0.08F * std::sin(beat - 0.5F);
++						break;
++					}
++					case Dance2: { // gingado, braços à frente
++						p.gunOnBack = true;
++						const float beat = t * 2.0F * pi * 0.85F;
++						const float s = std::sin(beat), c = std::cos(beat);
++						const float bounce = std::fabs(c);
++						p.hips = {0.2F * s, 0.04F * c, 1.04F + 0.1F * bounce};
++						p.roll = -0.13F * std::sin(beat - 0.35F); // o peito vem atrasado
++						p.twist = 0.32F * std::sin(beat - 0.7F);
++						p.lean = 0.1F + 0.07F * std::cos(beat * 2.0F);
++						const float a = std::sin(beat * 2.0F);
++						p.handR = {0.42F + 0.12F * s, 0.82F, -0.52F + 0.24F * a};
++						p.handL = {-0.42F + 0.12F * s, 0.82F, -0.52F - 0.24F * a};
++						p.elbowR = {0.8F, -0.2F, -1.0F};
++						p.elbowL = {-0.8F, -0.2F, -1.0F};
++						p.footR = {0.3F, 0.0F, 0.16F * std::max(-s, 0.0F)};
++						p.footL = {-0.3F, 0.0F, 0.16F * std::max(s, 0.0F)};
++						p.headRoll = 0.14F * std::sin(beat - 1.0F);
++						p.headPitch = 0.08F * std::cos(beat * 2.0F - 0.5F);
++						break;
++					}
++					case Dance3: { // abaixa, soco no ar, corrida no lugar e um giro
++						p.gunOnBack = true;
++						const float beat = t * 2.0F * pi * 1.05F;
++						const float s = std::sin(beat);
++						const float step = std::fabs(s);
++						p.hips = {0.07F * s, 0.0F, 1.0F + 0.12F * step};
++						p.footR = {0.3F, 0.2F * std::max(s, 0.0F), 0.45F * std::max(s, 0.0F)};
++						p.footL = {-0.3F, 0.2F * std::max(-s, 0.0F), 0.45F * std::max(-s, 0.0F)};
++						p.roll = 0.08F * s;
++						p.lean = 0.18F;
++						p.twist = 0.2F * s;
++
++						// corrida no lugar (base)
++						p.handR = {0.42F, 0.45F + 0.3F * s, -0.55F + 0.12F * s};
++						p.handL = {-0.42F, 0.45F - 0.3F * s, -0.55F - 0.12F * s};
++						p.elbowR = {0.6F, -1.0F, -0.4F};
++						p.elbowL = {-0.6F, -1.0F, -0.4F};
++
++						const float fist = Window(1.1F, 1.6F, 4.0F, 4.6F, t);
++						const float pump = std::sin(beat * 2.0F);
++						p.handR = Lerp(p.handR, {0.8F, 0.2F, 0.58F + 0.24F * pump}, fist);
++						p.handL = Lerp(p.handL, {-0.4F, 0.05F, -0.84F}, fist);
++						p.elbowR = Lerp(p.elbowR, {1.0F, 0.0F, -0.5F}, fist);
++						p.elbowL = Lerp(p.elbowL, {-1.0F, -0.3F, 0.0F}, fist);
++
++						const float bow = 1.0F - Window(0.5F, 1.4F, 8.9F, 9.6F, t);
++						p.lean += 0.55F * bow;
++						p.hips.z -= 0.16F * bow;
++						p.headPitch = -0.15F * bow + 0.08F * pump;
++						p.spin = 2.0F * pi * Ease(5.6F, 7.9F, t);
++						break;
++					}
++					default: break;
++				}
++
++				// todo boneco vivo respira
++				p.hips.z += 0.008F * breath;
++				p.handR.z += 0.012F * breath;
++				p.handL.z += 0.012F * breath;
++				p.headPitch += 0.012F * breath;
++				return p;
++			}
++
++			/** Entra e sai da pose parada, sem estalar. */
++			inline Pose Blended(int id, float t, float lookYaw, float lookPitch) {
++				const Pose target = Evaluate(id, t, lookYaw, lookPitch);
++				const float duration = Duration(id);
++				float k = Ease(0.0F, id == Sit ? 0.8F : 0.4F, t);
++				if (duration > 0.0F && id != Backflip)
++					k *= 1.0F - Ease(duration - 0.45F, duration, t);
++				if (id == Backflip)
++					k = Ease(0.0F, 0.15F, t) * (1.0F - Ease(duration - 0.2F, duration, t));
++
++				const Pose n = Neutral();
++				Pose p = target;
++				const auto mixV = [k](V a, V b) { return Lerp(a, b, k); };
++				p.hips = mixV(n.hips, target.hips);
++				p.lean = Lerp(n.lean, target.lean, k);
++				p.roll = Lerp(n.roll, target.roll, k);
++				p.twist = Lerp(n.twist, target.twist, k);
++				p.headYaw = Lerp(n.headYaw, target.headYaw, k);
++				p.headPitch = Lerp(n.headPitch, target.headPitch, k);
++				p.headRoll = Lerp(n.headRoll, target.headRoll, k);
++				p.handR = mixV(n.handR, target.handR);
++				p.handL = mixV(n.handL, target.handL);
++				p.groundR = target.groundR * k;
++				p.groundL = target.groundL * k;
++				p.elbowR = mixV(n.elbowR, target.elbowR);
++				p.elbowL = mixV(n.elbowL, target.elbowL);
++				p.footR = mixV(n.footR, target.footR);
++				p.footL = mixV(n.footL, target.footL);
++				p.kneeR = mixV(n.kneeR, target.kneeR);
++				p.kneeL = mixV(n.kneeL, target.kneeL);
++				p.gunDir = mixV(n.gunDir, target.gunDir);
++				p.gunOnBack = target.gunOnBack && k > 0.5F;
++				return p;
++			}
++
++			struct Basis {
++				V right, front, up;
++			};
++
++			struct Skeleton {
++				V neck, hips;
++				Basis chest, head;
++				V shoulderR, elbowR, handR, shoulderL, elbowL, handL;
++				V hipR, kneeR, footR, hipL, kneeL, footL;
++				V gunDir;
++				bool gunOnBack;
++			};
++
++			const float torsoLength = 0.9F;
++			const float boneLength = 0.6F; // braço, antebraço, coxa e canela
++
++			/** Dois ossos iguais até `target`; `pole` diz para onde a junta dobra. */
++			inline void Reach(V root, V target, V pole, V& joint, V& end) {
++				const V d = target - root;
++				const float length =
++				  std::min(std::max(Length(d), 0.15F), boneLength * 2.0F - 0.002F);
++				const V dir = Unit(d);
++				V side = pole - dir * Dot(pole, dir);
++				side = Unit(side);
++				const float half = length * 0.5F;
++				const float h = std::sqrt(std::max(boneLength * boneLength - half * half, 0.0F));
++				joint = root + dir * half + side * h;
++				end = root + dir * length;
++			}
++
++			/** Gira `v` em torno do eixo unitário `axis`. */
++			inline V Rotate(V v, V axis, float a) {
++				return v * std::cos(a) + Cross(axis, v) * std::sin(a)
++				       + axis * (Dot(axis, v) * (1.0F - std::cos(a)));
++			}
++
++			inline Skeleton Solve(const Pose& p) {
++				Skeleton s;
++				s.hips = p.hips;
++
++				Basis c;
++				c.up = Unit({std::sin(p.roll), std::sin(p.lean) * std::cos(p.roll),
++				             std::cos(p.lean) * std::cos(p.roll)});
++				const V twisted{std::cos(p.twist), -std::sin(p.twist), 0.0F};
++				c.right = Unit(twisted - c.up * Dot(twisted, c.up));
++				c.front = Cross(c.up, c.right);
++				s.chest = c;
++				s.neck = p.hips + c.up * torsoLength;
++
++				Basis h = c;
++				// o pescoço compensa parte da inclinação do tronco: a cabeça não "cai" junto
++				h.front = Rotate(h.front, h.right, p.lean * 0.6F);
++				h.up = Rotate(h.up, h.right, p.lean * 0.6F);
++				const V up0{0.0F, 0.0F, 1.0F};
++				h.right = Rotate(h.right, up0, -p.headYaw);
++				h.front = Rotate(h.front, up0, -p.headYaw);
++				h.up = Rotate(h.up, up0, -p.headYaw);
++				h.front = Rotate(h.front, h.right, p.headPitch);
++				h.up = Rotate(h.up, h.right, p.headPitch);
++				h.right = Rotate(h.right, h.front, p.headRoll);
++				h.up = Rotate(h.up, h.front, p.headRoll);
++				s.head = h;
++
++				const auto local = [&](V v) {
++					return s.neck + c.right * v.x + c.front * v.y + c.up * v.z;
++				};
++				const auto dir = [&](V v) { return c.right * v.x + c.front * v.y + c.up * v.z; };
++
++				s.shoulderR = local({0.42F, 0.0F, -0.1F});
++				s.shoulderL = local({-0.42F, 0.0F, -0.1F});
++				Reach(s.shoulderR, Lerp(local(p.handR), p.plantR, p.groundR), dir(p.elbowR),
++				      s.elbowR, s.handR);
++				Reach(s.shoulderL, Lerp(local(p.handL), p.plantL, p.groundL), dir(p.elbowL),
++				      s.elbowL, s.handL);
++
++				s.hipR = p.hips + V{0.25F, 0.0F, 0.0F};
++				s.hipL = p.hips + V{-0.25F, 0.0F, 0.0F};
++				Reach(s.hipR, p.footR, p.kneeR, s.kneeR, s.footR);
++				Reach(s.hipL, p.footL, p.kneeL, s.kneeL, s.footL);
++
++				s.gunDir = Unit(dir(p.gunDir));
++				s.gunOnBack = p.gunOnBack;
++
++				// cambalhota em torno do meio do corpo, depois o giro no lugar
++				const V pivot = p.hips + V{0.0F, 0.0F, 0.35F};
++				const V right{1.0F, 0.0F, 0.0F}, up{0.0F, 0.0F, 1.0F};
++				const auto turn = [&](V v) { return Rotate(Rotate(v, right, p.flip), up, p.spin); };
++				const auto move = [&](V& v) {
++					v = Rotate(Rotate(v - pivot, right, p.flip) + pivot, up, p.spin);
++				};
++				for (V* v : {&s.neck, &s.hips, &s.shoulderR, &s.elbowR, &s.handR, &s.shoulderL,
++				             &s.elbowL, &s.handL, &s.hipR, &s.kneeR, &s.footR, &s.hipL,
++				             &s.kneeL, &s.footL})
++					move(*v);
++				for (Basis* b : {&s.chest, &s.head}) {
++					b->right = turn(b->right);
++					b->front = turn(b->front);
++					b->up = turn(b->up);
++				}
++				s.gunDir = turn(s.gunDir);
++				return s;
++			}
++
++			/** Onde ficam os olhos, para a câmera em primeira pessoa. */
++			inline V Eye(const Skeleton& s) { return s.neck + s.head.up * 0.2F; }
++		} // namespace emotes
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/SocialWheel.cpp b/Sources/Client/SocialWheel.cpp
+index b277b12..17fe773 100644
+--- a/Sources/Client/SocialWheel.cpp
++++ b/Sources/Client/SocialWheel.cpp
+@@ -5,6 +5,7 @@
+ #include <cstdlib>
+ 
+ #include "IFont.h"
++#include "Emotes.h"
+ #include "IRenderer.h"
+ #include "Taunts.h"
+ #include <Core/Settings.h>
+@@ -98,8 +99,14 @@ namespace spades {
+ 		}
+ 
+ 		int SocialWheel::Select(int slot) {
+-			if (!open || editing || tab != 1)
++			if (!open || editing)
+ 				return 0;
++			if (tab == 0) {
++				if (slot < 0 || slot >= emotes::count)
++					return 0;
++				open = false;
++				return taunts::emoteCode + slot + 1;
++			}
+ 			const std::vector<int> items = Inventory();
+ 			if (slot < 0 || slot >= static_cast<int>(items.size()))
+ 				return 0;
+@@ -117,8 +124,8 @@ namespace spades {
+ 					return 0;
+ 				}
+ 			}
+-			if (tab != 1)
+-				return 0;
++			if (tab == 0)
++				return Select(HoveredSlot());
+ 			if (EditRect().Contains(cursor)) {
+ 				editing = !editing;
+ 				return 0;
+@@ -187,12 +194,14 @@ namespace spades {
+ 				for (int i = 0; i < taunts::inventorySize; i++) {
+ 					const bool used = tab == 1 && i < static_cast<int>(items.size());
+ 					const Vector2 p = mid + SlotPos(i);
+-					Disc(p, slotRadius, used && i == hovered ? active : idle);
++					Disc(p, slotRadius, (used || tab == 0) && i == hovered ? active : idle);
++					if (tab == 0)
++						Text(*font, emotes::Name(i + 1), p, 1.0F);
+ 					if (used)
+ 						Text(*font, taunts::Get(items[static_cast<size_t>(i)]).name, p, 1.0F);
+ 					Text(*font, std::to_string((i + 1) % 10), p + MakeVector2(0, -29), 0.5F);
+ 				}
+-				Text(*bigFont, tab == 0 ? "Em breve" : "Taunts", mid, 0.9F);
++				Text(*bigFont, tab == 0 ? "Emotes" : "Taunts", mid, 0.9F);
+ 				if (tab == 1 && items.empty())
+ 					Text(*font, "Inventário vazio", mid + MakeVector2(0, 24), 0.8F);
+ 			}
+diff --git a/Sources/Client/SocialWheel.h b/Sources/Client/SocialWheel.h
+index 27dff5c..7d8eab9 100644
+--- a/Sources/Client/SocialWheel.h
++++ b/Sources/Client/SocialWheel.h
+@@ -25,7 +25,7 @@ namespace spades {
+ 			bool IsOpen() const { return open; }
+ 
+ 			void HandleMouseDelta(float dx, float dy);
+-			/** Clique esquerdo. Devolve o taunt a tocar (1 a 20), ou 0. */
++			/** Clique esquerdo. Devolve o taunt (1 a 20), o emote (101 a 110) ou 0. */
+ 			int Click();
+ 			/** Tecla numérica (0 = décimo). Mesmo retorno de `Click`. */
+ 			int Select(int slot);
+diff --git a/Sources/Client/Taunts.cpp b/Sources/Client/Taunts.cpp
+index 8d3d486..30e5cd9 100644
+--- a/Sources/Client/Taunts.cpp
++++ b/Sources/Client/Taunts.cpp
+@@ -12,6 +12,7 @@
+ 
+ #include "Account.h"
+ #include "AccountConfig.h"
++#include "Emotes.h"
+ #include "Net.h"
+ #include "PlayerStats.h" // EncodeKey
+ #include <Core/Debug.h>
+@@ -73,7 +74,8 @@ namespace spades {
+ 						return;
+ 					const Event e{data["id"].asInt(), data["taunt"].asInt(),
+ 					              data["name"].asString()};
+-					if (e.taunt < 1 || e.taunt > count)
++					if (!(e.taunt >= 1 && e.taunt <= count) &&
++					    !(e.taunt >= emoteCode && e.taunt <= emoteCode + emotes::count))
+ 						return;
+ 					std::lock_guard<std::mutex> lock(mutex);
+ 					if (events.size() < 32)
+diff --git a/Sources/Client/Taunts.h b/Sources/Client/Taunts.h
+index 8cd4d13..4bf2565 100644
+--- a/Sources/Client/Taunts.h
++++ b/Sources/Client/Taunts.h
+@@ -11,6 +11,7 @@ namespace spades {
+ 			const int inventorySize = 10;
+ 			const float radius = 12.0F; // blocos
+ 			const double cooldown = 40.0;  // segundos entre taunts do mesmo jogador
++			const int emoteCode = 100;      // na rede, 100 = parar emote, 101.. = emotes
+ 			const int maxHeard = 3;         // taunts audíveis ao mesmo tempo
+ 			const float volume = 0.85F;     // 15% abaixo dos outros sons do jogo
+ 
+diff --git a/Sources/Gui/UI/Settings/PreferencePanels.cpp b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+index 2dc0336..0f8060a 100644
+--- a/Sources/Gui/UI/Settings/PreferencePanels.cpp
++++ b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+@@ -706,6 +706,7 @@ namespace spades {
+ 			l.AddControl(_Tr("Preferences", "Chat Zoom"), "cg_keyZoomChatLog");
+ 			l.AddControl(_Tr("Preferences", "Pie Menu"), "cg_keyPieMenu");
+ 			l.AddControl(_Tr("Preferences", "Social Wheel"), "cg_keySocialWheel");
++			l.AddControl("Emote: terceira pessoa", "cg_keyEmoteCamera");
+ 			l.AddBadgeNew();
+ 			l.AddControl(_Tr("Preferences", "Show Teammates"), "cg_keyTeamOverlay");
+ 			l.AddHelp(_Tr("Preferences",

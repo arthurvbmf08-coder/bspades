@@ -47,6 +47,7 @@
 #include "INetClient.h"
 #include "NetClient.h"
 #include "ILocalEntity.h"
+#include "Emotes.h"
 #include "IRenderer.h"
 #include "IWorldListener.h"
 #include "MumbleLink.h"
@@ -987,6 +988,30 @@ namespace spades {
 			int CountHeardTaunts() const;
 			void UpdateTaunts();
 			void StopAllTaunts();
+
+			struct ActiveEmote {
+				int id;
+				double start;
+				Vector3 front;    // para onde o corpo fica virado
+				Vector3 position; // onde começou: sair daqui cancela
+				Player::ToolType tool;
+				float nextSmoke;
+			};
+			std::map<int, ActiveEmote> activeEmotes; // por id do jogador
+			std::map<std::string, Handle<IModel>> emoteModels;
+			bool emoteThirdPerson = false;
+			const ActiveEmote* FindEmote(int playerId) const;
+			float EmoteTime(const ActiveEmote&) const;
+			Vector3 EmoteRoot(Player&) const;
+			emotes::Skeleton EmoteSkeleton(Player&, const ActiveEmote&) const;
+			bool StartEmote(int playerId, int id);
+			void UseEmote(int id);
+			void StopLocalEmote();
+			void StopAllEmotes();
+			void UpdateEmotes();
+			void ApplyEmoteCamera(SceneDefinition&);
+			/** O que a rodinha devolveu: taunt ou emote. */
+			void UseSocial(int choice);
 			/** Clique num "+" do placar. */
 			bool scoreboardCursor = false;
 

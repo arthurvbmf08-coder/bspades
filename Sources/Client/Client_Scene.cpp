@@ -456,6 +456,9 @@ namespace spades {
 					}
 				}
 
+				if (cameraMode == ClientCameraMode::FirstPersonLocal)
+					ApplyEmoteCamera(def);
+
 				// Add vibration effects
 				if (shakeLevel >= 1) {
 					float nadeVib = grenadeVibration;

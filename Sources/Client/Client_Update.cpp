@@ -2655,6 +2655,10 @@ namespace spades {
 		void Client::LocalPlayerHurt(HurtType type, spades::Vector3 source) {
 			SPADES_MARK_FUNCTION();
 
+			// dano de arma interrompe o emote
+			if (type == HurtTypeWeapon)
+				StopLocalEmote();
+
 			if (source.GetSquaredLength() < 0.01F) {
 				// should this be handled on the server side?
 				stmp::optional<Player&> p = world->GetLocalPlayer();

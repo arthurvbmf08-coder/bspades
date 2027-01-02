@@ -241,6 +241,7 @@ namespace spades {
 			if (socialWheel) {
 				socialWheel->Close();
 				StopAllTaunts();
+				StopAllEmotes();
 			}
 
 			RemoveAllLocalEntities();
@@ -1037,6 +1038,7 @@ namespace spades {
 				SPLog("Audio subsystem returned error (ignored):\n%s", ex.what());
 			}
 			UpdateTaunts();
+			UpdateEmotes();
 
 			// render scene
 			Stopwatch drawTimer;

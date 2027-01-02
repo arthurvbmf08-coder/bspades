@@ -158,6 +158,8 @@ namespace spades {
 			void UpdateFlashlightGlare(const Vector3& lampPosition);
 
 			void AddToSceneThirdPersonView();
+			/** Corpo inteiro fazendo um emote; em primeira pessoa, sem a cabeça. */
+			void AddToSceneEmote(bool firstPerson);
 			void AddToSceneFirstPersonView();
 
 			void SetSkinParameterForTool(Player::ToolType, asIScriptObject*);

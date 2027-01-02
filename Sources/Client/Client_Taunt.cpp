@@ -126,6 +126,14 @@ namespace spades {
 				    world->GetLocalPlayerIndex() == e.playerId)
 					continue;
 
+				if (e.taunt >= taunts::emoteCode) {
+					if (e.taunt == taunts::emoteCode)
+						activeEmotes.erase(e.playerId);
+					else
+						StartEmote(e.playerId, e.taunt - taunts::emoteCode);
+					continue;
+				}
+
 				// vale também para quem manda por um cliente alterado; a folga de
 				// 2 s cobre o atraso variável da rede
 				const double now = Now();
@@ -173,6 +181,13 @@ namespace spades {
 			for (const auto& entry : activeTaunts)
 				audioDevice->StopTagged(tauntTagBase + entry.first);
 			activeTaunts.clear();
+		}
+
+		void Client::UseSocial(int choice) {
+			if (choice > taunts::emoteCode)
+				UseEmote(choice - taunts::emoteCode);
+			else
+				UseTaunt(choice);
 		}
 
 		bool Client::IsTauntHighlighted(Player& p) {

@@ -12,6 +12,7 @@
 
 #include "Account.h"
 #include "AccountConfig.h"
+#include "Emotes.h"
 #include "Net.h"
 #include "PlayerStats.h" // EncodeKey
 #include <Core/Debug.h>
@@ -73,7 +74,8 @@ namespace spades {
 						return;
 					const Event e{data["id"].asInt(), data["taunt"].asInt(),
 					              data["name"].asString()};
-					if (e.taunt < 1 || e.taunt > count)
+					if (!(e.taunt >= 1 && e.taunt <= count) &&
+					    !(e.taunt >= emoteCode && e.taunt <= emoteCode + emotes::count))
 						return;
 					std::lock_guard<std::mutex> lock(mutex);
 					if (events.size() < 32)

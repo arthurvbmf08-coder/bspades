@@ -5,6 +5,7 @@
 #include <cstdlib>
 
 #include "IFont.h"
+#include "Emotes.h"
 #include "IRenderer.h"
 #include "Taunts.h"
 #include <Core/Settings.h>
@@ -98,8 +99,14 @@ namespace spades {
 		}
 
 		int SocialWheel::Select(int slot) {
-			if (!open || editing || tab != 1)
+			if (!open || editing)
 				return 0;
+			if (tab == 0) {
+				if (slot < 0 || slot >= emotes::count)
+					return 0;
+				open = false;
+				return taunts::emoteCode + slot + 1;
+			}
 			const std::vector<int> items = Inventory();
 			if (slot < 0 || slot >= static_cast<int>(items.size()))
 				return 0;
@@ -117,8 +124,8 @@ namespace spades {
 					return 0;
 				}
 			}
-			if (tab != 1)
-				return 0;
+			if (tab == 0)
+				return Select(HoveredSlot());
 			if (EditRect().Contains(cursor)) {
 				editing = !editing;
 				return 0;
@@ -187,12 +194,14 @@ namespace spades {
 				for (int i = 0; i < taunts::inventorySize; i++) {
 					const bool used = tab == 1 && i < static_cast<int>(items.size());
 					const Vector2 p = mid + SlotPos(i);
-					Disc(p, slotRadius, used && i == hovered ? active : idle);
+					Disc(p, slotRadius, (used || tab == 0) && i == hovered ? active : idle);
+					if (tab == 0)
+						Text(*font, emotes::Name(i + 1), p, 1.0F);
 					if (used)
 						Text(*font, taunts::Get(items[static_cast<size_t>(i)]).name, p, 1.0F);
 					Text(*font, std::to_string((i + 1) % 10), p + MakeVector2(0, -29), 0.5F);
 				}
-				Text(*bigFont, tab == 0 ? "Em breve" : "Taunts", mid, 0.9F);
+				Text(*bigFont, tab == 0 ? "Emotes" : "Taunts", mid, 0.9F);
 				if (tab == 1 && items.empty())
 					Text(*font, "Inventário vazio", mid + MakeVector2(0, 24), 0.8F);
 			}
