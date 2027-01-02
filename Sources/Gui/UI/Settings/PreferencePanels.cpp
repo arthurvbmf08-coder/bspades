@@ -183,6 +183,7 @@ namespace spades {
 			l.AddControl("Pegar/soltar prop", "cg_bsKeyGrab");
 
 			l.AddHeading("Taunts");
+			l.AddToggleField("Taunts e emotes", "cg_bsTaunts");
 			const auto chosen = [](int id) {
 				const std::vector<int> items = client::SocialWheel::Inventory();
 				return std::find(items.begin(), items.end(), id) != items.end();

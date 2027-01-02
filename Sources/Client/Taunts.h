@@ -10,6 +10,9 @@ namespace spades {
 			const int count = 20;
 			const int inventorySize = 10;
 			const float radius = 12.0F; // blocos
+			const double cooldown = 40.0;  // segundos entre taunts do mesmo jogador
+			const int maxHeard = 3;         // taunts audíveis ao mesmo tempo
+			const float volume = 0.85F;     // 15% abaixo dos outros sons do jogo
 
 			struct Info {
 				const char* name;

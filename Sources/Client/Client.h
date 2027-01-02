@@ -202,7 +202,12 @@ namespace spades {
 			// rodinha social e taunts
 			std::unique_ptr<SocialWheel> socialWheel;
 			std::unique_ptr<taunts::Channel> tauntChannel;
-			std::map<int, double> activeTaunts; // id do jogador -> fim do som
+			struct ActiveTaunt {
+				double end; // fim do som
+				bool heard; // ocupa uma das `taunts::maxHeard` vagas
+			};
+			std::map<int, ActiveTaunt> activeTaunts; // por id do jogador
+			std::map<std::string, double> lastTaunts; // apelido -> último taunt recebido
 			/** The menu the server sent last, which replaces the client's own
 			 * entirely. It takes effect on the next open: the view keeps its own copy
 			 * of the rings on show, so a ring never changes under a held thumb. */
@@ -978,7 +983,8 @@ namespace spades {
 			void UpdateSocial();
 
 			void UseTaunt(int taunt);
-			void StartTaunt(int playerId, int taunt);
+			bool StartTaunt(int playerId, int taunt);
+			int CountHeardTaunts() const;
 			void UpdateTaunts();
 			void StopAllTaunts();
 			/** Clique num "+" do placar. */

@@ -104,6 +104,7 @@ DEFINE_SPADES_SETTING(cg_keySpawnCorpse, "p");
 
 DEFINE_SPADES_SETTING(cg_keyPieMenu, "MiddleMouseButton");
 DEFINE_SPADES_SETTING(cg_keySocialWheel, ".");
+SPADES_SETTING(cg_bsTaunts);
 
 // Teamplay protocol extension
 DEFINE_SPADES_SETTING(cg_keyTeamOverlay, "z");
@@ -823,8 +824,11 @@ namespace spades {
 				}
 
 				if (CheckKey(cg_keySocialWheel, name) && down) {
-					if (localPlayerIsAlive && !localPlayerIsSpectating &&
-					    !pieMenuView->IsOpen()) {
+					if (!(int)cg_bsTaunts) {
+						ShowAlert(_Tr("Client", "Taunts e emotes estão desativados no menu."),
+						          AlertType::Notice);
+					} else if (localPlayerIsAlive && !localPlayerIsSpectating &&
+					           !pieMenuView->IsOpen()) {
 						socialWheel->Open();
 						weapInput = WeaponInput();
 					}
