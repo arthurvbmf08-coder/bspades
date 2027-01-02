@@ -255,14 +255,24 @@ namespace spades {
 				AddChild(nameLabel);
 			}
 			{
-				Handle<Label> l = MakeLabel(manager, AABB2(textLeft, 22.0F, buttonsLeft - textLeft, 24.0F));
+				Handle<Label> l = MakeLabel(manager, AABB2(textLeft, 40.0F, buttonsLeft - textLeft, 24.0F));
 				bioLabel = l.GetPointerOrNull();
 				AddChild(bioLabel);
 			}
 			{
-				Handle<Label> l = MakeLabel(manager, AABB2(textLeft, 44.0F, buttonsLeft - textLeft, 24.0F));
+				Handle<Label> l = MakeLabel(manager, AABB2(textLeft, 58.0F, buttonsLeft - textLeft, 24.0F));
 				statusLabel = l.GetPointerOrNull();
 				AddChild(statusLabel);
+			}
+			if (!own) {
+				Handle<Button> ban =
+				  MakeButton(manager, "", AABB2(width - 150.0F, 52.0F, 150.0F, 24.0F));
+				banButton = ban.GetPointerOrNull();
+				banButton->visible = false;
+				banButton->activated = [this](UIElement&) {
+					social::SetBanned(viewedUid, !social::Snapshot().viewedBanned);
+				};
+				AddChild(banButton);
 			}
 			if (own) {
 				Handle<Button> photo = MakeButton(manager, _Tr("MainScreen", "Change photo"),
@@ -387,6 +397,19 @@ namespace spades {
 				statusLabel->text = loading ? ""
 				  : state.viewedOnline ? "Online" : "Last online: " + Ago(p.lastSeen);
 			}
+			if (own && state.banned)
+				statusLabel->text = "Conta banida da plataforma BSpades";
+			if (own && state.admin)
+				nameLabel->text += "  [ADMIN]";
+			if (!own) {
+				banButton->visible = state.admin && !loading && viewedUid != state.uid;
+				if (state.admin)
+					for (const social::Profile& f : state.flagged)
+						if (f.uid == viewedUid)
+							statusLabel->text = "SUSPEITO: arquivo de estatísticas alterado";
+				banButton->caption = state.viewedBanned ? "Desbanir" : "Banir da plataforma";
+			}
+			medals = client::MasterMedals(p.stats);
 			avatar = p.avatar;
 			displayName = p.name;
 
@@ -481,13 +504,21 @@ namespace spades {
 			const Vector2 pos = GetScreenPosition();
 			list->DrawAvatar(avatar, displayName,
 			                 AABB2(pos.x, pos.y + 2.0F, 72.0F, 72.0F));
+			client::IRenderer& r = GetManager().GetRenderer();
+			float mx = pos.x + 80.0F;
+			for (const std::string& path : medals) {
+				Handle<client::IImage> img = r.RegisterImage(path.c_str());
+				r.SetColorAlphaPremultiplied(MakeVector4(1, 1, 1, 1));
+				r.DrawImage(img.GetPointerOrNull(), AABB2(mx, pos.y + 22.0F, 18.0F, 18.0F));
+				mx += 22.0F;
+			}
 			UIElement::Render();
 		}
 
 		// -- FriendsPanel --
 
-		FriendsPanel::FriendsPanel(UIElement* screen, const AABB2& bounds)
-		    : UIElement(&screen->GetManager()), screen(screen) {
+		FriendsPanel::FriendsPanel(UIElement* screen, const AABB2& bounds, bool notifications)
+		    : UIElement(&screen->GetManager()), screen(screen), notifications(notifications) {
 			SetBounds(bounds);
 			UIManager& manager = GetManager();
 			const float width = bounds.GetWidth();
@@ -571,6 +602,7 @@ namespace spades {
 			const social::State state = social::Snapshot();
 			const bool logged = !state.uid.empty();
 			searchField->enable = searchButton->enable = logged;
+			searchField->visible = searchButton->visible = !notifications;
 
 			std::vector<SocialRow> rows;
 			const auto person = [](const social::Profile& p) {
@@ -609,6 +641,30 @@ namespace spades {
 					action(row, "View Profile", 110.0F, [this, uid] { ViewProfile(uid); });
 					rows.push_back(row);
 				}
+			} else if (notifications) {
+				for (const social::Profile& p : state.requests) {
+					SocialRow row = person(p);
+					row.key = "request:" + p.uid;
+					row.value = "quer ser seu amigo";
+					row.color = gold;
+					const std::string uid = p.uid;
+					action(row, "Aceitar", 80.0F, [uid] { social::AddFriend(uid); }).color = green;
+					action(row, "Recusar", 80.0F, [uid] { social::DeclineRequest(uid); });
+					action(row, "Ver perfil", 110.0F, [this, uid] { ViewProfile(uid); });
+					rows.push_back(row);
+				}
+				if (state.admin)
+					for (const social::Profile& p : state.flagged) {
+						SocialRow row = person(p);
+						row.key = "flag:" + p.uid;
+						row.value = "SUSPEITO: arquivo alterado";
+						row.color = red;
+						const std::string uid = p.uid;
+						action(row, "Ver perfil", 110.0F, [this, uid] { ViewProfile(uid); });
+						action(row, "Dispensar", 90.0F, [uid] { social::DismissFlag(uid); });
+						rows.push_back(row);
+					}
+				hintLabel->text = rows.empty() ? "Nenhuma notificação." : "Notificações";
 			} else {
 				hintLabel->text = state.friends.empty() && state.requests.empty()
 				  ? "No friends yet. Search players, or right-click the scoreboard in a server."

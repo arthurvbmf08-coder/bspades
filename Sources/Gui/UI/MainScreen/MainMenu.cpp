@@ -271,6 +271,11 @@ namespace spades {
 							ShowMessage(msg);
 					};
 					AddChild(friendsPanel);
+
+					Handle<FriendsPanel> notify = Handle<FriendsPanel>::New(this, area, true);
+					notifyPanel = notify.GetPointerOrNull();
+					notifyPanel->visible = false;
+					AddChild(notifyPanel);
 				}
 
 				// --- Server panel contents ---
@@ -572,6 +577,7 @@ namespace spades {
 					tabStrip->AddItem(_Tr("MainScreen", "Servers"), serverPanel);
 					tabStrip->AddItem(_Tr("MainScreen", "Profile"), statsPanel);
 					tabStrip->AddItem(_Tr("MainScreen", "Friends"), friendsPanel);
+					tabStrip->AddItem("Notificações", notifyPanel);
 					tabStrip->AddItem(_Tr("MainScreen", "Demos"), demoPanel);
 					tabStrip->AddItem(_Tr("MainScreen", "Editor"), editorPanel);
 					tabStrip->changed = [this](UIElement& s) { OnTabChanged(s); };
@@ -670,6 +676,8 @@ namespace spades {
 				state.activeTabIndex = 2;
 			else if (friendsPanel->visible)
 				state.activeTabIndex = 3;
+			else if (notifyPanel->visible)
+				state.activeTabIndex = 4;
 			return state;
 		}
 
@@ -678,6 +686,7 @@ namespace spades {
 			demoPanel->visible = state.activeTabIndex == 1;
 			statsPanel->visible = state.activeTabIndex == 2;
 			friendsPanel->visible = state.activeTabIndex == 3;
+			notifyPanel->visible = state.activeTabIndex == 4;
 
 			// A restored tab is populated by the same path a clicked one is: the
 			// constructor only fills the server list.

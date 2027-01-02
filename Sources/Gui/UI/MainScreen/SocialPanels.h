@@ -64,6 +64,8 @@ namespace spades {
 			ui::Button* sectionButtons[4];
 			ui::Button* photoButton = nullptr;
 			ui::Button* bioButton = nullptr;
+			ui::Button* banButton = nullptr;
+			std::vector<std::string> medals;
 			SocialList* list;
 			std::string avatar, displayName;
 
@@ -87,6 +89,7 @@ namespace spades {
 
 			ui::UIElement* screen; // weak
 			Mode mode = Mode::Friends;
+			bool notifications;
 			int refreshTimer = 0;
 			unsigned seenRevision = 0;
 
@@ -105,7 +108,7 @@ namespace spades {
 		public:
 			std::function<void(const std::string& server, int protocol)> join;
 
-			FriendsPanel(ui::UIElement* screen, const AABB2& bounds);
+			FriendsPanel(ui::UIElement* screen, const AABB2& bounds, bool notifications = false);
 			void SubmitSearch();
 			void Render() override;
 		};

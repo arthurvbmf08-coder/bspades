@@ -139,3 +139,4 @@ vcpkg/
 *.dem
 .claude/worktrees/
 .claude/settings.json
+Sources/Client/StatsKey.h

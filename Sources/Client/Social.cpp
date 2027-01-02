@@ -1,3 +1,4 @@
+#include <Core/FileManager.h>
 #include "Social.h"
 
 #include <algorithm>
@@ -251,7 +252,32 @@ namespace spades {
 					Publish([&](State& s) { s.me = me; });
 				}
 
+				// true se o nó existir como true; sem permissão conta como false
+				bool Flag(const std::string& path) {
+					try {
+						const Json::Value v = Db("GET", path);
+						return v.isBool() && v.asBool();
+					} catch (const net::HttpError&) {
+						return false;
+					}
+				}
+
 				void Heartbeat(const std::string& uid, const Presence& presence) {
+					const bool banned = Flag("banned/" + uid), admin = Flag("admins/" + uid);
+					Publish([&](State& s) {
+						s.banned = banned;
+						s.admin = admin;
+					});
+					if (banned)
+						return;
+					if (FileManager::FileExists("MyStats.flag")) {
+						try {
+							// só cria: uma marca existente não pode ser regravada
+							if (Db("GET", "flags/" + uid).isNull())
+								Db("PUT", "flags/" + uid, ServerTime());
+						} catch (const net::HttpError&) {
+						}
+					}
 					Json::Value status(Json::objectValue);
 					status["at"] = ServerTime();
 					status["server"] = presence.server;
@@ -277,6 +303,8 @@ namespace spades {
 				}
 
 				void FetchPeers(const std::string& uid, const std::string& server) {
+					if (Snapshot().banned)
+						return;
 					const Json::Value all = Db("GET", "ingame/" + Escape(EncodeKey(server)));
 					std::map<int, Peer> peers;
 					std::map<int, long long> seen;
@@ -291,13 +319,15 @@ namespace spades {
 							if (p.tag.empty())
 								continue;
 							seen[id] = at;
-							peers[id] = {other, Str(e, "name"), p.tag};
+							peers[id] = {other, Str(e, "name"), p.tag, p.stats};
 						}
 					}
 					Publish([&](State& s) { s.peers = peers; });
 				}
 
 				void FetchFriends(const std::string& uid) {
+					if (Snapshot().banned)
+						return;
 					std::vector<Friend> friends;
 					const Json::Value list = Db("GET", "friends/" + uid);
 					if (list.isObject()) {
@@ -335,7 +365,21 @@ namespace spades {
 								requests.push_back(p);
 						}
 					}
+					std::vector<Profile> flagged;
+					if (Snapshot().admin) {
+						try {
+							const Json::Value marks = Db("GET", "flags");
+							if (marks.isObject())
+								for (const std::string& other : marks.getMemberNames()) {
+									const Profile p = FetchProfile(other);
+									if (!p.uid.empty())
+										flagged.push_back(p);
+								}
+						} catch (const net::HttpError&) {
+						}
+					}
 					Publish([&](State& s) {
+						s.flagged = flagged;
 						s.friends = friends;
 						s.requests = requests;
 						s.me.stats = PlayerStats::Load().now;
@@ -440,6 +484,33 @@ namespace spades {
 			}
 
 			void Refresh() { nextFriends = Clock::now(); }
+
+			void SetBanned(const std::string& other, bool banned) {
+				if (!Snapshot().admin || !IsUid(other) || other == Uid())
+					return;
+				Post([other, banned] {
+					if (banned)
+						Db("PUT", "banned/" + other, Json::Value(true));
+					else
+						Db("DELETE", "banned/" + other);
+					Publish([&](State& s) { s.viewedBanned = banned; });
+				});
+			}
+
+			void DismissFlag(const std::string& other) {
+				if (!Snapshot().admin || !IsUid(other))
+					return;
+				Post([other] {
+					Db("DELETE", "flags/" + other);
+					Publish([&](State& s) {
+						for (size_t i = 0; i < s.flagged.size(); i++)
+							if (s.flagged[i].uid == other) {
+								s.flagged.erase(s.flagged.begin() + i);
+								break;
+							}
+					});
+				});
+			}
 
 			void SetBio(const std::string& bio) {
 				const std::string uid = Uid(), text = Clean(bio, maxBioLength * 4);
@@ -595,8 +666,13 @@ namespace spades {
 			void View(const std::string& other) {
 				if (Uid().empty() || !IsUid(other))
 					return;
-				Publish([](State& s) { s.viewed = Profile(); });
+				Publish([](State& s) {
+					s.viewed = Profile();
+					s.viewedBanned = false;
+				});
 				Post([other] {
+					const bool isBanned = Flag("banned/" + other);
+					Publish([&](State& s) { s.viewedBanned = isBanned; });
 					const Profile p = FetchProfile(other, true);
 					bool online = false;
 					long long at = 0;

@@ -11,6 +11,14 @@
 #include <Core/FileManager.h>
 #include <Core/IStream.h>
 
+// Chave da assinatura: fica em StatsKey.h, fora do repositório.
+#if __has_include("StatsKey.h")
+#include "StatsKey.h"
+#else
+#define BSPADES_STATS_KEY0 0x0123456789abcdefULL
+#define BSPADES_STATS_KEY1 0xfedcba9876543210ULL
+#endif
+
 namespace spades {
 	namespace client {
 		using Counters = std::map<std::string, uint64_t>;
@@ -93,6 +101,31 @@ namespace spades {
 			       !std::isalnum((unsigned char)name[n - 4]);
 		}
 
+		/** SipHash-2-4: código de autenticação curto com chave. */
+		inline std::string SignStats(const std::string& m) {
+			uint64_t v0 = BSPADES_STATS_KEY0 ^ 0x736f6d6570736575ULL;
+			uint64_t v1 = BSPADES_STATS_KEY1 ^ 0x646f72616e646f6dULL;
+			uint64_t v2 = BSPADES_STATS_KEY0 ^ 0x6c7967656e657261ULL;
+			uint64_t v3 = BSPADES_STATS_KEY1 ^ 0x7465646279746573ULL;
+			const auto rot = [](uint64_t x, int b) { return (x << b) | (x >> (64 - b)); };
+			const auto round = [&] {
+				v0 += v1; v1 = rot(v1, 13) ^ v0; v0 = rot(v0, 32);
+				v2 += v3; v3 = rot(v3, 16) ^ v2;
+				v0 += v3; v3 = rot(v3, 21) ^ v0;
+				v2 += v1; v1 = rot(v1, 17) ^ v2; v2 = rot(v2, 32);
+			};
+			const auto block = [&](uint64_t w) { v3 ^= w; round(); round(); v0 ^= w; };
+			uint64_t w = 0;
+			for (size_t i = 0; i < m.size(); i++) {
+				w |= uint64_t((unsigned char)m[i]) << (8 * (i % 8));
+				if (i % 8 == 7) { block(w); w = 0; }
+			}
+			block(w | (uint64_t(m.size() & 255) << 56));
+			v2 ^= 0xff;
+			for (int i = 0; i < 4; i++) round();
+			return std::to_string(v0 ^ v1 ^ v2 ^ v3);
+		}
+
 		// Salvo na pasta de dados do usuário (no Windows instalado, dentro de %APPDATA%).
 		struct StatsData {
 			Counters now;
@@ -118,7 +151,18 @@ namespace spades {
 				StatsData d;
 				if (!FileManager::FileExists("MyStats.txt"))
 					return d;
-				std::istringstream in(FileManager::ReadAllBytes("MyStats.txt"));
+				std::string text = FileManager::ReadAllBytes("MyStats.txt");
+				// a última linha é "sig <código>" do restante; se não bate, foi editado
+				const size_t at = text.rfind("sig ");
+				if (at == std::string::npos)
+					return d; // formato antigo, sem assinatura: não é suspeito
+				if (text.substr(at + 4) != SignStats(text.substr(0, at)) + "\n") {
+					// marca em disco: o envio pode só acontecer depois do login
+					std::unique_ptr<IStream> mark(FileManager::OpenForWriting("MyStats.flag"));
+					mark->Write("1");
+					return d;
+				}
+				std::istringstream in(text.substr(0, at));
 				std::string key;
 				uint64_t value;
 				while (in >> key >> value) {
@@ -162,7 +206,7 @@ namespace spades {
 					for (const auto& e : d.base)
 						out << "base:" << e.first << ' ' << e.second << '\n';
 					std::unique_ptr<IStream> s(FileManager::OpenForWriting("MyStats.txt"));
-					s->Write(out.str());
+					s->Write(out.str() + "sig " + SignStats(out.str()) + "\n");
 				} catch (...) {
 					// falha ao salvar não deve derrubar o jogo
 				}

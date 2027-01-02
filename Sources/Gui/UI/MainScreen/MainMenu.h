@@ -96,6 +96,7 @@ namespace spades {
 			TabPanel* demoPanel;
 			ProfilePanel* statsPanel;
 			FriendsPanel* friendsPanel;
+			FriendsPanel* notifyPanel;
 			ui::Field* serverSearchField;
 
 			std::string loginEmail;

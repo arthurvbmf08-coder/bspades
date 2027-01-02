@@ -35,6 +35,7 @@ namespace spades {
 			/** Outro usuário do BSpades, com conta, no mesmo servidor. */
 			struct Peer {
 				std::string uid, name, tag;
+				Counters stats;
 			};
 
 			struct State {
@@ -52,6 +53,8 @@ namespace spades {
 				bool viewedOnline = false;
 
 				std::string error;
+				std::vector<Profile> flagged; // só para admins
+				bool admin = false, banned = false, viewedBanned = false;
 				unsigned revision = 0;
 
 				bool IsFriend(const std::string& id) const {
@@ -86,6 +89,9 @@ namespace spades {
 			void View(const std::string& uid);
 			/** Pede atualização da lista de amigos agora. */
 			void Refresh();
+			void DismissFlag(const std::string& uid);
+			/** Só funciona para admins (as regras do banco conferem). */
+			void SetBanned(const std::string& uid, bool banned);
 
 			/** Hora atual do servidor (ms). */
 			long long ServerNow();

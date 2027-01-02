@@ -1,0 +1,710 @@
+diff --git a/.gitignore b/.gitignore
+index 7b6f8a04..7e50e966 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -139,3 +139,4 @@ vcpkg/
+ *.dem
+ .claude/worktrees/
+ .claude/settings.json
++Sources/Client/StatsKey.h
+diff --git a/Resources/Gfx/BSpades/Medals/builder_bronze.png b/Resources/Gfx/BSpades/Medals/builder_bronze.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..1615af11968c73feabe3bc42d4c0209f864913c7
+GIT binary patch
+literal 246
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJy`C<PAr*6yQw}iZEVKRH@7*U;
+zpyJ&nINL(lR9BHbp;Xjpfr(1NPZ>5g8x}WN2Ls*%3@bAm1MVC?aDkIiLO@XPptMl_
+zy*-L2&m5FzdSQ2OW^Qx%-rrZ0HENs`jVhcOo)tUUsj(y|HfgH>O^E0SjoA5)Bhl4k
+zfo;c*3DPx+4jS(`fAZKaNqDxy-}ck|Mn+>@o(hg0tAs0zi}?;{uqXT!nU;U?G;@&m
+qk%z(J0@2$hbAenE?Xq}n62l}1x0A0+Iop9AVeoYIb6Mw<&;$Smuv2LO
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/builder_gold.png b/Resources/Gfx/BSpades/Medals/builder_gold.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..dc92031fb8857cbdd84a332125bae57a42f511d5
+GIT binary patch
+literal 261
+zcmV+g0s8)lP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002YNkl<Zc%1E)
+zF%p763`K+E5thcY*zYy0J&?86p!X~`<_=i>8CeORfHM(he+ilJ^EMmOh@tcC*<0_H
+z=y5$YW6ux2{KyiGy86^w5?19<IDu+__5kGV1$Oq(b_hTzrAZR1>dF~T;K%~XieFut
+zjBm3H;u(=}0;W4u&MIbVvx<mKBAfv20VrS8mAJdlBlmv<*x9qnN>a#!+fnvHIDu-Q
+z8mI=o<^b*~?rk{_yc2Oh|AM)*-K%f{bbs@2M8h80?nY#3cU$orAN)lJ*gm>X00000
+LNkvXXu0mjfr?YZo
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/builder_silver.png b/Resources/Gfx/BSpades/Medals/builder_silver.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6888b427f2e9159df192a6b6b52b44aea7e10552
+GIT binary patch
+literal 245
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJJ)SO(Ar*6yQw}iZEVKRH@7*U;
+zpyJ&nINL(lR9BHbp;Xjpfr(1NPZ>5g8x}WN2Ls*%3@bAm1MVC?aDkIiLO@XPptMl_
+zy*-L2&m5FzdSQ2O(_@CXuXb{L8Z}OeMitHs&x)Pw)L0S}o3vGcCPZ|EMofR<FzKN0
+zXMTaDc^_IC7Vc1gV*F)7)6B<@AAXqM$Y`v~Q^C<=m2ib|G2a0V_Jp4z)ABE#W)AW`
+q@-SFjAbQ(mE|5c_T^6rRVwhs;c5>c~#lb*-FnGH9xvX<aXaWEw3sqqN
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/kills_bronze.png b/Resources/Gfx/BSpades/Medals/kills_bronze.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..51c7f940b2dc9371e0588bc5669d6e50894ceb36
+GIT binary patch
+literal 264
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJ^PVn_Ar*6yQw}idWoG<2uIkQr
+zVRvD(;A{(FQ(Z;&gi=wX1tuy5KV{h1Y*^f69SnF6Fs#gM47hXnzy(f52?0UDgVI9z
+z_x32BJabT<>4n|BnYqp3dw*Y1)~In(G^%iBcvkFWr^b??*rcrjG@+x+;pr}Ao~f_<
+z0(@mp@+}ZO&>`+r$p1OEdIE3YBZCHQU7iY#4HH%|K6Cz3aqMZaQ^En~ge#0H%NdJ`
+z8TAYvC_0qHI;`Qpc$N3pu7(#T4mo%D=9@4uD{psg;pW*LX2@{od$@+XQK&D_YYd*Q
+KelF{r5}E)b7F+uO
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/kills_gold.png b/Resources/Gfx/BSpades/Medals/kills_gold.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..2ebb68271893dcbf3335d4ff1bec2f7b0e8a1251
+GIT binary patch
+literal 268
+zcmV+n0rUQeP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002fNkl<Zc%1E)
+z!4ZN$3`K)u384p0wy|wcnr+aACweeF=qWR@68>hzi8%X?O9t|P!X_OV+=k&{J*(j|
+z&)wSjY0r<;u$t8?pE_YFSHc}=3BVpuyuE;GuN=n#g_$><5E0iq!yP!IfL!r?;?4Lz
+z(IOr>67GPRohnC)5q%OOvYiNbpg4gv3Z+qYi*qONE#B&aYOm_1D;J$BRxgA*0Pleu
+zRhZY=QjQ3Bpe5k$f!e>oBHV%ESx~AlkNf#q(54~W-~1cV@`gO_Mr84KTk#WTNLvZu
+SXw-xN0000<MNUMnLSTYn*>k@D
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/kills_silver.png b/Resources/Gfx/BSpades/Medals/kills_silver.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..a742a0a172f4e9188bfdf0ecbacd05973ddf115d
+GIT binary patch
+literal 253
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJBc3jfAr*6yQw}idWoG<2uIkQr
+zVRvD(;A{(FQ(Z;&gi=wX1tuy5KV{h1Y*^f69SnF6Fs#gM47hXnzy(f52?0UDgVI9z
+z_x32BJabT<>4n|BO^+GkzS_z0Y1B9=8dW$mJS%pxQ)5X`Y|>T%n$S_^5W9%k8Hlf5
+znfQhwim|6cQRKV9ebck{4pS_69(Zvx%Q5LJ$!hp1U^}ny=Ntiv4+0XU3@0-i?!+{3
+x^HgvM#EJ{Nb}lJx-lr$Ame)PnW%1f12C+kt(=V^pb^`i`!PC{xWt~$(69CNTR388U
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/objective_bronze.png b/Resources/Gfx/BSpades/Medals/objective_bronze.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..42e8fc81f7a7627c1fc41217f802e78e8a941d1a
+GIT binary patch
+literal 249
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJ1D-C9Ar*6yQw}gPZM*U3xT-tf
+zjR(aog0n4zO?4I76G}ym7MQ3M{FGs1vte<Qbui#Pz_2p2G2qVO0~a_MB?JTo4@wK=
+z-`k^j^2|YbrWbbiX681B@BMv6S);~D(Wt_i;aRbhof=DmVw1KC(1Zw&s{uRtO#5y(
+zYj7`Q<Y(-uP!#$8La~8+K|9a7Ed~!19g3t5u%7VccD83}tI<=iX3_X+$-}cxpy6ro
+v_m%E$ubI{~L>2NgGs`h8)?IWl%#dMDnCroPUy~LB{lehs>gTe~DWM4fSV&YP
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/objective_gold.png b/Resources/Gfx/BSpades/Medals/objective_gold.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..d710705f77b9cec39dcdbac0f7170d16538af2ba
+GIT binary patch
+literal 266
+zcmV+l0rmcgP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002dNkl<Zc%1E)
+zF%E+;3`I@VBZS*@&(fhs;AlNUhc4{g2H&BbzC>J%l?2J8;%$%!>}N-DM+%Sk?W3)g
+z@VZak+WX6%KPh1~swK51w9J9KfinQJ2S9EwShWZ37yu!JO%u$V^-XsJS8IdJcpk&%
+z{ytK&-!kHEK#dNWTNzvQk%>q*;cmd}0ZAM<c^;p2hTIMO)Wxd3G@v2PXuaTWAiD=N
+zN_(Mw1I?d;Vgt3AgX0;%ImNAZ-UX7qY7g8EnDblyM3mkY?M_4*e>W9>0nKqm^Q3Db
+QNB{r;07*qoM6N<$g1wM&l>h($
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/objective_silver.png b/Resources/Gfx/BSpades/Medals/objective_silver.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c562e1ff6fb1d2509b31b4acb51ea395bf7f617
+GIT binary patch
+literal 250
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJgPtyqAr*6yQw}gPZM*U3xT-tf
+zjR(aog0n4zO?4I76G}ym7MQ3M{FGs1vte<Qbui#Pz_2p2G2qVO0~a_MB?JTo4@wK=
+z-`k^j^2|YbrWbbiHa%vD`)Vi0r%~giXjI|M@T}O$PK_l&u}ND6XhMX?)qv?Q8V=>p
+zs&7zY=c(XGIKsVfhdV!G41;Y-!O~Vne#S|c8T1_Tq9lGP8aydxys7B0@_b^#hgJri
+t`M)YGdakiXFm8P$2X;-g%i^_347PVYRC9~C%YmL@@O1TaS?83{1OQf%QxO0F
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/streak_bronze.png b/Resources/Gfx/BSpades/Medals/streak_bronze.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..36a8c99b89fb8d733b3df56d9d1925934584ce80
+GIT binary patch
+literal 240
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJ?Vc`<Ar*6yQw}gz-SPW#T-BXV
+z<7Vo?4&OPQv!+d8-mr^HGC)dbM-3k{vmDc6K7|=<2@O}aIB2{}OnA}4z|+yu@qo9}
+zJpbN=lxGk48B65fpV@YB^}X6xf+BVc1tj+<GJLjFlow{&AaGDr2xx+c^@5_if^DZt
+z-8r<EOl8(!mH6nCbLVi)UAdIzsr`HfOIsQF8w1%lOjyMj9wR(k?83ndoQy%WZaNYl
+m1SHmSyU7~dQj*FQWoF2W@K!rKMdTIG3k;sFelF{r5}E*~FH->k
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/streak_gold.png b/Resources/Gfx/BSpades/Medals/streak_gold.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..a3412e70e8c9b33a3c2be269df3721e2b288a434
+GIT binary patch
+literal 256
+zcmV+b0ssDqP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002TNkl<Zc%1E)
+z(G7zz3`9-E2xgZ~K-ORg#$br9K_}=g^$zf52||n$f@B5d{Q(x-oh{-91g8GCNYAb?
+ze&0>#{_D<<Tp_4xOKuX9bH+S@DnOk9CUq9H-ZSMSz#!sj5=4~rPV)p>t-yEupYgQ5
+zbFiz|5;0FeRL9OW#~Pg@0FaX~Pas=>8wlJ$b^>xa^d+|U?0WuS@Y+Y31@i=|0QFDk
+zBlS9V7JSM{Ak|qc<_XlZpbAj;xAcu@e=?T45lK95D_#MYT}tGx?JhL{0000<MNUMn
+GLSTYgL25(*
+
+literal 0
+HcmV?d00001
+
+diff --git a/Resources/Gfx/BSpades/Medals/streak_silver.png b/Resources/Gfx/BSpades/Medals/streak_silver.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..fbc156831d84a26255bb027ac3f8decd6a0469ab
+GIT binary patch
+literal 237
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJEuJopAr*6yQw}gz-SPW#T-BXV
+z<7Vo?4&OPQv!+d8-mr^HGC)dbM-3k{vmDc6K7|=<2@O}aIB2{}OnA}4z|+yu@qo9}
+zJpbN=lxGk48B65zZx%AFuaf6y7qMF?Ah}18;j^WpyfD)SfrFw#Kodl)7wBDVT&Q<3
+z@qvtk=7A3Jq{nj4UN8H}zTwkF#&uf^9w-{TVh{^5ebAMibeYLY!b;I$)%gxqklm#R
+hS1`LpyDVOt#IUu=E2<$}m;>m322WQ%mvv4FO#mvqQm6m`
+
+literal 0
+HcmV?d00001
+
+diff --git a/Sources/Client/PlayerStats.h b/Sources/Client/PlayerStats.h
+index 708b1cf6..05f8c653 100644
+--- a/Sources/Client/PlayerStats.h
++++ b/Sources/Client/PlayerStats.h
+@@ -11,6 +11,14 @@
+ #include <Core/FileManager.h>
+ #include <Core/IStream.h>
+ 
++// Chave da assinatura: fica em StatsKey.h, fora do repositório.
++#if __has_include("StatsKey.h")
++#include "StatsKey.h"
++#else
++#define BSPADES_STATS_KEY0 0x0123456789abcdefULL
++#define BSPADES_STATS_KEY1 0xfedcba9876543210ULL
++#endif
++
+ namespace spades {
+ 	namespace client {
+ 		using Counters = std::map<std::string, uint64_t>;
+@@ -93,6 +101,31 @@ namespace spades {
+ 			       !std::isalnum((unsigned char)name[n - 4]);
+ 		}
+ 
++		/** SipHash-2-4: código de autenticação curto com chave. */
++		inline std::string SignStats(const std::string& m) {
++			uint64_t v0 = BSPADES_STATS_KEY0 ^ 0x736f6d6570736575ULL;
++			uint64_t v1 = BSPADES_STATS_KEY1 ^ 0x646f72616e646f6dULL;
++			uint64_t v2 = BSPADES_STATS_KEY0 ^ 0x6c7967656e657261ULL;
++			uint64_t v3 = BSPADES_STATS_KEY1 ^ 0x7465646279746573ULL;
++			const auto rot = [](uint64_t x, int b) { return (x << b) | (x >> (64 - b)); };
++			const auto round = [&] {
++				v0 += v1; v1 = rot(v1, 13) ^ v0; v0 = rot(v0, 32);
++				v2 += v3; v3 = rot(v3, 16) ^ v2;
++				v0 += v3; v3 = rot(v3, 21) ^ v0;
++				v2 += v1; v1 = rot(v1, 17) ^ v2; v2 = rot(v2, 32);
++			};
++			const auto block = [&](uint64_t w) { v3 ^= w; round(); round(); v0 ^= w; };
++			uint64_t w = 0;
++			for (size_t i = 0; i < m.size(); i++) {
++				w |= uint64_t((unsigned char)m[i]) << (8 * (i % 8));
++				if (i % 8 == 7) { block(w); w = 0; }
++			}
++			block(w | (uint64_t(m.size() & 255) << 56));
++			v2 ^= 0xff;
++			for (int i = 0; i < 4; i++) round();
++			return std::to_string(v0 ^ v1 ^ v2 ^ v3);
++		}
++
+ 		// Salvo na pasta de dados do usuário (no Windows instalado, dentro de %APPDATA%).
+ 		struct StatsData {
+ 			Counters now;
+@@ -118,7 +151,18 @@ namespace spades {
+ 				StatsData d;
+ 				if (!FileManager::FileExists("MyStats.txt"))
+ 					return d;
+-				std::istringstream in(FileManager::ReadAllBytes("MyStats.txt"));
++				std::string text = FileManager::ReadAllBytes("MyStats.txt");
++				// a última linha é "sig <código>" do restante; se não bate, foi editado
++				const size_t at = text.rfind("sig ");
++				if (at == std::string::npos)
++					return d; // formato antigo, sem assinatura: não é suspeito
++				if (text.substr(at + 4) != SignStats(text.substr(0, at)) + "\n") {
++					// marca em disco: o envio pode só acontecer depois do login
++					std::unique_ptr<IStream> mark(FileManager::OpenForWriting("MyStats.flag"));
++					mark->Write("1");
++					return d;
++				}
++				std::istringstream in(text.substr(0, at));
+ 				std::string key;
+ 				uint64_t value;
+ 				while (in >> key >> value) {
+@@ -162,7 +206,7 @@ namespace spades {
+ 					for (const auto& e : d.base)
+ 						out << "base:" << e.first << ' ' << e.second << '\n';
+ 					std::unique_ptr<IStream> s(FileManager::OpenForWriting("MyStats.txt"));
+-					s->Write(out.str());
++					s->Write(out.str() + "sig " + SignStats(out.str()) + "\n");
+ 				} catch (...) {
+ 					// falha ao salvar não deve derrubar o jogo
+ 				}
+diff --git a/Sources/Client/ScoreboardView.cpp b/Sources/Client/ScoreboardView.cpp
+index 8537ba2e..714f243d 100644
+--- a/Sources/Client/ScoreboardView.cpp
++++ b/Sources/Client/ScoreboardView.cpp
+@@ -18,6 +18,7 @@
+ 
+  */
+ 
++#include "Trophies.h"
+ #include <algorithm>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -446,11 +447,33 @@ namespace spades {
+ 				}
+ 				font.Draw(ent.name, MakeVector2(colX + 40.0F, rowY), 1.0F, color);
+ 
++				// medalhas de quem tem conquistas Diamond (nível V), ao lado do nick
++				float medalsWidth = 0.0F;
++				{
++					Counters stats;
++					const auto owner = socialState.peers.find(ent.id);
++					if (stmp::make_optional(ent.id) == world->GetLocalPlayerIndex()) {
++						if (!socialState.uid.empty() && !socialState.banned)
++							stats = PlayerStats::Load().now;
++					} else if (owner != socialState.peers.end() && owner->second.name == ent.name) {
++						stats = owner->second.stats;
++					}
++					const float side = std::min(rowHeight, 16.0F);
++					for (const std::string& path : MasterMedals(stats, 5)) {
++						Handle<IImage> medal = renderer.RegisterImage(path.c_str());
++						renderer.SetColorAlphaPremultiplied(white);
++						renderer.DrawImage(medal.GetPointerOrNull(),
++						                   AABB2(colX + 44.0F + font.Measure(ent.name).x + medalsWidth,
++						                         rowY + 1.0F, side, side));
++						medalsWidth += side + 2.0F;
++					}
++				}
++
+ 				// "+" para quem usa o BSpades com conta; o nome tem de bater com o do id
+ 				const auto peer = socialState.peers.find(ent.id);
+ 				if (peer != socialState.peers.end() && peer->second.name == ent.name &&
+ 				    stmp::make_optional(ent.id) != world->GetLocalPlayerIndex()) {
+-					const float x = colX + 40.0F + font.Measure(ent.name).x + 8.0F;
++					const float x = colX + 40.0F + font.Measure(ent.name).x + 8.0F + medalsWidth;
+ 					if (socialState.IsFriend(peer->second.uid)) {
+ 						font.Draw("friend", MakeVector2(x, rowY), 1.0F,
+ 						          MakeVector4(0.5F, 1.0F, 0.5F, 1.0F));
+diff --git a/Sources/Client/Social.cpp b/Sources/Client/Social.cpp
+index 8d08d95d..48598563 100644
+--- a/Sources/Client/Social.cpp
++++ b/Sources/Client/Social.cpp
+@@ -1,3 +1,4 @@
++#include <Core/FileManager.h>
+ #include "Social.h"
+ 
+ #include <algorithm>
+@@ -251,7 +252,32 @@ namespace spades {
+ 					Publish([&](State& s) { s.me = me; });
+ 				}
+ 
++				// true se o nó existir como true; sem permissão conta como false
++				bool Flag(const std::string& path) {
++					try {
++						const Json::Value v = Db("GET", path);
++						return v.isBool() && v.asBool();
++					} catch (const net::HttpError&) {
++						return false;
++					}
++				}
++
+ 				void Heartbeat(const std::string& uid, const Presence& presence) {
++					const bool banned = Flag("banned/" + uid), admin = Flag("admins/" + uid);
++					Publish([&](State& s) {
++						s.banned = banned;
++						s.admin = admin;
++					});
++					if (banned)
++						return;
++					if (FileManager::FileExists("MyStats.flag")) {
++						try {
++							// só cria: uma marca existente não pode ser regravada
++							if (Db("GET", "flags/" + uid).isNull())
++								Db("PUT", "flags/" + uid, ServerTime());
++						} catch (const net::HttpError&) {
++						}
++					}
+ 					Json::Value status(Json::objectValue);
+ 					status["at"] = ServerTime();
+ 					status["server"] = presence.server;
+@@ -277,6 +303,8 @@ namespace spades {
+ 				}
+ 
+ 				void FetchPeers(const std::string& uid, const std::string& server) {
++					if (Snapshot().banned)
++						return;
+ 					const Json::Value all = Db("GET", "ingame/" + Escape(EncodeKey(server)));
+ 					std::map<int, Peer> peers;
+ 					std::map<int, long long> seen;
+@@ -291,13 +319,15 @@ namespace spades {
+ 							if (p.tag.empty())
+ 								continue;
+ 							seen[id] = at;
+-							peers[id] = {other, Str(e, "name"), p.tag};
++							peers[id] = {other, Str(e, "name"), p.tag, p.stats};
+ 						}
+ 					}
+ 					Publish([&](State& s) { s.peers = peers; });
+ 				}
+ 
+ 				void FetchFriends(const std::string& uid) {
++					if (Snapshot().banned)
++						return;
+ 					std::vector<Friend> friends;
+ 					const Json::Value list = Db("GET", "friends/" + uid);
+ 					if (list.isObject()) {
+@@ -335,7 +365,21 @@ namespace spades {
+ 								requests.push_back(p);
+ 						}
+ 					}
++					std::vector<Profile> flagged;
++					if (Snapshot().admin) {
++						try {
++							const Json::Value marks = Db("GET", "flags");
++							if (marks.isObject())
++								for (const std::string& other : marks.getMemberNames()) {
++									const Profile p = FetchProfile(other);
++									if (!p.uid.empty())
++										flagged.push_back(p);
++								}
++						} catch (const net::HttpError&) {
++						}
++					}
+ 					Publish([&](State& s) {
++						s.flagged = flagged;
+ 						s.friends = friends;
+ 						s.requests = requests;
+ 						s.me.stats = PlayerStats::Load().now;
+@@ -441,6 +485,33 @@ namespace spades {
+ 
+ 			void Refresh() { nextFriends = Clock::now(); }
+ 
++			void SetBanned(const std::string& other, bool banned) {
++				if (!Snapshot().admin || !IsUid(other) || other == Uid())
++					return;
++				Post([other, banned] {
++					if (banned)
++						Db("PUT", "banned/" + other, Json::Value(true));
++					else
++						Db("DELETE", "banned/" + other);
++					Publish([&](State& s) { s.viewedBanned = banned; });
++				});
++			}
++
++			void DismissFlag(const std::string& other) {
++				if (!Snapshot().admin || !IsUid(other))
++					return;
++				Post([other] {
++					Db("DELETE", "flags/" + other);
++					Publish([&](State& s) {
++						for (size_t i = 0; i < s.flagged.size(); i++)
++							if (s.flagged[i].uid == other) {
++								s.flagged.erase(s.flagged.begin() + i);
++								break;
++							}
++					});
++				});
++			}
++
+ 			void SetBio(const std::string& bio) {
+ 				const std::string uid = Uid(), text = Clean(bio, maxBioLength * 4);
+ 				if (uid.empty())
+@@ -595,8 +666,13 @@ namespace spades {
+ 			void View(const std::string& other) {
+ 				if (Uid().empty() || !IsUid(other))
+ 					return;
+-				Publish([](State& s) { s.viewed = Profile(); });
++				Publish([](State& s) {
++					s.viewed = Profile();
++					s.viewedBanned = false;
++				});
+ 				Post([other] {
++					const bool isBanned = Flag("banned/" + other);
++					Publish([&](State& s) { s.viewedBanned = isBanned; });
+ 					const Profile p = FetchProfile(other, true);
+ 					bool online = false;
+ 					long long at = 0;
+diff --git a/Sources/Client/Social.h b/Sources/Client/Social.h
+index b4ca7b45..daa56e6d 100644
+--- a/Sources/Client/Social.h
++++ b/Sources/Client/Social.h
+@@ -35,6 +35,7 @@ namespace spades {
+ 			/** Outro usuário do BSpades, com conta, no mesmo servidor. */
+ 			struct Peer {
+ 				std::string uid, name, tag;
++				Counters stats;
+ 			};
+ 
+ 			struct State {
+@@ -52,6 +53,8 @@ namespace spades {
+ 				bool viewedOnline = false;
+ 
+ 				std::string error;
++				std::vector<Profile> flagged; // só para admins
++				bool admin = false, banned = false, viewedBanned = false;
+ 				unsigned revision = 0;
+ 
+ 				bool IsFriend(const std::string& id) const {
+@@ -86,6 +89,9 @@ namespace spades {
+ 			void View(const std::string& uid);
+ 			/** Pede atualização da lista de amigos agora. */
+ 			void Refresh();
++			void DismissFlag(const std::string& uid);
++			/** Só funciona para admins (as regras do banco conferem). */
++			void SetBanned(const std::string& uid, bool banned);
+ 
+ 			/** Hora atual do servidor (ms). */
+ 			long long ServerNow();
+diff --git a/Sources/Client/Trophies.h b/Sources/Client/Trophies.h
+index 978f4678..acf42daa 100644
+--- a/Sources/Client/Trophies.h
++++ b/Sources/Client/Trophies.h
+@@ -1,5 +1,8 @@
+ #pragma once
+ 
++#include <string>
++#include <vector>
++
+ #include "PlayerStats.h"
+ 
+ namespace spades {
+@@ -30,5 +33,19 @@ namespace spades {
+ 				level++;
+ 			return level;
+ 		}
++
++		// Medalhas-mestre: níveis III/IV/V = bronze/prata/ouro (só a mais alta vale).
++		inline std::vector<std::string> MasterMedals(const Counters& c, int minLevel = 3) {
++			static const char* const category[4] = {"objective", "kills", "streak", "builder"};
++			static const char* const tier[3] = {"bronze", "silver", "gold"};
++			std::vector<std::string> out;
++			for (int i = 0; i < 4; i++) {
++				const int level = TrophyLevel(trophies[i], c);
++				if (level >= minLevel)
++					out.push_back(std::string("Gfx/BSpades/Medals/") + category[i] + "_" +
++					              tier[level - 3] + ".png");
++			}
++			return out;
++		}
+ 	} // namespace client
+ } // namespace spades
+diff --git a/Sources/Gui/UI/MainScreen/MainMenu.cpp b/Sources/Gui/UI/MainScreen/MainMenu.cpp
+index 9c055a26..891ebd25 100644
+--- a/Sources/Gui/UI/MainScreen/MainMenu.cpp
++++ b/Sources/Gui/UI/MainScreen/MainMenu.cpp
+@@ -271,6 +271,11 @@ namespace spades {
+ 							ShowMessage(msg);
+ 					};
+ 					AddChild(friendsPanel);
++
++					Handle<FriendsPanel> notify = Handle<FriendsPanel>::New(this, area, true);
++					notifyPanel = notify.GetPointerOrNull();
++					notifyPanel->visible = false;
++					AddChild(notifyPanel);
+ 				}
+ 
+ 				// --- Server panel contents ---
+@@ -572,6 +577,7 @@ namespace spades {
+ 					tabStrip->AddItem(_Tr("MainScreen", "Servers"), serverPanel);
+ 					tabStrip->AddItem(_Tr("MainScreen", "Profile"), statsPanel);
+ 					tabStrip->AddItem(_Tr("MainScreen", "Friends"), friendsPanel);
++					tabStrip->AddItem("Notificações", notifyPanel);
+ 					tabStrip->AddItem(_Tr("MainScreen", "Demos"), demoPanel);
+ 					tabStrip->AddItem(_Tr("MainScreen", "Editor"), editorPanel);
+ 					tabStrip->changed = [this](UIElement& s) { OnTabChanged(s); };
+@@ -670,6 +676,8 @@ namespace spades {
+ 				state.activeTabIndex = 2;
+ 			else if (friendsPanel->visible)
+ 				state.activeTabIndex = 3;
++			else if (notifyPanel->visible)
++				state.activeTabIndex = 4;
+ 			return state;
+ 		}
+ 
+@@ -678,6 +686,7 @@ namespace spades {
+ 			demoPanel->visible = state.activeTabIndex == 1;
+ 			statsPanel->visible = state.activeTabIndex == 2;
+ 			friendsPanel->visible = state.activeTabIndex == 3;
++			notifyPanel->visible = state.activeTabIndex == 4;
+ 
+ 			// A restored tab is populated by the same path a clicked one is: the
+ 			// constructor only fills the server list.
+diff --git a/Sources/Gui/UI/MainScreen/MainMenu.h b/Sources/Gui/UI/MainScreen/MainMenu.h
+index 6dd50436..98fdcb71 100644
+--- a/Sources/Gui/UI/MainScreen/MainMenu.h
++++ b/Sources/Gui/UI/MainScreen/MainMenu.h
+@@ -96,6 +96,7 @@ namespace spades {
+ 			TabPanel* demoPanel;
+ 			ProfilePanel* statsPanel;
+ 			FriendsPanel* friendsPanel;
++			FriendsPanel* notifyPanel;
+ 			ui::Field* serverSearchField;
+ 
+ 			std::string loginEmail;
+diff --git a/Sources/Gui/UI/MainScreen/SocialPanels.cpp b/Sources/Gui/UI/MainScreen/SocialPanels.cpp
+index 2a616c9f..172e0f60 100644
+--- a/Sources/Gui/UI/MainScreen/SocialPanels.cpp
++++ b/Sources/Gui/UI/MainScreen/SocialPanels.cpp
+@@ -255,15 +255,25 @@ namespace spades {
+ 				AddChild(nameLabel);
+ 			}
+ 			{
+-				Handle<Label> l = MakeLabel(manager, AABB2(textLeft, 22.0F, buttonsLeft - textLeft, 24.0F));
++				Handle<Label> l = MakeLabel(manager, AABB2(textLeft, 40.0F, buttonsLeft - textLeft, 24.0F));
+ 				bioLabel = l.GetPointerOrNull();
+ 				AddChild(bioLabel);
+ 			}
+ 			{
+-				Handle<Label> l = MakeLabel(manager, AABB2(textLeft, 44.0F, buttonsLeft - textLeft, 24.0F));
++				Handle<Label> l = MakeLabel(manager, AABB2(textLeft, 58.0F, buttonsLeft - textLeft, 24.0F));
+ 				statusLabel = l.GetPointerOrNull();
+ 				AddChild(statusLabel);
+ 			}
++			if (!own) {
++				Handle<Button> ban =
++				  MakeButton(manager, "", AABB2(width - 150.0F, 52.0F, 150.0F, 24.0F));
++				banButton = ban.GetPointerOrNull();
++				banButton->visible = false;
++				banButton->activated = [this](UIElement&) {
++					social::SetBanned(viewedUid, !social::Snapshot().viewedBanned);
++				};
++				AddChild(banButton);
++			}
+ 			if (own) {
+ 				Handle<Button> photo = MakeButton(manager, _Tr("MainScreen", "Change photo"),
+ 				                                  AABB2(width - 150.0F, 0.0F, 150.0F, 24.0F));
+@@ -387,6 +397,19 @@ namespace spades {
+ 				statusLabel->text = loading ? ""
+ 				  : state.viewedOnline ? "Online" : "Last online: " + Ago(p.lastSeen);
+ 			}
++			if (own && state.banned)
++				statusLabel->text = "Conta banida da plataforma BSpades";
++			if (own && state.admin)
++				nameLabel->text += "  [ADMIN]";
++			if (!own) {
++				banButton->visible = state.admin && !loading && viewedUid != state.uid;
++				if (state.admin)
++					for (const social::Profile& f : state.flagged)
++						if (f.uid == viewedUid)
++							statusLabel->text = "SUSPEITO: arquivo de estatísticas alterado";
++				banButton->caption = state.viewedBanned ? "Desbanir" : "Banir da plataforma";
++			}
++			medals = client::MasterMedals(p.stats);
+ 			avatar = p.avatar;
+ 			displayName = p.name;
+ 
+@@ -481,13 +504,21 @@ namespace spades {
+ 			const Vector2 pos = GetScreenPosition();
+ 			list->DrawAvatar(avatar, displayName,
+ 			                 AABB2(pos.x, pos.y + 2.0F, 72.0F, 72.0F));
++			client::IRenderer& r = GetManager().GetRenderer();
++			float mx = pos.x + 80.0F;
++			for (const std::string& path : medals) {
++				Handle<client::IImage> img = r.RegisterImage(path.c_str());
++				r.SetColorAlphaPremultiplied(MakeVector4(1, 1, 1, 1));
++				r.DrawImage(img.GetPointerOrNull(), AABB2(mx, pos.y + 22.0F, 18.0F, 18.0F));
++				mx += 22.0F;
++			}
+ 			UIElement::Render();
+ 		}
+ 
+ 		// -- FriendsPanel --
+ 
+-		FriendsPanel::FriendsPanel(UIElement* screen, const AABB2& bounds)
+-		    : UIElement(&screen->GetManager()), screen(screen) {
++		FriendsPanel::FriendsPanel(UIElement* screen, const AABB2& bounds, bool notifications)
++		    : UIElement(&screen->GetManager()), screen(screen), notifications(notifications) {
+ 			SetBounds(bounds);
+ 			UIManager& manager = GetManager();
+ 			const float width = bounds.GetWidth();
+@@ -571,6 +602,7 @@ namespace spades {
+ 			const social::State state = social::Snapshot();
+ 			const bool logged = !state.uid.empty();
+ 			searchField->enable = searchButton->enable = logged;
++			searchField->visible = searchButton->visible = !notifications;
+ 
+ 			std::vector<SocialRow> rows;
+ 			const auto person = [](const social::Profile& p) {
+@@ -609,6 +641,30 @@ namespace spades {
+ 					action(row, "View Profile", 110.0F, [this, uid] { ViewProfile(uid); });
+ 					rows.push_back(row);
+ 				}
++			} else if (notifications) {
++				for (const social::Profile& p : state.requests) {
++					SocialRow row = person(p);
++					row.key = "request:" + p.uid;
++					row.value = "quer ser seu amigo";
++					row.color = gold;
++					const std::string uid = p.uid;
++					action(row, "Aceitar", 80.0F, [uid] { social::AddFriend(uid); }).color = green;
++					action(row, "Recusar", 80.0F, [uid] { social::DeclineRequest(uid); });
++					action(row, "Ver perfil", 110.0F, [this, uid] { ViewProfile(uid); });
++					rows.push_back(row);
++				}
++				if (state.admin)
++					for (const social::Profile& p : state.flagged) {
++						SocialRow row = person(p);
++						row.key = "flag:" + p.uid;
++						row.value = "SUSPEITO: arquivo alterado";
++						row.color = red;
++						const std::string uid = p.uid;
++						action(row, "Ver perfil", 110.0F, [this, uid] { ViewProfile(uid); });
++						action(row, "Dispensar", 90.0F, [uid] { social::DismissFlag(uid); });
++						rows.push_back(row);
++					}
++				hintLabel->text = rows.empty() ? "Nenhuma notificação." : "Notificações";
+ 			} else {
+ 				hintLabel->text = state.friends.empty() && state.requests.empty()
+ 				  ? "No friends yet. Search players, or right-click the scoreboard in a server."
+diff --git a/Sources/Gui/UI/MainScreen/SocialPanels.h b/Sources/Gui/UI/MainScreen/SocialPanels.h
+index 2ebbe66e..5a22192c 100644
+--- a/Sources/Gui/UI/MainScreen/SocialPanels.h
++++ b/Sources/Gui/UI/MainScreen/SocialPanels.h
+@@ -64,6 +64,8 @@ namespace spades {
+ 			ui::Button* sectionButtons[4];
+ 			ui::Button* photoButton = nullptr;
+ 			ui::Button* bioButton = nullptr;
++			ui::Button* banButton = nullptr;
++			std::vector<std::string> medals;
+ 			SocialList* list;
+ 			std::string avatar, displayName;
+ 
+@@ -87,6 +89,7 @@ namespace spades {
+ 
+ 			ui::UIElement* screen; // weak
+ 			Mode mode = Mode::Friends;
++			bool notifications;
+ 			int refreshTimer = 0;
+ 			unsigned seenRevision = 0;
+ 
+@@ -105,7 +108,7 @@ namespace spades {
+ 		public:
+ 			std::function<void(const std::string& server, int protocol)> join;
+ 
+-			FriendsPanel(ui::UIElement* screen, const AABB2& bounds);
++			FriendsPanel(ui::UIElement* screen, const AABB2& bounds, bool notifications = false);
+ 			void SubmitSearch();
+ 			void Render() override;
+ 		};

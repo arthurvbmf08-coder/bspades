@@ -18,6 +18,7 @@
 
  */
 
+#include "Trophies.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -446,11 +447,33 @@ namespace spades {
 				}
 				font.Draw(ent.name, MakeVector2(colX + 40.0F, rowY), 1.0F, color);
 
+				// medalhas de quem tem conquistas Diamond (nível V), ao lado do nick
+				float medalsWidth = 0.0F;
+				{
+					Counters stats;
+					const auto owner = socialState.peers.find(ent.id);
+					if (stmp::make_optional(ent.id) == world->GetLocalPlayerIndex()) {
+						if (!socialState.uid.empty() && !socialState.banned)
+							stats = PlayerStats::Load().now;
+					} else if (owner != socialState.peers.end() && owner->second.name == ent.name) {
+						stats = owner->second.stats;
+					}
+					const float side = std::min(rowHeight, 16.0F);
+					for (const std::string& path : MasterMedals(stats, 5)) {
+						Handle<IImage> medal = renderer.RegisterImage(path.c_str());
+						renderer.SetColorAlphaPremultiplied(white);
+						renderer.DrawImage(medal.GetPointerOrNull(),
+						                   AABB2(colX + 44.0F + font.Measure(ent.name).x + medalsWidth,
+						                         rowY + 1.0F, side, side));
+						medalsWidth += side + 2.0F;
+					}
+				}
+
 				// "+" para quem usa o BSpades com conta; o nome tem de bater com o do id
 				const auto peer = socialState.peers.find(ent.id);
 				if (peer != socialState.peers.end() && peer->second.name == ent.name &&
 				    stmp::make_optional(ent.id) != world->GetLocalPlayerIndex()) {
-					const float x = colX + 40.0F + font.Measure(ent.name).x + 8.0F;
+					const float x = colX + 40.0F + font.Measure(ent.name).x + 8.0F + medalsWidth;
 					if (socialState.IsFriend(peer->second.uid)) {
 						font.Draw("friend", MakeVector2(x, rowY), 1.0F,
 						          MakeVector4(0.5F, 1.0F, 0.5F, 1.0F));

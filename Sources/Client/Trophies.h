@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <vector>
+
 #include "PlayerStats.h"
 
 namespace spades {
@@ -29,6 +32,20 @@ namespace spades {
 			while (level < 5 && Counter(c, t.counter) >= t.levels[level])
 				level++;
 			return level;
+		}
+
+		// Medalhas-mestre: níveis III/IV/V = bronze/prata/ouro (só a mais alta vale).
+		inline std::vector<std::string> MasterMedals(const Counters& c, int minLevel = 3) {
+			static const char* const category[4] = {"objective", "kills", "streak", "builder"};
+			static const char* const tier[3] = {"bronze", "silver", "gold"};
+			std::vector<std::string> out;
+			for (int i = 0; i < 4; i++) {
+				const int level = TrophyLevel(trophies[i], c);
+				if (level >= minLevel)
+					out.push_back(std::string("Gfx/BSpades/Medals/") + category[i] + "_" +
+					              tier[level - 3] + ".png");
+			}
+			return out;
 		}
 	} // namespace client
 } // namespace spades
