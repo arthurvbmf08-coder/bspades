@@ -1,0 +1,144 @@
+diff --git a/Sources/Client/Client.h b/Sources/Client/Client.h
+index e2f80a4..99b1bc3 100644
+--- a/Sources/Client/Client.h
++++ b/Sources/Client/Client.h
+@@ -1001,6 +1001,10 @@ namespace spades {
+ 			std::map<int, ActiveEmote> activeEmotes; // por id do jogador
+ 			std::map<std::string, Handle<IModel>> emoteModels;
+ 			bool emoteThirdPerson = false;
++			/** > 0: o emote acabou e a câmera ainda fica em terceira pessoa até esse instante. */
++			double emoteCameraEnd = 0.0;
++			bool IsEmoteCameraHeld() const { return emoteCameraEnd > 0.0; }
++			void ReleaseEmoteCamera();
+ 			const ActiveEmote* FindEmote(int playerId) const;
+ 			float EmoteTime(const ActiveEmote&) const;
+ 			Vector3 EmoteRoot(Player&) const;
+diff --git a/Sources/Client/ClientPlayer.cpp b/Sources/Client/ClientPlayer.cpp
+index 174949c..e6c38b4 100644
+--- a/Sources/Client/ClientPlayer.cpp
++++ b/Sources/Client/ClientPlayer.cpp
+@@ -2167,6 +2167,9 @@ namespace spades {
+ 				AddToSceneEmote(!isThirdPerson && !behind);
+ 				return;
+ 			}
++			// logo depois de um emote a câmera segue atrás: desenha o corpo inteiro
++			if (p.IsLocalPlayer() && p.IsAlive() && client.IsEmoteCameraHeld())
++				isThirdPerson = true;
+ 			if (!isThirdPerson)
+ 				AddToSceneFirstPersonView();
+ 			else
+@@ -2197,7 +2200,8 @@ namespace spades {
+ 		void ClientPlayer::Draw2D() {
+ 			const LeanHandedness hand(player, client.GetLeanSide());
+ 			if (!ShouldRenderInThirdPersonView() && player.IsAlive() &&
+-			    !client.FindEmote(player.GetId())) {
++			    !client.FindEmote(player.GetId()) &&
++			    !(player.IsLocalPlayer() && client.IsEmoteCameraHeld())) {
+ 				asIScriptObject* curSkin = GetCurrentSkin(true);
+ 
+ 				// common process
+diff --git a/Sources/Client/Client_Emote.cpp b/Sources/Client/Client_Emote.cpp
+index 2b4e877..39b65e1 100644
+--- a/Sources/Client/Client_Emote.cpp
++++ b/Sources/Client/Client_Emote.cpp
+@@ -20,6 +20,8 @@ DEFINE_SPADES_SETTING(cg_keyEmoteCamera, "x");
+ namespace spades {
+ 	namespace client {
+ 		namespace {
++			const double emoteCameraLinger = 2.5; // segundos em 3ª pessoa depois do emote
++
+ 			double EmoteNow() {
+ 				return std::chrono::duration<double>(
+ 				         std::chrono::steady_clock::now().time_since_epoch())
+@@ -98,7 +100,7 @@ namespace spades {
+ 			}
+ 			if (!StartEmote(player->GetId(), id))
+ 				return;
+-			emoteThirdPerson = false;
++			ReleaseEmoteCamera();
+ 			tauntChannel->Send(player->GetId(), player->GetName(), taunts::emoteCode + id);
+ 			if (social::Snapshot().uid.empty())
+ 				ShowAlert(_Tr("Client", "Entre na sua conta para os outros verem."),
+@@ -117,7 +119,12 @@ namespace spades {
+ 
+ 		void Client::StopAllEmotes() {
+ 			activeEmotes.clear();
++			ReleaseEmoteCamera();
++		}
++
++		void Client::ReleaseEmoteCamera() {
+ 			emoteThirdPerson = false;
++			emoteCameraEnd = 0.0;
+ 		}
+ 
+ 		void Client::UpdateEmotes() {
+@@ -128,6 +135,15 @@ namespace spades {
+ 			}
+ 			const auto localId = world->GetLocalPlayerIndex();
+ 
++			// a espera da câmera acaba no tempo, ao morrer ou ao atirar/mirar
++			if (IsEmoteCameraHeld()) {
++				auto player = world->GetLocalPlayer();
++				if (EmoteNow() >= emoteCameraEnd || !player || !player->IsAlive() ||
++				    player->IsSpectator() || player->GetWeaponInput().primary ||
++				    player->GetWeaponInput().secondary)
++					ReleaseEmoteCamera();
++			}
++
+ 			for (auto it = activeEmotes.begin(); it != activeEmotes.end();) {
+ 				const int id = it->first;
+ 				ActiveEmote& e = it->second;
+@@ -149,7 +165,8 @@ namespace spades {
+ 						// quem foi até o fim não precisa avisar ninguém
+ 						if (finished && !broken) {
+ 							activeEmotes.erase(id);
+-							emoteThirdPerson = false;
++							if (emoteThirdPerson)
++								emoteCameraEnd = EmoteNow() + emoteCameraLinger;
+ 						} else {
+ 							StopLocalEmote();
+ 						}
+@@ -198,7 +215,7 @@ namespace spades {
+ 			if (!player)
+ 				return;
+ 			const ActiveEmote* e = FindEmote(player->GetId());
+-			if (!e)
++			if (!e && !IsEmoteCameraHeld())
+ 				return;
+ 
+ 			GameMap* gameMap = map.GetPointerOrNull();
+diff --git a/Sources/Client/Client_Input.cpp b/Sources/Client/Client_Input.cpp
+index 1bb7a19..2143505 100644
+--- a/Sources/Client/Client_Input.cpp
++++ b/Sources/Client/Client_Input.cpp
+@@ -825,8 +825,12 @@ namespace spades {
+ 				}
+ 
+ 				// só tem efeito durante um emote; fora dele a tecla segue livre
+-				if (CheckKey(cg_keyEmoteCamera, name) && down && FindEmote(p.GetId())) {
+-					emoteThirdPerson = !emoteThirdPerson;
++				if (CheckKey(cg_keyEmoteCamera, name) && down &&
++				    (FindEmote(p.GetId()) || IsEmoteCameraHeld())) {
++					if (IsEmoteCameraHeld())
++						ReleaseEmoteCamera(); // a tecla sai na hora
++					else
++						emoteThirdPerson = !emoteThirdPerson;
+ 					return;
+ 				}
+ 
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index 1448274..e0ce5c7 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -2656,8 +2656,10 @@ namespace spades {
+ 			SPADES_MARK_FUNCTION();
+ 
+ 			// dano de arma interrompe o emote
+-			if (type == HurtTypeWeapon)
++			if (type == HurtTypeWeapon) {
+ 				StopLocalEmote();
++				ReleaseEmoteCamera();
++			}
+ 
+ 			if (source.GetSquaredLength() < 0.01F) {
+ 				// should this be handled on the server side?
