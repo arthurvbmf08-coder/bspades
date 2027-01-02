@@ -1,0 +1,735 @@
+diff --git a/Resources/Locales/es/bspades.po b/Resources/Locales/es/bspades.po
+index 3a468202..072ba301 100644
+--- a/Resources/Locales/es/bspades.po
++++ b/Resources/Locales/es/bspades.po
+@@ -5022,3 +5022,31 @@ msgstr "Inclinarse a la izquierda"
+ msgctxt "Preferences"
+ msgid "Lean Right"
+ msgstr "Inclinarse a la derecha"
++
++msgctxt "BSpades"
++msgid "Prop mode"
++msgstr "Modo de objetos"
++
++msgctxt "BSpades"
++msgid "Timer"
++msgstr "Temporizador"
++
++msgctxt "BSpades"
++msgid "Max Performance"
++msgstr "Máximo rendimiento"
++
++msgctxt "BSpades"
++msgid "Unlimited"
++msgstr "Ilimitado"
++
++msgctxt "BSpades"
++msgid "Timer: uses the times below. Max Performance: props last until their owner respawns. Unlimited: no limit; props freeze after 5 minutes."
++msgstr "Temporizador: usa los tiempos de abajo. Máximo rendimiento: los objetos duran hasta que su dueño reaparece. Ilimitado: sin límite; los objetos se congelan a los 5 minutos."
++
++msgctxt "BSpades"
++msgid "Clean Corpses"
++msgstr "Limpiar cadáveres"
++
++msgctxt "BSpades"
++msgid "CLEAN"
++msgstr "LIMPIAR"
+diff --git a/Resources/Locales/ru/bspades.po b/Resources/Locales/ru/bspades.po
+index 4988d2c4..ad8d4823 100644
+--- a/Resources/Locales/ru/bspades.po
++++ b/Resources/Locales/ru/bspades.po
+@@ -3632,3 +3632,31 @@ msgstr "Наклон влево"
+ msgctxt "Preferences"
+ msgid "Lean Right"
+ msgstr "Наклон вправо"
++
++msgctxt "BSpades"
++msgid "Prop mode"
++msgstr "Режим предметов"
++
++msgctxt "BSpades"
++msgid "Timer"
++msgstr "Таймер"
++
++msgctxt "BSpades"
++msgid "Max Performance"
++msgstr "Макс. производительность"
++
++msgctxt "BSpades"
++msgid "Unlimited"
++msgstr "Без ограничений"
++
++msgctxt "BSpades"
++msgid "Timer: uses the times below. Max Performance: props last until their owner respawns. Unlimited: no limit; props freeze after 5 minutes."
++msgstr "Таймер: время задаётся ниже. Макс. производительность: предметы лежат до возрождения владельца. Без ограничений: лимита нет; через 5 минут предметы замирают."
++
++msgctxt "BSpades"
++msgid "Clean Corpses"
++msgstr "Убрать трупы"
++
++msgctxt "BSpades"
++msgid "CLEAN"
++msgstr "УБРАТЬ"
+diff --git a/Sources/Client/BSpadesConfig.h b/Sources/Client/BSpadesConfig.h
+index 5b19aebf..4cea7e0f 100644
+--- a/Sources/Client/BSpadesConfig.h
++++ b/Sources/Client/BSpadesConfig.h
+@@ -13,6 +13,18 @@ namespace spades {
+ 			return std::min(std::max(seconds, kBSpadesMinLifetime), kBSpadesMaxLifetime);
+ 		}
+ 
++		// Modo dos props (`cg_bsPropMode`).
++		enum { kBSpadesPropTimer = 0, kBSpadesPropMaxPerformance, kBSpadesPropUnlimited };
++		constexpr float kBSpadesFreezeAge = 300.0F; // no ilimitado, props congelam aqui
++
++		int BSpadesPropMode();
++		/** Tempo de vida a usar: o do slider no modo Timer, sem fim nos outros. */
++		float BSpadesPropLifetime(float seconds);
++		/** Verdadeiro se um prop com essa idade deve estar congelado. */
++		inline bool BSpadesFrozen(float age) {
++			return BSpadesPropMode() == kBSpadesPropUnlimited && age >= kBSpadesFreezeAge;
++		}
++
+ 		// Cada time tem os seus perfis P1..P10. P1 é o padrão que vem com o client
+ 		// (Default A / Default B); P2..P10 são os espaços do jogador.
+ 		constexpr int kBSpadesProfiles = 10;
+diff --git a/Sources/Client/Client.h b/Sources/Client/Client.h
+index ab880fe8..0c8a029b 100644
+--- a/Sources/Client/Client.h
++++ b/Sources/Client/Client.h
+@@ -612,6 +612,10 @@ namespace spades {
+ 			void RemoveCorpses();
+ 			void RemoveInvisibleCorpses();
+ 			void RemoveCorpseForPlayer(int playerId);
++			/** Cadáver, arma, pedaços e poças deixados por um jogador. */
++			void RemovePropsOf(int playerId);
++			/** Todos os props caídos no mapa. */
++			void CleanProps();
+ 			void RemoveAllLocalEntities();
+ 
+ 			std::unique_ptr<BloodMarks> bloodMarks;
+diff --git a/Sources/Client/Client_Carry.cpp b/Sources/Client/Client_Carry.cpp
+index 4be3adc7..bb0b0350 100644
+--- a/Sources/Client/Client_Carry.cpp
++++ b/Sources/Client/Client_Carry.cpp
+@@ -42,6 +42,8 @@ namespace spades {
+ 
+ 		void Client::ForEachProp(const std::function<void(const PropRef&, const Vector3&)>& f) {
+ 			for (const auto& c : corpses) {
++				if (c->IsFrozen())
++					continue;
+ 				const unsigned int serial = c->GetSerial();
+ 				c->ForEachGib([&](Corpse::BodyPart part, const Vector3& pos) {
+ 					f(PropRef{CarryKind::Limb, serial, static_cast<std::uint8_t>(part)}, pos);
+diff --git a/Sources/Client/Client_LocalEnts.cpp b/Sources/Client/Client_LocalEnts.cpp
+index ecc85bbe..a151a95f 100644
+--- a/Sources/Client/Client_LocalEnts.cpp
++++ b/Sources/Client/Client_LocalEnts.cpp
+@@ -41,6 +41,8 @@
+ 
+ #include "GameMap.h"
+ #include "Weapon.h"
++#include "BSpadesConfig.h"
++#include "GunDebris.h"
+ #include "World.h"
+ 
+ #include "NetClient.h"
+@@ -52,6 +54,8 @@ DEFINE_SPADES_SETTING(cg_particlesBloodNum, "4");
+ DEFINE_SPADES_SETTING(cg_particlesGrenadeNum, "64");
+ DEFINE_SPADES_SETTING(cg_waterImpact, "1");
+ 
++DEFINE_SPADES_SETTING(cg_bsPropMode, "0");
++DEFINE_SPADES_SETTING(cg_bsCleanProps, "0"); // pedido do botão "Clean Corpses"
+ DEFINE_SPADES_SETTING(cg_corpseSoftLimit, "6");
+ DEFINE_SPADES_SETTING(cg_corpseHardLimit, "16");
+ // Bodies go away by age (`cg_corpseLifetime`); this only guards the frame rate.
+@@ -65,9 +69,49 @@ namespace spades {
+ 
+ #pragma mark - Local Entities / Effects
+ 
++		int BSpadesPropMode() {
++			return std::min(std::max((int)cg_bsPropMode, 0), (int)kBSpadesPropUnlimited);
++		}
++
++		float BSpadesPropLifetime(float seconds) {
++			return BSpadesPropMode() == kBSpadesPropTimer ? BSpadesLifetime(seconds) : 1.0e9F;
++		}
++
++		void Client::RemovePropsOf(int playerId) {
++			RemoveCorpseForPlayer(playerId);
++			for (auto it = localEntities.begin(); it != localEntities.end();) {
++				auto* d = dynamic_cast<GunDebris*>(it->get());
++				if (d && d->IsWeaponOf(playerId))
++					it = localEntities.erase(it);
++				else
++					++it;
++			}
++			if (stumpEffects)
++				stumpEffects->RemoveOwner(playerId);
++		}
++
++		void Client::CleanProps() {
++			lastLocalCorpse = nullptr;
++			corpses.clear();
++			carried.clear();
++			for (auto it = localEntities.begin(); it != localEntities.end();) {
++				if (dynamic_cast<GunDebris*>(it->get()))
++					it = localEntities.erase(it);
++				else
++					++it;
++			}
++			if (stumpEffects)
++				stumpEffects->Clear();
++			if (bloodMarks)
++				bloodMarks->Clear();
++		}
++
+ 		void Client::RemoveCorpses() {
+ 			SPADES_MARK_FUNCTION();
+ 
++			if (BSpadesPropMode() == kBSpadesPropUnlimited)
++				return;
++
+ 			while (static_cast<int>(corpses.size()) > std::max((int)cg_corpseMax, 1)) {
+ 				if (corpses.front().get() == lastLocalCorpse)
+ 					lastLocalCorpse = nullptr;
+diff --git a/Sources/Client/Client_NetHandler.cpp b/Sources/Client/Client_NetHandler.cpp
+index 1ed902cd..3d1ee77c 100644
+--- a/Sources/Client/Client_NetHandler.cpp
++++ b/Sources/Client/Client_NetHandler.cpp
+@@ -22,6 +22,7 @@
+ #include <cstdlib>
+ 
+ #include "Client.h"
++#include "BSpadesConfig.h"
+ 
+ #include <Core/Settings.h>
+ #include <Core/Strings.h>
+@@ -405,7 +406,10 @@ namespace spades {
+ 				}
+ 			}
+ 
+-			RemoveCorpseForPlayer(playerId);
++			if (BSpadesPropMode() == kBSpadesPropMaxPerformance)
++				RemovePropsOf(playerId);
++			else if (BSpadesPropMode() == kBSpadesPropTimer)
++				RemoveCorpseForPlayer(playerId);
+ 			ForgetHits(playerId);
+ 		}
+ 
+@@ -439,7 +443,10 @@ namespace spades {
+ 
+ 			bool isArena = activeNet && activeNet->GetStatus() == NetClientStatusConnected &&
+ 			               activeNet->GetGameProperties()->isGameModeArena;
+-			if (isArena || cg_corpseClearOnRespawn)
++			if (BSpadesPropMode() == kBSpadesPropMaxPerformance)
++				RemovePropsOf(p.GetId());
++			else if (BSpadesPropMode() == kBSpadesPropTimer &&
++			         (isArena || cg_corpseClearOnRespawn))
+ 				RemoveCorpseForPlayer(p.GetId());
+ 		}
+ 
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index 056b12e2..29e3f093 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -65,6 +65,7 @@ DEFINE_SPADES_SETTING(cg_closeKillDistance, "6");
+ DEFINE_SPADES_SETTING(cg_bsBloodSplash, "1"); // sangue na tela e nas armas
+ static constexpr std::size_t kMaxWoundsPerPlayer = 48;
+ SPADES_SETTING(cg_bsGoreLevel);
++SPADES_SETTING(cg_bsCleanProps);
+ DEFINE_SPADES_SETTING(cg_bsDeathAnim, "1");
+ SPADES_SETTING(cg_bsPropCollision);
+ SPADES_SETTING(cg_bsWaterBlood);
+@@ -239,6 +240,11 @@ namespace spades {
+ 			bool isDemoMode = IsDemoMode();
+ 			bool isDemoPaused = isDemoMode && demoNet->IsPaused();
+ 
++			if ((int)cg_bsCleanProps) {
++				cg_bsCleanProps = 0;
++				CleanProps();
++			}
++
+ 			bloodSplash.Update(gameplayDt);
+ 			if (!isDemoMode && maybePlayer && !maybePlayer.value().IsSpectator()
+ 				&& !staffSpectating)
+@@ -1338,11 +1344,12 @@ namespace spades {
+ 
+ 			const Vector3 color = ConvertColorRGB(p.GetColor());
+ 
+-			float lifetime = BSpadesLifetime((float)cg_bsWeaponLifetime);
++			float lifetime = BSpadesPropLifetime((float)cg_bsWeaponLifetime);
+ 			const auto params = GunDebris::Params::Prop(bounce, color, scale, lifetime);
+ 			auto ent = stmp::make_unique<GunDebris>(*this, model, mat, vel, params);
+ 			if (!parts.empty())
+ 				ent->SetParts(parts);
++			ent->SetOwner(p.GetId());
+ 			AddLocalEntity(std::move(ent));
+ 		}
+ 
+@@ -1916,7 +1923,7 @@ namespace spades {
+ 		void Client::BurstLimb(Corpse& corpse, Corpse::BodyPart part, bool byLocalPlayer) {
+ 			const Vector3 pos = corpse.GetPartPosition(part);
+ 			corpse.Destroy(part);
+-			stumpEffects->Burst(pos, part);
++			stumpEffects->Burst(pos, part, corpse.GetPlayerId());
+ 
+ 			// sangue nas paredes e no chão em volta
+ 			const float start = SampleRandomFloat() * kTwoPi;
+@@ -1944,6 +1951,8 @@ namespace spades {
+ 			// a água fica em z = 63 (z cresce para baixo); a folga cobre quem boia nas ondas
+ 			constexpr float kWet = 62.4F;
+ 			for (const auto& corpse : corpses) {
++				if (corpse->IsFrozen())
++					continue;
+ 				const Vector3 center = corpse->GetCenter();
+ 				if (center.z >= kWet)
+ 					BleedIntoWater(center, 4.0F);
+@@ -1977,7 +1986,7 @@ namespace spades {
+ 			for (auto& corpse : corpses) {
+ 				float t;
+ 				Corpse::BodyPart part;
+-				if (!corpse->Trace(from, to, t, part))
++				if (corpse->IsFrozen() || !corpse->Trace(from, to, t, part))
+ 					continue;
+ 
+ 				Wound w{};
+@@ -2112,7 +2121,7 @@ namespace spades {
+ 
+ 		void Client::UpdateCorpseContacts() {
+ 			// old bodies disappear
+-			const float lifetime = BSpadesLifetime((float)cg_corpseLifetime);
++			const float lifetime = BSpadesPropLifetime((float)cg_corpseLifetime);
+ 			for (auto it = corpses.begin(); it != corpses.end();) {
+ 				if ((*it)->GetAge() >= lifetime) {
+ 					if (it->get() == lastLocalCorpse)
+@@ -2123,9 +2132,21 @@ namespace spades {
+ 				}
+ 			}
+ 
++			for (auto& c : corpses) {
++				// um membro na mão de alguém adia o congelamento
++				const bool held = std::any_of(carried.begin(), carried.end(), [&](const auto& h) {
++					return h.second.kind == CarryKind::Limb && h.second.id == c->GetSerial();
++				});
++				c->SetFrozen(!held && BSpadesFrozen(c->GetAge()));
++			}
++
+ 			for (auto it = corpses.begin(); it != corpses.end(); ++it) {
+-				for (auto other = std::next(it); other != corpses.end(); ++other)
+-					(*it)->Collide(**other);
++				if ((*it)->IsFrozen())
++					continue;
++				for (auto other = std::next(it); other != corpses.end(); ++other) {
++					if (!(*other)->IsFrozen())
++						(*it)->Collide(**other);
++				}
+ 
+ 				for (std::size_t i = 0; i < world->GetNumPlayerSlots(); i++) {
+ 					auto maybePlayer = world->GetPlayer(static_cast<unsigned int>(i));
+diff --git a/Sources/Client/Corpse.cpp b/Sources/Client/Corpse.cpp
+index 8134cd5e..e93d3b7e 100644
+--- a/Sources/Client/Corpse.cpp
++++ b/Sources/Client/Corpse.cpp
+@@ -1034,7 +1034,7 @@ namespace spades {
+ 		void Corpse::Update(float dt, float worldTime) {
+ 			SPADES_MARK_FUNCTION();
+ 
+-			if (!(dt > 0.0F))
++			if (!(dt > 0.0F) || frozen)
+ 				return;
+ 
+ 			age += dt;
+diff --git a/Sources/Client/Corpse.h b/Sources/Client/Corpse.h
+index db2b153b..b898f73f 100644
+--- a/Sources/Client/Corpse.h
++++ b/Sources/Client/Corpse.h
+@@ -92,6 +92,7 @@ namespace spades {
+ 			/** `BodyPart` bits of the parts that are no longer drawn. */
+ 			int missingParts;
+ 			float age = 0.0F;
++			bool frozen = false;
+ 			std::vector<Wound> wounds;
+ 			unsigned int serial;
+ 
+@@ -184,7 +185,10 @@ namespace spades {
+ 			 */
+ 			void Update(float dt, float worldTime);
+ 
+-			int GetPlayerId() { return playerId; }
++			int GetPlayerId() const { return playerId; }
++			/** Congelado: continua desenhado, sem física nem interação. */
++			void SetFrozen(bool f) { frozen = f; }
++			bool IsFrozen() const { return frozen; }
+ 
+ 			/**
+ 			 * Começa uma animação de morte. Chamar depois dos impulsos e do
+diff --git a/Sources/Client/GunDebris.cpp b/Sources/Client/GunDebris.cpp
+index feef10b8..ddddbc7c 100644
+--- a/Sources/Client/GunDebris.cpp
++++ b/Sources/Client/GunDebris.cpp
+@@ -19,6 +19,7 @@
+  */
+ 
+ #include "GunDebris.h"
++#include "BSpadesConfig.h"
+ #include "Client.h"
+ #include "GameMap.h"
+ #include "IAudioDevice.h"
+@@ -248,8 +249,19 @@ namespace spades {
+ 			if (held)
+ 				return true; // o tempo de vida não corre na mão
+ 
++			if (params.pushedByPlayers) { // arma largada (cápsulas não mudam)
++				// congelada sai se o modo deixar de ser o ilimitado
++				if (frozen)
++					return BSpadesPropMode() == kBSpadesPropUnlimited;
++				age += dt;
++				if (BSpadesFrozen(age)) {
++					frozen = true;
++					return true;
++				}
++			}
++
+ 			// the lifetime only runs while the object lies on the ground
+-			if (resting)
++			if (resting && !(params.pushedByPlayers && BSpadesPropMode() != kBSpadesPropTimer))
+ 				time -= dt;
+ 			// lifetime over
+ 			if (time <= 0.0F)
+diff --git a/Sources/Client/GunDebris.h b/Sources/Client/GunDebris.h
+index cf207982..b338bbe8 100644
+--- a/Sources/Client/GunDebris.h
++++ b/Sources/Client/GunDebris.h
+@@ -82,6 +82,9 @@ namespace spades {
+ 			bool bounceSoundPlayed;
+ 			unsigned int id;
+ 			bool held = false;
++			int owner = -1; // quem largou a arma
++			float age = 0.0F;
++			bool frozen = false;
+ 
+ 			void PlayBounceSound(float impact, const Vector3& pos, float distSqr);
+ 			void PlayWaterSound(const Vector3& pos, float distSqr);
+@@ -100,7 +103,11 @@ namespace spades {
+ 					  const Vector3& velocity, const Params& params);
+ 			~GunDebris();
+ 			/** Armas largadas podem ser carregadas; cápsulas não. */
+-			bool IsProp() const { return params.pushedByPlayers; }
++			bool IsProp() const { return params.pushedByPlayers && !frozen; }
++			void SetOwner(int playerId) { owner = playerId; }
++			bool IsWeaponOf(int playerId) const {
++				return params.pushedByPlayers && owner == playerId;
++			}
+ 			unsigned int GetId() const { return id; }
+ 			Vector3 GetPosition() const { return matrix.GetOrigin(); }
+ 			void Hold(const Vector3& pos, const Vector3& vel, bool held);
+diff --git a/Sources/Client/MeatChunks.cpp b/Sources/Client/MeatChunks.cpp
+index e8e4913d..b2b39d8e 100644
+--- a/Sources/Client/MeatChunks.cpp
++++ b/Sources/Client/MeatChunks.cpp
+@@ -119,7 +119,16 @@ namespace spades {
+ 				models.push_back(client.GetRenderer().CreateModel(*MakeChunkModel(i)));
+ 		}
+ 
+-		void MeatChunks::Spawn(const Vector3& pos, int count) {
++		void MeatChunks::RemoveOwner(int owner) {
++			chunks.erase(std::remove_if(chunks.begin(), chunks.end(),
++			                            [owner](const Chunk& c) { return c.owner == owner; }),
++			             chunks.end());
++			smears.erase(std::remove_if(smears.begin(), smears.end(),
++			                            [owner](const Smear& s) { return s.owner == owner; }),
++			             smears.end());
++		}
++
++		void MeatChunks::Spawn(const Vector3& pos, int count, int owner) {
+ 			GameMap& map = *client.GetWorld()->GetMap();
+ 
+ 			for (int i = 0; i < count; i++) {
+@@ -136,10 +145,11 @@ namespace spades {
+ 				c.yaw = SampleRandomFloat() * kTwoPi;
+ 				c.blood = kTrailLength;
+ 				c.id = nextId++;
++				c.owner = owner;
+ 				chunks.push_back(c);
+ 			}
+ 
+-			while (chunks.size() > kMaxChunks)
++			while (BSpadesPropMode() != kBSpadesPropUnlimited && chunks.size() > kMaxChunks)
+ 				chunks.pop_front();
+ 		}
+ 
+@@ -183,6 +193,8 @@ namespace spades {
+ 			for (Chunk& c : chunks) {
+ 				if (c.id != id)
+ 					continue;
++				if (!c.held && BSpadesFrozen(c.age))
++					return false;
+ 				c.pos = pos;
+ 				c.vel = vel;
+ 				c.held = held;
+@@ -261,14 +273,14 @@ namespace spades {
+ 
+ 			// arrasta o sangue
+ 			Vector3 from = last;
+-			Drag(c.pos, from, c.trail, c.blood, c.scale);
++			Drag(c.pos, from, c.trail, c.blood, c.scale, c.owner);
+ 
+ 			if (c.vel.GetSquaredLength() < 0.05F)
+ 				Settle(c, map);
+ 		}
+ 
+ 		void MeatChunks::Drag(const Vector3& pos, Vector3& last, float& trail, float& blood,
+-		                      float scale) {
++		                      float scale, int owner) {
+ 			GameMap& map = *client.GetWorld()->GetMap();
+ 			const Vector3 moved = pos - last;
+ 			last = pos;
+@@ -293,9 +305,10 @@ namespace spades {
+ 			s.length = trail * 1.6F + 0.08F; // sobrepostas, para o rastro ficar contínuo
+ 			s.width = scale * (2.0F + 4.0F * blood / kTrailLength);
+ 			s.age = 0.0F;
++			s.owner = owner;
+ 			if (FitRadius(map, s.pos, s.width * 0.5F) > 0.0F) {
+ 				smears.push_back(s);
+-				if (smears.size() > kMaxSmears)
++				if (BSpadesPropMode() != kBSpadesPropUnlimited && smears.size() > kMaxSmears)
+ 					smears.pop_front();
+ 			}
+ 			blood -= trail;
+@@ -307,6 +320,10 @@ namespace spades {
+ 
+ 			for (auto it = chunks.begin(); it != chunks.end();) {
+ 				Chunk& c = *it;
++				if (!c.held && BSpadesFrozen(c.age)) {
++					++it;
++					continue;
++				}
+ 				c.age += dt;
+ 				c.poolAge += dt;
+ 
+@@ -330,6 +347,10 @@ namespace spades {
+ 
+ 			for (auto it = smears.begin(); it != smears.end();) {
+ 				it->age += dt;
++				if (BSpadesFrozen(it->age)) {
++					++it;
++					continue;
++				}
+ 				if (it->age >= lifeTime || !IsFloor(map, it->pos.x, it->pos.y, it->pos.z))
+ 					it = smears.erase(it);
+ 				else
+diff --git a/Sources/Client/MeatChunks.h b/Sources/Client/MeatChunks.h
+index b65d8983..40929c7f 100644
+--- a/Sources/Client/MeatChunks.h
++++ b/Sources/Client/MeatChunks.h
+@@ -11,6 +11,7 @@
+ 
+ #include <Core/Math.h>
+ 
++#include "BSpadesConfig.h"
+ #include "IModel.h"
+ 
+ namespace spades {
+@@ -40,6 +41,7 @@ namespace spades {
+ 				bool pooled; // já parou uma vez e formou a poça
+ 				unsigned int id;
+ 				bool held; // carregado por um jogador
++				int owner; // de quem era o corpo
+ 			};
+ 
+ 			/** Uma mancha no chão, alongada na direção do arrasto. */
+@@ -48,6 +50,7 @@ namespace spades {
+ 				float angle;
+ 				float length, width;
+ 				float age;
++				int owner;
+ 			};
+ 
+ 			Client& client;
+@@ -72,17 +75,21 @@ namespace spades {
+ 				smears.clear();
+ 			}
+ 
+-			void Spawn(const Vector3& pos, int count);
++			void Spawn(const Vector3& pos, int count, int owner);
++			void RemoveOwner(int owner);
+ 			template <class F> void ForEachChunk(F f) const {
+-				for (const Chunk& c : chunks)
+-					f(c.id, c.pos);
++				for (const Chunk& c : chunks) {
++					if (!BSpadesFrozen(c.age) || c.held)
++						f(c.id, c.pos);
++				}
+ 			}
+ 			bool Hold(unsigned int id, const Vector3& pos, const Vector3& vel, bool held);
+ 			/**
+ 			 * Rastro de algo solto que se arrasta em `pos`. `last`, `trail` e `blood`
+ 			 * são o estado de quem arrasta; `scale` controla a largura.
+ 			 */
+-			void Drag(const Vector3& pos, Vector3& last, float& trail, float& blood, float scale);
++			void Drag(const Vector3& pos, Vector3& last, float& trail, float& blood, float scale,
++			          int owner);
+ 			void Update(float dt, float lifeTime);
+ 			void Draw(float lifeTime);
+ 		};
+diff --git a/Sources/Client/StumpEffects.cpp b/Sources/Client/StumpEffects.cpp
+index 896ffaca..d40909f5 100644
+--- a/Sources/Client/StumpEffects.cpp
++++ b/Sources/Client/StumpEffects.cpp
+@@ -113,13 +113,14 @@ namespace spades {
+ 
+ 				Stump s{};
+ 				s.corpse = corpse.GetSerial();
++				s.owner = corpse.GetPlayerId();
+ 				s.part = static_cast<Corpse::BodyPart>(bit);
+ 				s.pos = corpse.GetStumpPosition(s.part);
+ 				s.angle = SampleRandomFloat() * kTwoPi;
+ 				stumps.push_back(s);
+ 			}
+ 
+-			while (stumps.size() > kMaxStumps)
++			while (BSpadesPropMode() != kBSpadesPropUnlimited && stumps.size() > kMaxStumps)
+ 				stumps.pop_front();
+ 		}
+ 
+@@ -147,9 +148,9 @@ namespace spades {
+ 			}
+ 		}
+ 
+-		void StumpEffects::Burst(const Vector3& pos, Corpse::BodyPart part) {
++		void StumpEffects::Burst(const Vector3& pos, Corpse::BodyPart part, int owner) {
+ 			const bool leg = part == Corpse::PartLegRight || part == Corpse::PartLegLeft;
+-			meat.Spawn(pos, (leg ? 6 : 4) + SampleRandomInt(0, 2));
++			meat.Spawn(pos, (leg ? 6 : 4) + SampleRandomInt(0, 2), owner);
+ 
+ 			if (!cg_particles)
+ 				return;
+@@ -206,19 +207,22 @@ namespace spades {
+ 				return;
+ 			}
+ 			GameMap& map = *client.GetWorld()->GetMap();
+-			const float poolLifeTime = BSpadesLifetime((float)cg_bsPoolLifetime);
+-			meat.Update(dt, BSpadesLifetime((float)cg_bsGibLifetime));
++			const float poolLifeTime = BSpadesPropLifetime((float)cg_bsPoolLifetime);
++			meat.Update(dt, BSpadesPropLifetime((float)cg_bsGibLifetime));
+ 
+ 			// membros decepados também arrastam sangue
+ 			if ((int)cg_bsGoreLevel >= 2) {
+ 				for (const auto& c : corpses) {
+-					c->ForEachSeveredLimb([this](const Vector3& cut, const Vector3&, Vector3& last,
++					if (c->IsFrozen())
++						continue;
++					const int owner = c->GetPlayerId();
++					c->ForEachSeveredLimb([this, owner](const Vector3& cut, const Vector3&, Vector3& last,
+ 					                             float& trail, float& blood) {
+-						meat.Drag(cut, last, trail, blood, 0.045F);
++						meat.Drag(cut, last, trail, blood, 0.045F, owner);
+ 					});
+-					c->ForCrawlTrail([this](const Vector3& pos, Vector3& last, float& trail,
++					c->ForCrawlTrail([this, owner](const Vector3& pos, Vector3& last, float& trail,
+ 					                        float& blood) {
+-						meat.Drag(pos, last, trail, blood, 0.12F);
++						meat.Drag(pos, last, trail, blood, 0.12F, owner);
+ 					});
+ 				}
+ 			}
+@@ -227,6 +231,10 @@ namespace spades {
+ 
+ 			for (auto it = stumps.begin(); it != stumps.end();) {
+ 				Stump& s = *it;
++				if (BSpadesFrozen(s.age)) { // a poça fica como está
++					++it;
++					continue;
++				}
+ 				s.age += dt;
+ 
+ 				// the body is gone once the player respawns; the pool stays
+@@ -382,16 +390,18 @@ namespace spades {
+ 
+ 		void StumpEffects::Draw() {
+ 			DrawFootprints();
+-			meat.Draw(BSpadesLifetime((float)cg_bsGibLifetime));
++			meat.Draw(BSpadesPropLifetime((float)cg_bsGibLifetime));
+ 
+ 			ModelRenderParam param;
+ 			param.customColor = MakeVector3(0.45F, 0.03F, 0.01F);
+ 			param.castShadow = false;
+ 			param.drawOutline = false;
+ 
+-			const float poolLifeTime = BSpadesLifetime((float)cg_bsPoolLifetime);
++			const float poolLifeTime = BSpadesPropLifetime((float)cg_bsPoolLifetime);
+ 			for (const Stump& s : stumps) {
+-				if (!s.hasPool)
++				if (!s.hasPool ||
++				    (s.poolPos - client.GetLastSceneDef().viewOrigin).GetSquaredLength2D() >
++				      FOG_DISTANCE_SQ)
+ 					continue;
+ 
+ 				const float grow = Clamp(s.poolAge / kPoolGrowTime, 0.0F, 1.0F);
+diff --git a/Sources/Client/StumpEffects.h b/Sources/Client/StumpEffects.h
+index bb4ec678..c3e97709 100644
+--- a/Sources/Client/StumpEffects.h
++++ b/Sources/Client/StumpEffects.h
+@@ -39,6 +39,7 @@ namespace spades {
+ 		class StumpEffects {
+ 			struct Stump {
+ 				unsigned int corpse; // `Corpse::GetSerial`
++				int owner;           // jogador do corpo
+ 				Corpse::BodyPart part;
+ 				Vector3 pos;
+ 				float age;
+@@ -76,6 +77,12 @@ namespace spades {
+ 			StumpEffects(Client&);
+ 			~StumpEffects();
+ 
++			/** Poças, pedaços e manchas de um jogador. */
++			void RemoveOwner(int playerId) {
++				stumps.remove_if([playerId](const Stump& s) { return s.owner == playerId; });
++				meat.RemoveOwner(playerId);
++			}
++
+ 			void Clear() {
+ 				stumps.clear();
+ 				meat.Clear();
+@@ -86,7 +93,7 @@ namespace spades {
+ 			MeatChunks& GetMeat() { return meat; }
+ 
+ 			/** A body part blown apart at `pos`: a burst of blood and chunks of meat. */
+-			void Burst(const Vector3& pos, Corpse::BodyPart part);
++			void Burst(const Vector3& pos, Corpse::BodyPart part, int owner);
+ 
+ 			/** Start bleeding from the given `Corpse::BodyPart` bits. */
+ 			void Add(const Corpse&, int parts);
+diff --git a/Sources/Gui/UI/Settings/PreferencePanels.cpp b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+index 1c2a21d5..a420fcf6 100644
+--- a/Sources/Gui/UI/Settings/PreferencePanels.cpp
++++ b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+@@ -29,6 +29,7 @@
+ #include <Gui/UI/Widgets/TextPromptScreen.h>
+ 
+ SPADES_SETTING(cg_bsGoreLevel);
++SPADES_SETTING(cg_bsCleanProps);
+ 
+ namespace spades {
+ 	namespace gui {
+@@ -83,6 +84,19 @@ namespace spades {
+ 			};
+ 
+ 			l.AddHeading(_Tr("BSpades", "Duration"));
++			Formatter mode;
++			mode.custom = [](float v) {
++				const int i = static_cast<int>(v + 0.5F);
++				return std::string(i == 1   ? _Tr("BSpades", "Max Performance")
++				                   : i == 2 ? _Tr("BSpades", "Unlimited")
++				                            : _Tr("BSpades", "Timer"));
++			};
++			l.AddSliderField(_Tr("BSpades", "Prop mode"), "cg_bsPropMode", 0, 2, 1, mode);
++			l.AddHelp(_Tr("BSpades",
++				"Timer: uses the times below. Max Performance: props last until their owner "
++				"respawns. Unlimited: no limit; props freeze after 5 minutes."));
++			l.AddButtonField(_Tr("BSpades", "Clean Corpses"), _Tr("BSpades", "CLEAN"),
++				[](UIElement&) { cg_bsCleanProps = 1; });
+ 			addTime(_Tr("BSpades", "Corpses"), "cg_corpseLifetime");
+ 			addTime(_Tr("BSpades", "Dropped weapons"), "cg_bsWeaponLifetime");
+ 			l.AddHelp(_Tr("BSpades", "The weapon timer only starts once it stops on the ground."));
