@@ -1,0 +1,409 @@
+diff --git a/Resources/Locales/es/bspades.po b/Resources/Locales/es/bspades.po
+index 489e761b..3a468202 100644
+--- a/Resources/Locales/es/bspades.po
++++ b/Resources/Locales/es/bspades.po
+@@ -4998,3 +4998,27 @@ msgstr "Personalizado: TEAM A"
+ msgctxt "BSpades"
+ msgid "Custom: TEAM B"
+ msgstr "Personalizado: TEAM B"
++
++msgctxt "BSpades"
++msgid "View"
++msgstr "Vista"
++
++msgctxt "BSpades"
++msgid "Left-handed mode"
++msgstr "Modo zurdo"
++
++msgctxt "BSpades"
++msgid "OFF"
++msgstr "NO"
++
++msgctxt "BSpades"
++msgid "ON"
++msgstr "SÍ"
++
++msgctxt "Preferences"
++msgid "Lean Left"
++msgstr "Inclinarse a la izquierda"
++
++msgctxt "Preferences"
++msgid "Lean Right"
++msgstr "Inclinarse a la derecha"
+diff --git a/Resources/Locales/ru/bspades.po b/Resources/Locales/ru/bspades.po
+index db1059ce..4988d2c4 100644
+--- a/Resources/Locales/ru/bspades.po
++++ b/Resources/Locales/ru/bspades.po
+@@ -3608,3 +3608,27 @@ msgstr "Свой: TEAM A"
+ msgctxt "BSpades"
+ msgid "Custom: TEAM B"
+ msgstr "Свой: TEAM B"
++
++msgctxt "BSpades"
++msgid "View"
++msgstr "Вид"
++
++msgctxt "BSpades"
++msgid "Left-handed mode"
++msgstr "Режим левши"
++
++msgctxt "BSpades"
++msgid "OFF"
++msgstr "ВЫКЛ"
++
++msgctxt "BSpades"
++msgid "ON"
++msgstr "ВКЛ"
++
++msgctxt "Preferences"
++msgid "Lean Left"
++msgstr "Наклон влево"
++
++msgctxt "Preferences"
++msgid "Lean Right"
++msgstr "Наклон вправо"
+diff --git a/Sources/Client/BSpadesLean.h b/Sources/Client/BSpadesLean.h
+new file mode 100644
+index 00000000..aaaeceb2
+--- /dev/null
++++ b/Sources/Client/BSpadesLean.h
+@@ -0,0 +1,48 @@
++#pragma once
++
++#include <cmath>
++
++// Inclinação (Q/E). O protocolo 0.75 não tem essa pose, então o jogador se move
++// de verdade meio corpo para o lado usando as próprias teclas de andar: o
++// servidor e os outros clients veem o corpo onde a câmera está.
++namespace spades {
++	namespace client {
++		namespace bslean {
++			constexpr float kDistance = 0.5F;  // blocos; o corpo tem 0,9 de largura
++			constexpr float kRoll = 0.11F;     // radianos (~6 graus), só visual
++			constexpr float kFriction = 4.0F;  // atrito do chão em Player::MovePlayer
++
++			struct State {
++				bool leftHeld = false, rightHeld = false;
++				bool active = false;  // há um ponto de partida para voltar
++				bool settled = true;  // posição final já enviada ao servidor
++				float originX = 0.0F, originY = 0.0F;
++				float sideX = 0.0F, sideY = 0.0F; // "direita" ao começar
++				float tilt = 0.0F;    // -1 esquerda .. 1 direita (câmera)
++			};
++
++			/**
++			 * Que tecla apertar num eixo: 1, -1 ou 0.
++			 * @param remaining distância até o alvo (blocos, com sinal)
++			 * @param speed velocidade no eixo (blocos/s)
++			 * @param accel aceleração da tecla (blocos/s²)
++			 */
++			inline int Steer(float remaining, float speed, float accel) {
++				const float distance = std::fabs(remaining);
++				const int toward = remaining < 0.0F ? -1 : 1;
++				const float u = speed * toward;
++				if (distance < 0.05F)
++					return std::fabs(u) > 0.6F ? (u > 0.0F ? -toward : toward) : 0;
++				if (u > 0.0F) {
++					// quanto ainda anda se frear agora
++					const float brake =
++					  u / kFriction - accel / (kFriction * kFriction) *
++					                    std::log(1.0F + kFriction * u / accel);
++					if (brake >= distance - 0.02F)
++						return u > 0.3F ? -toward : 0;
++				}
++				return toward;
++			}
++		} // namespace bslean
++	} // namespace client
++} // namespace spades
+diff --git a/Sources/Client/BSpadesSkins.cpp b/Sources/Client/BSpadesSkins.cpp
+index ad8aa407..b546ccf2 100644
+--- a/Sources/Client/BSpadesSkins.cpp
++++ b/Sources/Client/BSpadesSkins.cpp
+@@ -364,6 +364,14 @@ namespace spades {
+ 			if (profile < 0 || path.compare(0, 9, "Profiles/") == 0)
+ 				return path;
+ 
++			// P6 não tem picareta: o golpe usa a própria pá
++			if (tool == BSpadesSpade && profile % kBSpadesProfiles == 5 &&
++			    path == "Models/Weapons/Spade/Pickaxe.kv6") {
++				const std::string spade = FindInProfile(profile, "Models/Weapons/Spade/Spade.kv6");
++				if (!spade.empty())
++					return spade;
++			}
++
+ 			// textura interna do motor (não existe em disco)
+ 			if (path == "Gfx/White.tga")
+ 				return path;
+diff --git a/Sources/Client/Client.h b/Sources/Client/Client.h
+index 91f7753e..42a0d8b0 100644
+--- a/Sources/Client/Client.h
++++ b/Sources/Client/Client.h
+@@ -23,6 +23,7 @@
+ 
+ #include "BSpadesBloodLevel.h"
+ #include "BSpadesCarry.h"
++#include "BSpadesLean.h"
+ #include "BSpadesGore.h"
+ #include "BSpadesWaterBlood.h"
+ #include "Corpse.h"
+@@ -208,6 +209,9 @@ namespace spades {
+ 
+ 			// player state
+ 			PlayerInput playerInput;
++			bslean::State lean;
++			/** Aplica a inclinação (Q/E) sobre o input que vai para o jogador. */
++			void UpdateLean(Player&, PlayerInput&, float dt);
+ 			WeaponInput weapInput;
+ 			KeypadInput keypadInput;
+ 			Player::ToolType lastTool;
+diff --git a/Sources/Client/Client_Input.cpp b/Sources/Client/Client_Input.cpp
+index 5a0b8519..72cf99b6 100644
+--- a/Sources/Client/Client_Input.cpp
++++ b/Sources/Client/Client_Input.cpp
+@@ -105,7 +105,7 @@ DEFINE_SPADES_SETTING(cg_keyPieMenu, "MiddleMouseButton");
+ 
+ // Teamplay protocol extension
+ DEFINE_SPADES_SETTING(cg_keyTeamOverlay, "z");
+-DEFINE_SPADES_SETTING(cg_keyTeamPing, "q");
++DEFINE_SPADES_SETTING(cg_keyTeamPing, "c");
+ 
+ SPADES_SETTING(cg_manualFocus);
+ DEFINE_SPADES_SETTING(cg_keyAutoFocus, "MiddleMouseButton");
+@@ -134,8 +134,8 @@ SPADES_SETTING(cg_hideHud);
+ 
+ DEFINE_SPADES_SETTING(cg_keyDebugScreen, "f3");
+ 
+-DEFINE_SPADES_SETTING(cg_keyToggleLeftHand, "c");
+-SPADES_SETTING(cg_viewWeaponSide);
++DEFINE_SPADES_SETTING(cg_keyLeanLeft, "q");
++DEFINE_SPADES_SETTING(cg_keyLeanRight, "e");
+ 
+ namespace spades {
+ 	namespace client {
+@@ -779,6 +779,9 @@ namespace spades {
+ 					teamOverlayHeld = down;
+ 					return;
+ 				}
++				// configs antigas têm o ping em Q, que agora é a inclinação
++				if (CheckKey(cg_keyTeamPing, name) && CheckKey(cg_keyLeanLeft, name))
++					cg_keyTeamPing = "c";
+ 				if (CheckKey(cg_keyTeamPing, name) && !localPlayerIsSpectating) {
+ 					if (down)
+ 						SendTeamplayPingAtCrosshair();
+@@ -1049,6 +1052,11 @@ namespace spades {
+ 						scriptedUI->ExitChatPeek();
+ 				} else if (CheckKey(cg_bsKeyGrab, name) && down && ToggleCarry()) {
+ 					// pegou ou soltou um prop
++				} else if (CheckKey(cg_keyLeanLeft, name) && !localPlayerIsSpectating) {
++					lean.leftHeld = down;
++				} else if (CheckKey(cg_keyLeanRight, name) && !localPlayerIsSpectating &&
++				           !(down && p.IsToolBlock())) { // com bloco, E copia a cor
++					lean.rightHeld = down;
+ 				} else if (CheckKey(cg_keyCaptureColor, name) && down) {
+ 					if (!localPlayerIsSpectator && localPlayerIsAlive && p.IsToolBlock())
+ 						CaptureColor();
+@@ -1099,15 +1107,6 @@ namespace spades {
+ 					Handle<IAudioChunk> c =
+ 					  audioDevice->RegisterSound("Sounds/Player/Flashlight.opus");
+ 					audioDevice->PlayLocal(c.GetPointerOrNull(), AudioParam());
+-				} else if (CheckKey(cg_keyToggleLeftHand, name) && down) {
+-					if (IsFirstPerson(cameraMode) && GetAimDownState() < 1.0F) {
+-						cg_viewWeaponSide = (cg_viewWeaponSide == 1) ? -1 : 1;
+-
+-						// TODO: use a better sound
+-						Handle<IAudioChunk> c =
+-						  audioDevice->RegisterSound("Sounds/Misc/OpenMap.opus");
+-						audioDevice->PlayLocal(c.GetPointerOrNull(), AudioParam());
+-					}
+ 				} else if (CheckKey(cg_keyStaffSpectating, name) && down && isStaff) {
+ 					staffSpectating = !staffSpectating;
+ 
+diff --git a/Sources/Client/Client_Scene.cpp b/Sources/Client/Client_Scene.cpp
+index 58205d2d..b386865e 100644
+--- a/Sources/Client/Client_Scene.cpp
++++ b/Sources/Client/Client_Scene.cpp
+@@ -24,6 +24,8 @@
+ #include <vector>
+ 
+ #include "Client.h"
++#include "BSpadesProfiles.h"
++#include "BSpadesSkins.h"
+ 
+ #include <Core/ConcurrentDispatch.h>
+ #include <Core/Settings.h>
+@@ -484,6 +486,9 @@ namespace spades {
+ 					}
+ 				}
+ 
++				if (cameraMode == ClientCameraMode::FirstPersonLocal)
++					roll += lean.tilt * bslean::kRoll;
++
+ 				// Add roll / scale
+ 				{
+ 					Vector3 right = def.viewAxis[0];
+@@ -563,7 +568,24 @@ namespace spades {
+ 			if (g.GetPosition().z > 63.0F)
+ 				return; // work-around for water refraction problem
+ 
+-			Handle<IModel> model = renderer->RegisterModel("Models/Weapons/Grenade/Grenade.kv6");
++			// a mesma skin da mão de quem arremessou
++			const std::string vanilla = "Models/Weapons/Grenade/Grenade.kv6";
++			std::string path = vanilla;
++			int profile = -1, team = -1;
++			const int ownerId = g.GetOwnerId();
++			if (ownerId >= 0 && ownerId < static_cast<int>(world->GetNumPlayerSlots())) {
++				auto owner = world->GetPlayer(static_cast<unsigned int>(ownerId));
++				if (owner) {
++					team = owner.value().GetTeamId();
++					profile = BSpadesBaseProfile(team);
++					const std::string skin = BSpadesResolveAsset(profile, BSpadesGrenade, vanilla);
++					if (!skin.empty())
++						path = skin;
++				}
++			}
++			const bool skinned = path != vanilla;
++
++			Handle<IModel> model = renderer->RegisterModel(path.c_str());
+ 
+ 			// Move the grenade slightly so that it doesn't look like sinking in the ground.
+ 			// It lies on its side when resting, so lift it by the radius of the model.
+@@ -577,6 +599,15 @@ namespace spades {
+ 			param.matrix = Matrix4::Translate(position);
+ 			param.matrix = param.matrix * g.GetOrientation().ToRotationMatrix();
+ 			param.matrix = param.matrix * Matrix4::Scale(scale);
++			if (skinned) {
++				Matrix4 tuning;
++				if (BSpadesModelTuning(path, tuning))
++					param.matrix = param.matrix * tuning;
++				// skins têm o pivô fora do meio; gira em torno do centro
++				param.matrix = param.matrix * Matrix4::Translate((box.min + box.max) * -0.5F);
++				if (BSpadesTintsBlack(profile))
++					param.customColor = ConvertColorRGB(world->GetTeamColor(team));
++			}
+ 			renderer->RenderModel(*model, param);
+ 		}
+ 
+diff --git a/Sources/Client/Client_Update.cpp b/Sources/Client/Client_Update.cpp
+index 1a8873f6..dadd8884 100644
+--- a/Sources/Client/Client_Update.cpp
++++ b/Sources/Client/Client_Update.cpp
+@@ -260,6 +260,7 @@ namespace spades {
+ 						// https://github.com/yvt/openspades/issues/215
+ 						// TODO: make this configurable
+ 						playerInput = PlayerInput();
++						lean.leftHeld = lean.rightHeld = false;
+ 						largeMapView->SetZoom(false);
+ 						// no cursor do placar ele tem de continuar aberto
+ 						if (!scoreboardCursor)
+@@ -633,6 +634,69 @@ namespace spades {
+ 			SPAssert(std::isfinite(freeState.velocity.GetLength()));
+ 		}
+ 
++		void Client::UpdateLean(Player& player, PlayerInput& inp, float dt) {
++			int want = (lean.rightHeld ? 1 : 0) - (lean.leftHeld ? 1 : 0);
++
++			// andar, pular, correr ou cair devolve o controle ao jogador
++			const bool manual = inp.moveForward || inp.moveBackward || inp.moveLeft ||
++			                    inp.moveRight || inp.jump || inp.sprint;
++			if (manual || !player.IsAlive() || !player.IsOnGroundOrWade()) {
++				lean.active = false;
++				want = 0;
++			} else if (want != 0 && !lean.active) {
++				const Vector3 position = player.GetPosition();
++				const Vector3 side = player.GetRight();
++				lean.originX = position.x;
++				lean.originY = position.y;
++				lean.sideX = side.x;
++				lean.sideY = side.y;
++				lean.active = true;
++			}
++
++			const float blend = 1.0F - expf(-12.0F * dt);
++			lean.tilt += ((lean.active ? static_cast<float>(want) : 0.0F) - lean.tilt) * blend;
++
++			if (!lean.active)
++				return;
++
++			const Vector3 position = player.GetPosition();
++			const float offset = bslean::kDistance * want;
++			const Vector3 error = MakeVector3(lean.originX + lean.sideX * offset - position.x,
++			                                  lean.originY + lean.sideY * offset - position.y, 0.0F);
++			if (error.GetLength2D() > 2.0F) { // renasceu ou foi reposicionado
++				lean.active = false;
++				return;
++			}
++
++			inp.sprint = false;
++			inp.sneak = !inp.crouch;
++
++			const Vector3 velocity = player.GetVelocity() * 32.0F;
++			const float accel = 32.0F * (inp.crouch ? 0.3F : 0.5F);
++			const Vector3 front = player.GetFront2D();
++			const Vector3 right = player.GetRight();
++			const int ahead = bslean::Steer(Vector3::Dot(error, front),
++			                                Vector3::Dot(velocity, front), accel);
++			const int side = bslean::Steer(Vector3::Dot(error, right),
++			                               Vector3::Dot(velocity, right), accel);
++			inp.moveForward = ahead > 0;
++			inp.moveBackward = ahead < 0;
++			inp.moveRight = side > 0;
++			inp.moveLeft = side < 0;
++
++			// ao parar, confirma a posição no servidor sem esperar o envio de 1/s
++			if (ahead == 0 && side == 0 && velocity.GetLength2D() < 0.3F) {
++				if (!lean.settled) {
++					lean.settled = true;
++					lastPosSentTime = -100.0F;
++				}
++				if (want == 0)
++					lean.active = false;
++			} else {
++				lean.settled = false;
++			}
++		}
++
+ 		/** Handles movement of joined local player. */
+ 		void Client::UpdateLocalPlayer(float dt) {
+ 			SPADES_MARK_FUNCTION();
+@@ -697,6 +761,8 @@ namespace spades {
+ 					winp.secondary = aimingDownSight;
+ 			}
+ 
++			UpdateLean(player, inp, dt);
++
+ 			// set player input
+ 			player.SetInput(inp);
+ 			player.SetWeaponInput(winp);
+diff --git a/Sources/Gui/UI/Settings/PreferencePanels.cpp b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+index a213cdbc..1c2a21d5 100644
+--- a/Sources/Gui/UI/Settings/PreferencePanels.cpp
++++ b/Sources/Gui/UI/Settings/PreferencePanels.cpp
+@@ -89,6 +89,10 @@ namespace spades {
+ 			addTime(_Tr("BSpades", "Blood pools"), "cg_bsPoolLifetime");
+ 			addTime(_Tr("BSpades", "Gibs"), "cg_bsGibLifetime");
+ 
++			l.AddHeading(_Tr("BSpades", "View"));
++			l.AddChoiceField(_Tr("BSpades", "Left-handed mode"), "cg_viewWeaponSide",
++			                 {_Tr("BSpades", "OFF"), _Tr("BSpades", "ON")}, {1, -1});
++
+ 			l.AddHeading(_Tr("BSpades", "Gore"));
+ 			Formatter gore;
+ 			gore.custom = [](float v) {
+@@ -269,7 +273,6 @@ namespace spades {
+ 			    {0.0F, -0.1F, -0.25F}, {0.0F, 0.05F, 0.25F}, {0.0F, 0.12F, 0.3F});
+ 			l.AddSliderField(_Tr("Preferences", "Viewmodel Alignment"), "cg_viewWeaponSide", -1, 1,
+ 			                 0.1F, ViewmodelSideFormatter());
+-			l.AddControl(_Tr("Preferences", "Switch Viewmodel Handedness"), "cg_keyToggleLeftHand");
+ 			l.AddToggleField(_Tr("Preferences", "Hide Player Arms"), "cg_hideArms");
+ 			l.AddToggleField(_Tr("Preferences", "Hide Player Body"), "cg_hideBody");
+ 			l.AddToggleField(_Tr("Preferences", "Classic Player Model"), "cg_classicPlayerModels");
+@@ -602,6 +605,8 @@ namespace spades {
+ 			l.AddControl(_Tr("Preferences", "Sneak"), "cg_keySneak");
+ 			l.AddControl(_Tr("Preferences", "Jump"), "cg_keyJump");
+ 			l.AddControl(_Tr("Preferences", "Sprint"), "cg_keySprint");
++			l.AddControl(_Tr("Preferences", "Lean Left"), "cg_keyLeanLeft");
++			l.AddControl(_Tr("Preferences", "Lean Right"), "cg_keyLeanRight");
+ 
+ 			l.AddHeading(_Tr("Preferences", "Color Palette"));
+ 			l.AddControl(_Tr("Preferences", "Capture Color"), "cg_keyCaptureColor");
