@@ -825,8 +825,12 @@ namespace spades {
 				}
 
 				// só tem efeito durante um emote; fora dele a tecla segue livre
-				if (CheckKey(cg_keyEmoteCamera, name) && down && FindEmote(p.GetId())) {
-					emoteThirdPerson = !emoteThirdPerson;
+				if (CheckKey(cg_keyEmoteCamera, name) && down &&
+				    (FindEmote(p.GetId()) || IsEmoteCameraHeld())) {
+					if (IsEmoteCameraHeld())
+						ReleaseEmoteCamera(); // a tecla sai na hora
+					else
+						emoteThirdPerson = !emoteThirdPerson;
 					return;
 				}
 

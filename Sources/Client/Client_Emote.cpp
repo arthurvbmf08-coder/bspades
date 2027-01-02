@@ -20,6 +20,8 @@ DEFINE_SPADES_SETTING(cg_keyEmoteCamera, "x");
 namespace spades {
 	namespace client {
 		namespace {
+			const double emoteCameraLinger = 2.5; // segundos em 3ª pessoa depois do emote
+
 			double EmoteNow() {
 				return std::chrono::duration<double>(
 				         std::chrono::steady_clock::now().time_since_epoch())
@@ -98,7 +100,7 @@ namespace spades {
 			}
 			if (!StartEmote(player->GetId(), id))
 				return;
-			emoteThirdPerson = false;
+			ReleaseEmoteCamera();
 			tauntChannel->Send(player->GetId(), player->GetName(), taunts::emoteCode + id);
 			if (social::Snapshot().uid.empty())
 				ShowAlert(_Tr("Client", "Entre na sua conta para os outros verem."),
@@ -117,7 +119,12 @@ namespace spades {
 
 		void Client::StopAllEmotes() {
 			activeEmotes.clear();
+			ReleaseEmoteCamera();
+		}
+
+		void Client::ReleaseEmoteCamera() {
 			emoteThirdPerson = false;
+			emoteCameraEnd = 0.0;
 		}
 
 		void Client::UpdateEmotes() {
@@ -127,6 +134,15 @@ namespace spades {
 				return;
 			}
 			const auto localId = world->GetLocalPlayerIndex();
+
+			// a espera da câmera acaba no tempo, ao morrer ou ao atirar/mirar
+			if (IsEmoteCameraHeld()) {
+				auto player = world->GetLocalPlayer();
+				if (EmoteNow() >= emoteCameraEnd || !player || !player->IsAlive() ||
+				    player->IsSpectator() || player->GetWeaponInput().primary ||
+				    player->GetWeaponInput().secondary)
+					ReleaseEmoteCamera();
+			}
 
 			for (auto it = activeEmotes.begin(); it != activeEmotes.end();) {
 				const int id = it->first;
@@ -149,7 +165,8 @@ namespace spades {
 						// quem foi até o fim não precisa avisar ninguém
 						if (finished && !broken) {
 							activeEmotes.erase(id);
-							emoteThirdPerson = false;
+							if (emoteThirdPerson)
+								emoteCameraEnd = EmoteNow() + emoteCameraLinger;
 						} else {
 							StopLocalEmote();
 						}
@@ -198,7 +215,7 @@ namespace spades {
 			if (!player)
 				return;
 			const ActiveEmote* e = FindEmote(player->GetId());
-			if (!e)
+			if (!e && !IsEmoteCameraHeld())
 				return;
 
 			GameMap* gameMap = map.GetPointerOrNull();

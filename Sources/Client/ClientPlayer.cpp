@@ -2167,6 +2167,9 @@ namespace spades {
 				AddToSceneEmote(!isThirdPerson && !behind);
 				return;
 			}
+			// logo depois de um emote a câmera segue atrás: desenha o corpo inteiro
+			if (p.IsLocalPlayer() && p.IsAlive() && client.IsEmoteCameraHeld())
+				isThirdPerson = true;
 			if (!isThirdPerson)
 				AddToSceneFirstPersonView();
 			else
@@ -2197,7 +2200,8 @@ namespace spades {
 		void ClientPlayer::Draw2D() {
 			const LeanHandedness hand(player, client.GetLeanSide());
 			if (!ShouldRenderInThirdPersonView() && player.IsAlive() &&
-			    !client.FindEmote(player.GetId())) {
+			    !client.FindEmote(player.GetId()) &&
+			    !(player.IsLocalPlayer() && client.IsEmoteCameraHeld())) {
 				asIScriptObject* curSkin = GetCurrentSkin(true);
 
 				// common process

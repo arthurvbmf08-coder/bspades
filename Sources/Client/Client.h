@@ -1001,6 +1001,10 @@ namespace spades {
 			std::map<int, ActiveEmote> activeEmotes; // por id do jogador
 			std::map<std::string, Handle<IModel>> emoteModels;
 			bool emoteThirdPerson = false;
+			/** > 0: o emote acabou e a câmera ainda fica em terceira pessoa até esse instante. */
+			double emoteCameraEnd = 0.0;
+			bool IsEmoteCameraHeld() const { return emoteCameraEnd > 0.0; }
+			void ReleaseEmoteCamera();
 			const ActiveEmote* FindEmote(int playerId) const;
 			float EmoteTime(const ActiveEmote&) const;
 			Vector3 EmoteRoot(Player&) const;

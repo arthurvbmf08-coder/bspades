@@ -2656,8 +2656,10 @@ namespace spades {
 			SPADES_MARK_FUNCTION();
 
 			// dano de arma interrompe o emote
-			if (type == HurtTypeWeapon)
+			if (type == HurtTypeWeapon) {
 				StopLocalEmote();
+				ReleaseEmoteCamera();
+			}
 
 			if (source.GetSquaredLength() < 0.01F) {
 				// should this be handled on the server side?
